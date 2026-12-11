@@ -47,12 +47,30 @@ modes 9 to 12 are scale-invariant and put several. The scene he was looking at
 across a view a thousand times smaller it barely varies, so the palette lookup lands on one
 entry.
 
-How to start: measure before touching anything. One scene, a ladder of cameras from the
-whole object down to 1e-5 (`PrecisionLab` places them), every colouring mode at each rung, a
-hue-spread count per image as `ColorDemo` does, and the sheet shown to him. Then decide with
-him what "good" is: the same palette range in view at every zoom is one candidate (normalise
-the factor by what the view spans), a different default mode is another. Do not build
-before he has seen the sheet.
+**Measured, 2026-12-11 (`ColorZoomLab`, his Mandelbulb scene, mode 0, 1920x1080, a ladder
+from 10 down to 1e-5): the last sentence of the paragraph above is wrong.** The view spans about half the palette
+at every rung (52 % at the whole object, 46 % at a zoom of a million). What happens instead:
+
+- the lookup moves by 7 to 12 % of the palette from a pixel to its neighbour, at every zoom
+  and at 144p, 720p and 1080p alike: the colour is noise at the pixel's scale, and the eye
+  reads the mean of half the palette, an olive beige;
+- the colour is read at the ray's hit point, and how near the set that point is changes
+  with the zoom: the orbit escapes after 3 iterations of 15 at the whole object, 10 up
+  close. Mode 0 darkens with that count and whitens with the point trap, so the whole
+  object is pale and a detail darker;
+- the rim light at 0.15 (the scene's value, 0.03 in the shipped presets) takes a fifth to
+  nearly half of the saturation.
+
+Tried and ruled out: laying the palette over what the view spans (existing Color Strength
+and Palette Shift, the sheet's last row) lowers the saturation. Tried as a temporary patch,
+removed: reading the colour two pixel footprints before the surface halves the
+pixel-to-pixel step at middle zooms and leaves the saturation where it was; alone it is
+not enough, and it changes every image of modes 0 to 8, so it could only be an option.
+Not tried: a fourteenth mode that keeps of the orbit the iterations whose pattern is the
+size of the view. The report shown to him: claude.ai/artifact/MDeJcpXe4dHisvFPVNNmTM. He
+has to say whether a place should keep its colour through a zoom or every view be coloured,
+and whether the new mode is worth a prototype. He also asked that whatever is built be
+judged on large images, not thumbnails. Do not build before he has answered.
 
 ### 29. The README's pictures (the owner, 2026-11-13: "a bit rotten, we will redo them")
 

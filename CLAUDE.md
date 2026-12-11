@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## IMPORTANT Rules
 - **NEVER** include `Co-Authored-By`, AI mentions, Claude mentions, or any reference to AI/LLM in commit messages, code comments, or any generated content. This rule is absolute and permanent.
 - Creative feature ideas and roadmap: see **[IDEAS.md](IDEAS.md)**
-- **Next subject (the owner, 2026-11-13): colour that holds through a zoom**, [IDEAS.md](IDEAS.md) § 27. Measure and show him first, build after. Then the README's pictures, to redo (§ 29).
+- **Colour that holds through a zoom (the owner, 2026-11-13)**, [IDEAS.md](IDEAS.md) § 27: measured and shown to him on 2026-12-11 (`ColorZoomLab`), then paused at his request with two questions open. Read § 27 before resuming; build nothing before he has answered; judge on large images, not thumbnails. Then the README's pictures, to redo (§ 29).
 - **The march step is not to be changed** (IDEAS.md, Rejected, 28): a surface fraying into streaks up close is answered by the fudge factor.
 - **Deep zoom / precision / DoF / navigation work in progress: read [docs/DEEP_ZOOM_HANDOFF.md](docs/DEEP_ZOOM_HANDOFF.md) first.** § 0 says where the work is (it is all on `main` now; the branches it names are merged or deleted), what is done, and what comes next (no fractal-type-specific code paths; one GPU probe for distances; double precision emitted by the compiler; manual DoF).
 
@@ -97,6 +97,13 @@ mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.ColorProbe" -Dexec.
 # Which coloring modes can put more than one hue on an object: one scene under all 13,
 # as a labelled sheet with a hue-spread count. Modes 0-8 give one hue, 9-12 give several.
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.ColorDemo" -Dexec.args="presets/HYBRID_BOXBULB.frac out/colordemo 400x225 20"
+
+# Colour through a zoom: a ladder of cameras toward the surface point under the centre (placed by
+# the probe), all 13 modes at each rung; how much of the palette mode 0's lookup spans in the view,
+# how far it moves from a pixel to its neighbour, hues and saturation per mode; every image kept, a
+# reduced sheet, metrics.csv. Judge on large images (1920x1080), not thumbnails. "modes=0,9" limits the rows.
+#   (scene outDir WxH samples ladder [eye,target] [key=value ...] [modes=...])
+mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.ColorZoomLab" -Dexec.args="presets/JULIA_BULB_OVERVIEW.frac out/colorzoom 1920x1080 16 3,1,0.03,1e-3,1e-5"
 
 # Interaction cost: framebuffer reallocation on a preview<->full resize, and the refinement
 # pass's throughput (ms per sample) and image cadence through the viewport scheduler.
@@ -324,6 +331,7 @@ test/  (GPU harnesses in src/main — run them instead of re-reading the render 
 ├── DeepZoomLab.java             # detail/saturation metrics, A/B any param on any .frac
 ├── ColorProbe.java              # which shading pass loses saturation
 ├── ColorDemo.java               # which coloring modes give more than one hue
+├── ColorZoomLab.java            # colour through a zoom: every mode down a camera ladder, palette span in view, pixel-to-pixel step, saturation
 ├── JuliaProspector.java         # autonomous search of Julia-constant space
 ├── HybridLab.java               # hybrid chains + bit-exact controls; "presets" = the library
 ├── HybridProspector.java        # command line over explore/ChainProspector: sheet, ranking, FOUND_NN.frac, per-recipe table; --breed = one generation

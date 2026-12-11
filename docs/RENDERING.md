@@ -1164,6 +1164,7 @@ reliable than re-reading the path it covers:
 | `DeepZoomLab` | detail / saturation / contrast on a camera list or the scene's own camera (`scene`), A/B any parameter |
 | `ColorProbe` | which shading pass loses saturation (ORBIT_TRAP → DIFFUSE → FINAL) |
 | `ColorDemo` | which coloring modes put more than one hue on an object |
+| `ColorZoomLab` | colour through a zoom: every mode down a camera ladder, the palette span in view, the step from a pixel to its neighbour, saturation (IDEAS.md § 27) |
 | `JuliaProspector` | autonomous search of Julia-constant space |
 | `HybridLab` | hybrid chains, with controls that must reproduce the stand-alone formulas |
 | `HybridProspector` | command line over `explore/ChainProspector`, the autonomous search of hybrid-chain space: random structures (types, gating, estimator) compiled once each, parameter draws swept as uniforms, auto-framed on the depth AOV, scored (detail × structure factor, so dust does not win), library chains marked, winners as `.frac`; `--breed` runs one generation of `ChainBreeder` from saved parents |
