@@ -114,6 +114,10 @@ mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.ResponsivenessProbe
 # move waits for its preview while the refinement pass runs. Scene = .frac or a FractalType name.
 # A 4th arg "probe" keeps one probe in flight per frame, as the auto speed does while a key is held.
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.NavigationFluidityProbe" -Dexec.args="presets/ALBEDO_039.frac 1920x1080 3"
+# DLSS while moving (needs the dlss folder: native/dlss/build.bat, and an RTX GPU): the camera swings,
+# rests, then a slider is dragged; images/s, what was on screen written and compared with a still.
+# A 6th arg "off" measures the ordinary preview the same way.
+mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.ReconstructionProbe" -Dexec.args="presets/HYBRID_BOXBULB.frac out/dlss 1920x1080 3 128"
 # The other half: the app's own panels (node editor, Lighting, Material, Quality) built against the
 # real controller, one slider of each dragged at 30 ticks/s; JavaFX held per tick, worst stall,
 # images/s, request->image. "window" puts them in a real window so layout and CSS passes count.
@@ -240,6 +244,7 @@ org.fractalizer
 │   ├── DeepSource.java              # deep precision: the scene's DE_simple and what it reaches copied in double -> DE_deep(dvec3); entry() picks float-float first
 │   ├── FloatFloatSource.java        # the same in float-float: parsed, typed, every operation on the position written as an ff_ call; common subexpressions shared
 │   ├── FloatFloat.java              # the float-float library (ff1..ff4, ffm2): error-free arithmetic under precise, sin/cos/atan2/exp/log/pow...
+│   ├── RayReconstruction.java       # DLSS Ray Reconstruction through dlss/fzdlss.dll (native/dlss): OpenGL textures -> CUDA -> DLSS
 │   ├── BlueNoiseGenerator.java      # 64x64 blue noise texture (Mitchell's best-candidate)
 │   └── Camera.java                  # Quaternion-based FPS camera (no gimbal lock)
 ├── fractals/
@@ -283,6 +288,7 @@ org.fractalizer
 ├── render/
 │   ├── ViewportScheduler.java       # The interactive viewport: requests -> bounded steps on the GL thread, one preemption policy
 │   ├── SceneSnapshot.java           # A scene frozen for one render (program source, uniforms, sizes, preview policy)
+│   ├── Reconstruction.java          # DLSS while moving: which scenes, what sample size, when the history starts again
 │   ├── CostModel.java               # ns per pixel per program: preview size, samples per step, rows per strip
 │   ├── ExportSampler.java           # every export / in-memory render in steps of <= ~300 ms (whole samples or strips): the driver's 2 s watchdog
 │   ├── ViewportEvent.java           # images and typed status to the UI
@@ -352,6 +358,7 @@ test/  (GPU harnesses in src/main — run them instead of re-reading the render 
 ├── NavigationFluidityProbe.java # the viewport while the camera moves: FX held, images/s, latency, interrupt
 ├── ViewportDiveProbe.java       # the viewport down a dive to 1e-15: each rung's longest GPU step against its plan (the driver's 2 s)
 ├── BackOutProbe.java            # the viewport while the camera backs out, auto speed or not: every frame on screen kept (a surface cut away at a distance shows there)
+├── ReconstructionProbe.java     # DLSS in the viewport: moving, at rest, a slider; images/s and each image against a still
 ├── SliderFluidityProbe.java     # the viewport while a slider of each real panel moves; "window" for layout costs
 ├── BandedSampleProbe.java       # a sample drawn in strips is the same sample; an aborted one is cleared; a depth read or a probe between strips loses nothing
 ├── FocusPickProbe.java          # the probe and the focus pick: sphere vs exact intersection, scene vs its image's depth, cost, latency during a refinement

@@ -497,6 +497,8 @@ public class GLSLFractalizerApp extends Application {
             controller::setFullSamples,
             controller::getFullSamples
         );
+        qualityPanel.setDlssCallback(org.fractalizer.engine.RayReconstruction.installed(),
+                (on, answer) -> controller.getViewport().setReconstruction(on, answer));
         refreshablePanels.add(qualityPanel);
         Tab qualityTab = new Tab("Quality", qualityPanel);
 

@@ -80,4 +80,14 @@ class ShaderSwitchesTest {
         assertNotEquals(ShaderSwitches.constants(scene(), false, true), ShaderSwitches.constants(glass, true, true));
         assertEquals("1", ShaderSwitches.constants(glass, false, true).get("probeMode"));
     }
+
+    @Test
+    void askingForGuidesAddsTheirOutputsRightAfterTheVersion() throws Exception {
+        Map<String, Object> u = scene();
+        assertFalse(ShaderSwitches.freeze(shaders(), ShaderSwitches.constants(u, false, false)).contains("#define GUIDES"));
+        u.put(ShaderSwitches.GUIDE_JITTER, new float[]{0, 0});
+        String out = ShaderSwitches.freeze("#version 430 core\n" + shaders(), ShaderSwitches.constants(u, false, false));
+        assertTrue(out.startsWith("#version 430 core\n#define GUIDES\n"));
+        assertFalse(ShaderSwitches.constants(u, false, true).containsKey("#define GUIDES"), "the probe has none");
+    }
 }

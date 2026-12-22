@@ -30,6 +30,10 @@ import java.util.function.Consumer;
  * <li>a completed preview is followed, after {@link #REFINE_DELAY_MS} without a request,
  *     by a refinement of the same scene; {@link #refineNow} skips the wait, and asked during
  *     a compile or a preview it follows that preview at once;</li>
+ * <li>with {@link #setReconstruction} on, a scene it takes is moved in through
+ *     {@link Reconstruction} frames (path tracing, denoised) instead of previews, one per
+ *     request, going on for a moment after the last; the refinement then replaces their
+ *     image only once it is cleaner than theirs;</li>
  * <li>while paused nothing runs and requests are kept; {@link #resume} replays the last.</li>
  * </ol>
  */
@@ -58,6 +62,9 @@ public final class ViewportScheduler {
     // JavaFX thread, the step before, the refine timer): two would run two chains of steps.
     private final AtomicBoolean stepQueued = new AtomicBoolean();
     private float previewScaleNow;            // the scale of the last preview, for the dead band
+    private Reconstruction reconstruction;    // null: off, or not available
+    private boolean reconstructedShown;       // the image on screen is one of its frames
+    private volatile boolean reconstructionWanted;
 
     /** A step of GPU work, for the probes: which job, what it cost, what it was planned to. */
     public record StepRecord(String job, long gpuNs, long planNs) {}
@@ -122,12 +129,39 @@ public final class ViewportScheduler {
     public void setAutoRefine(boolean on) { autoRefine = on; }
     private volatile boolean autoRefine = true;
 
+    /**
+     * Show moves through DLSS Ray Reconstruction, or stop. Never blocks: {@code answer} comes
+     * on the UI's thread, null when done, else why it is not available.
+     */
+    public void setReconstruction(boolean on, Consumer<String> answer) {
+        reconstructionWanted = on;
+        engine.enqueue(() -> {
+            String error = null;
+            try {
+                if (!on) closeReconstruction();
+                else if (reconstruction == null) reconstruction = new Reconstruction(engine, engine.openRayReconstruction());
+            } catch (RuntimeException e) {
+                error = String.valueOf(e.getMessage());
+                reconstructionWanted = false;
+            }
+            String said = error;
+            if (answer != null) ui.accept(() -> answer.accept(said));
+        });
+    }
+    public boolean isReconstructionOn() { return reconstructionWanted; }
+
+    private void closeReconstruction() {
+        if (current instanceof ReconstructJob) dropCurrent();
+        if (reconstruction != null) { reconstruction.close(); reconstruction = null; }
+        reconstructedShown = false;
+    }
+
     /** Whether a job is running (for status displays; a snapshot in time). */
     public boolean isBusy() { return current != null || pending.get() != null; }
 
     public void close() {
         pauseDepth.incrementAndGet();
-        engine.postAndWait(() -> { dropCurrent(); cancelRefineTimer(); });   // no refine may fire after the engine is gone
+        engine.postAndWait(() -> { dropCurrent(); cancelRefineTimer(); closeReconstruction(); });   // no refine may fire after the engine is gone
     }
 
     // ---- the loop, GL thread ---------------------------------------------------------
@@ -183,6 +217,12 @@ public final class ViewportScheduler {
         while (scene.hasFallback() && engine.knownToFail(scene.programKey(), scene.programSource(), scene.programDefines())) {
             scene = scene.next();
         }
+        if (reconstruction != null && Reconstruction.takes(scene)
+                && Reconstruction.chooseScale(costs.nsPerPixel(Reconstruction.costKey(scene), true), scene.viewportWidth(), scene.viewportHeight(), 0) >= 0
+                && Reconstruction.prepare(engine, scene) == GLSLEngine.Build.READY) {
+            warm(scene);
+            return new ReconstructJob(scene);
+        }                                      // else the ordinary preview, while its program is built
         GLSLEngine.Build b = prepare(scene, true);
         if (b != GLSLEngine.Build.FAILED && engine.compilesInBackground()) warm(scene);
         return b == GLSLEngine.Build.READY ? new PreviewJob(scene) : new CompileJob(scene);
@@ -305,6 +345,58 @@ public final class ViewportScheduler {
         @Override public String toString() { return "compile"; }
     }
 
+    /**
+     * Path-traced frames of the scene through the denoiser: one per step, each shown, the
+     * first for the move that asked and the rest while nothing moves, until the image has
+     * settled. The history is the {@link Reconstruction}'s and goes on across jobs.
+     */
+    private final class ReconstructJob implements Job {
+        /** After the last move: at least this many frames and the refinement's delay, at most this long. */
+        private static final int SETTLE_FRAMES = 16;
+        private static final long SETTLE_NS = 1_500_000_000L;
+        private final SceneSnapshot scene;
+        private final long started = System.nanoTime();
+        private int frames;
+        private boolean tooHeavy;
+
+        ReconstructJob(SceneSnapshot scene) { this.scene = scene; emit(Status.preview()); }
+
+        @Override public boolean step() {
+            bind(scene, scene.viewportWidth(), scene.viewportHeight(), scene.causticPhotons() == 0 ? 0 : Math.max(64, scene.causticPhotons() / 2));
+            try {
+                if (!reconstruction.draw(scene, costs)) {
+                    tooHeavy = true;                          // startJob takes the preview from now on
+                    pending.compareAndSet(null, scene);
+                    return true;
+                }
+            } catch (RuntimeException e) {
+                reconstructionWanted = false;
+                Reconstruction broken = reconstruction;
+                reconstruction = null; tooHeavy = true;
+                pending.compareAndSet(null, scene);
+                emit(Status.error("DLSS stopped: " + e.getMessage()));
+                try { broken.close(); } catch (RuntimeException ignored) { }
+                return true;
+            }
+            emitImage();
+            reconstructedShown = true;
+            frames++;
+            long t = System.nanoTime() - started;
+            return refineRequested || (frames >= SETTLE_FRAMES && t >= REFINE_DELAY_MS * 1_000_000L) || t >= SETTLE_NS;
+        }
+        @Override public boolean preemptible() { return true; }
+        @Override public void cancel() {}
+        @Override public void finished() {
+            if (tooHeavy) return;
+            lastShown = scene;
+            if (refineRequested || autoRefine) { refineRequested = false; current = new RefineJob(scene); }
+        }
+        @Override public String toString() { return "reconstruct " + (reconstruction == null ? "" : reconstruction.size()) + " frame " + frames; }
+    }
+
+    /** Samples before a refinement takes the screen from a reconstructed image: fewer are noisier than it. */
+    static final int CLEANER_THAN_RECONSTRUCTED = 32;
+
     /** A few samples at the size the cost model picks; the first image goes out after the
      *  first step, whatever happens next. */
     private final class PreviewJob implements Job {
@@ -340,7 +432,7 @@ public final class ViewportScheduler {
             noteStep(this.toString(), ns, CostModel.STEP_BUDGET_NS);
             samples += n;
             boolean done = samples >= scene.previewSamples();
-            if (!shown || done) { emitImage(); shown = true; }
+            if (!shown || done) { emitImage(); shown = true; reconstructedShown = false; }
             return done;
         }
         @Override public String toString() { return "preview " + w + "x" + h + " " + samples + "/" + scene.previewSamples(); }
@@ -433,6 +525,7 @@ public final class ViewportScheduler {
             timer.end();
             engine.fence().await();
             long ns = timer.elapsedNs();
+            if (reconstruction != null && measured) Reconstruction.reconsider(costs, scene);
             if (stripRows > 0) worstRowNs = Math.max(worstRowNs, (double) ns / stripRows);
             costs.record(costKey, false, pixels, ns);
             noteStep(this.toString(), ns, slice);
@@ -440,7 +533,10 @@ public final class ViewportScheduler {
             boolean done = samples >= scene.fullSamples();
             long now = System.nanoTime();
             long interval = Math.max(IMAGE_INTERVAL_NS, 5 * lastReadbackNs);
-            if (stripY < 0 && (done || now - lastImage >= interval)) { emitImage(); lastImage = System.nanoTime(); }
+            boolean worthShowing = !reconstructedShown || samples >= CLEANER_THAN_RECONSTRUCTED;
+            if (stripY < 0 && (done || (worthShowing && now - lastImage >= interval))) {
+                emitImage(); lastImage = System.nanoTime(); reconstructedShown = false;
+            }
             if (done) emit(Status.done(samples, (System.nanoTime() - started) / 1_000_000));
             else if (now - lastStatus >= STATUS_INTERVAL_NS) { emit(Status.refining(samples, scene.fullSamples())); lastStatus = now; }
             return done;

@@ -272,7 +272,7 @@ public class GLSLEngine implements AutoCloseable {
         Variant(SceneProgram scene, Map<String, String> constants, String label) {
             this.scene = scene;
             this.label = label;
-            this.whole = constants.isEmpty();
+            this.whole = constants.isEmpty() || constants.containsKey(ShaderSwitches.GUIDES);   // the whole program has no guides
             this.pending = ShaderProgram.start(scene.vertex, ShaderSwitches.freeze(scene.fragment, constants));
         }
 
@@ -751,6 +751,140 @@ public class GLSLEngine implements AutoCloseable {
         return p == Build.READY ? b : p;
     }
 
+    /** {@link #prepare} for {@link #drawGuided}, which a scene can do without: a program that
+     *  does not compile is not held against the scene. */
+    public Build prepareGuided(String name, String source, String defines, Map<String, Object> uniforms, boolean photons) {
+        assertGLThread();
+        Build b = sceneProgram(name, source, defines, false)
+                .variant(ShaderSwitches.constants(uniforms, envMapLoaded, false), name + ", guides").poll(false);
+        if (!photons || b == Build.FAILED) return b;
+        Build p = build(photonKey(name), source, defines, true, withoutGuides(uniforms), false, false);
+        return p == Build.READY ? b : p;
+    }
+
+    private static Map<String, Object> withoutGuides(Map<String, Object> uniforms) {
+        Map<String, Object> u = new HashMap<>(uniforms);
+        u.remove(ShaderSwitches.GUIDE_JITTER);
+        return u;
+    }
+
+    // ------------------------------------------------------------------------------------
+    // One sample with its guides, for a denoiser that reuses the frames before it
+    // (RayReconstruction). Drawn small into buffers of its own; the denoiser's image, at the
+    // size of the viewport, then takes the accumulation's place for the display passes.
+    // ------------------------------------------------------------------------------------
+
+    /** The textures of a guided sample: colour, normal + roughness, diffuse and specular
+     *  albedo, depth, motion; then the denoiser's image. */
+    public static final class GuidedBuffers {
+        public final int width, height, outWidth, outHeight;
+        /** In the order the denoiser takes them, its image last. */
+        public final int[] textures = new int[7];
+        private int fbo, colorFbo, outFbo;
+        private GuidedBuffers(int w, int h, int W, int H) { width = w; height = h; outWidth = W; outHeight = H; }
+    }
+
+    public GuidedBuffers createGuidedBuffers(int w, int h, int outW, int outH) {
+        assertGLThread();
+        touchGLState();
+        GuidedBuffers b = new GuidedBuffers(w, h, outW, outH);
+        int[] formats = {GL_RGBA16F, GL_RGBA16F, GL_RGBA16F, GL_RGBA16F, GL_R32F, GL_RG32F, GL_RGBA16F};
+        for (int i = 0; i < 7; i++) {
+            b.textures[i] = createFloatTexture(i == 6 ? outW : w, i == 6 ? outH : h, formats[i], i == 4 ? GL_RED : i == 5 ? GL_RG : GL_RGBA);
+        }
+        b.fbo = glGenFramebuffers(); glBindFramebuffer(GL_FRAMEBUFFER, b.fbo);
+        int[] all = new int[6];
+        for (int i = 0; i < 6; i++) {
+            all[i] = GL_COLOR_ATTACHMENT0 + i;
+            glFramebufferTexture2D(GL_FRAMEBUFFER, all[i], GL_TEXTURE_2D, b.textures[i], 0);
+        }
+        glDrawBuffers(all);
+        b.colorFbo = glGenFramebuffers(); glBindFramebuffer(GL_FRAMEBUFFER, b.colorFbo);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, b.textures[0], 0);
+        b.outFbo = glGenFramebuffers(); glBindFramebuffer(GL_FRAMEBUFFER, b.outFbo);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, b.textures[6], 0);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        return b;
+    }
+
+    /** The denoiser, started. GL thread. @throws RuntimeException saying why it is not available */
+    public RayReconstruction openRayReconstruction() {
+        assertGLThread();
+        if (rayReconstruction == null) rayReconstruction = RayReconstruction.open();
+        return rayReconstruction;
+    }
+    private RayReconstruction rayReconstruction;
+
+    public void useGuidedBuffers(RayReconstruction rr, GuidedBuffers b) { assertGLThread(); rr.use(b); }
+
+    /** Delete the buffers, once the denoiser has let go of them. */
+    public void releaseGuidedBuffers(RayReconstruction rr, GuidedBuffers b) {
+        assertGLThread();
+        rr.release();
+        glDeleteFramebuffers(b.fbo); glDeleteFramebuffers(b.colorFbo); glDeleteFramebuffers(b.outFbo);
+        glDeleteTextures(b.textures);
+    }
+
+    /** Draw sample {@code index} of the active program into {@code b}, in {@code strips}
+     *  strips each waited for (a sample whose cost is not known must not reach the driver's
+     *  watchdog), stopping past {@code limitNs}. {@code uniforms} carry the guides' own. The
+     *  accumulation is left alone. @return false when it was given up */
+    public boolean drawGuided(GuidedBuffers b, Map<String, Object> uniforms, int index, int strips, long limitNs) {
+        assertGLThread();
+        boolean whole = true;
+        long started = System.nanoTime();
+        ShaderProgram program = drawProgram(activeProgram, uniforms, false);
+        int w = currentWidth, h = currentHeight, fbo = accumFBO;
+        currentWidth = b.width; currentHeight = b.height;        // what the passes below draw to
+        try {
+            glDisable(GL_SCISSOR_TEST);
+            glBindFramebuffer(GL_FRAMEBUFFER, b.fbo); glClearColor(0, 0, 0, 0); glClear(GL_COLOR_BUFFER_BIT);
+            accumFBO = b.colorFbo;
+            if (photonsActive()) photonPass(withoutGuides(uniforms), index);   // adds to the colour alone
+            accumFBO = b.fbo;
+            bindAccumPass(program, uniforms);
+            program.setUniform("sampleIndex", index);
+            program.setUniform("time", (float) glfwGetTime());
+            if (strips <= 1) glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+            else {
+                glEnable(GL_SCISSOR_TEST);
+                for (int s = 0; s < strips && whole; s++) {
+                    int a = b.height * s / strips, z = b.height * (s + 1) / strips;
+                    glScissor(0, a, b.width, z - a);
+                    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+                    fence().await();
+                    whole = s == strips - 1 || System.nanoTime() - started < limitNs;
+                }
+                glDisable(GL_SCISSOR_TEST);
+            }
+            endAccumPass();
+        } finally {
+            currentWidth = w; currentHeight = h; accumFBO = fbo;
+        }
+        return whole;
+    }
+
+    /** Put the denoiser's image in the accumulation, for {@link #readViewportFrame}. The
+     *  engine must have its size; the next render starts from a cleared accumulation. */
+    public void showGuided(GuidedBuffers b) {
+        assertGLThread();
+        if (b.outWidth != currentWidth || b.outHeight != currentHeight) throw new IllegalStateException("the engine is not at the image's size");
+        touchGLState();
+        glDisable(GL_SCISSOR_TEST);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, b.outFbo); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, accumFBO);
+        glBlitFramebuffer(0, 0, currentWidth, currentHeight, 0, 0, currentWidth, currentHeight, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        sampleCount = 1;
+        guidedShown = true;
+        needsReset = true;
+    }
+    private boolean guidedShown;              // the accumulation holds showGuided's image: no per-pixel sample counts
+
+    /** Changes with what a scene is drawn with besides its program, uniforms and buffers:
+     *  the palette and the environment map. */
+    public int sceneTexturesRevision() { return java.util.Objects.hash(texturesRevision, envRotation, envLightingMix); }
+    private volatile int texturesRevision, paletteHash;
+
     /** {@link #prepare} for the scene's probe. */
     public Build prepareProbe(String name, String source, String defines, Map<String, Object> uniforms) {
         assertGLThread();
@@ -1044,7 +1178,7 @@ public class GLSLEngine implements AutoCloseable {
             glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, bloomTexture1); postProcessProgram.setUniform("bloomTexture", 1);
             glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D, lensDirtTexture); postProcessProgram.setUniform("lensDirtTexture", 2);
             glActiveTexture(GL_TEXTURE5); glBindTexture(GL_TEXTURE_2D, varianceTexture); postProcessProgram.setUniform("varianceTex", 5);
-            postProcessProgram.setUniform("adaptiveSampling", adaptiveSamplingEnabled ? 1 : 0);
+            postProcessProgram.setUniform("adaptiveSampling", adaptiveSamplingEnabled && !guidedShown ? 1 : 0);
             postProcessProgram.setUniform("sampleCount", Math.max(1, sampleCount));
             postProcessProgram.setUniform("renderMode", currentRenderMode);
             postProcessProgram.setUniform("resolution", (float) currentWidth, (float) currentHeight);
@@ -1264,6 +1398,7 @@ public class GLSLEngine implements AutoCloseable {
         glBindFramebuffer(GL_FRAMEBUFFER, accumFBO); glClearColor(0, 0, 0, 0); glClear(GL_COLOR_BUFFER_BIT);
         glBindFramebuffer(GL_FRAMEBUFFER, varianceFBO); glClearColor(0, 0, 0, 0); glClear(GL_COLOR_BUFFER_BIT);
         glBindFramebuffer(GL_FRAMEBUFFER, 0); sampleCount = 0;
+        guidedShown = false;
         if (photonSide > 0) clearCellMap();      // the scene or the light may have moved
     }
 
@@ -1318,7 +1453,7 @@ public class GLSLEngine implements AutoCloseable {
         bloomExtractProgram.use();
         glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, accumTexture); bloomExtractProgram.setUniform("accumTexture", 0);
         bloomExtractProgram.setUniform("sampleCount", Math.max(1, sampleCount)); bloomExtractProgram.setUniform("threshold", postProcessParams.bloomThreshold); bloomExtractProgram.setUniform("softThreshold", 0.5f);
-        glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, varianceTexture); bloomExtractProgram.setUniform("varianceTex", 1); bloomExtractProgram.setUniform("adaptiveSampling", adaptiveSamplingEnabled ? 1 : 0);
+        glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, varianceTexture); bloomExtractProgram.setUniform("varianceTex", 1); bloomExtractProgram.setUniform("adaptiveSampling", adaptiveSamplingEnabled && !guidedShown ? 1 : 0);
         glBindVertexArray(quadVAO); glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
         for (int i = 0; i < postProcessParams.bloomRadius; i++) {
             glBindFramebuffer(GL_FRAMEBUFFER, bloomFBO2); glClear(GL_COLOR_BUFFER_BIT);
@@ -1365,6 +1500,8 @@ public class GLSLEngine implements AutoCloseable {
 
     public void updatePaletteTexture(float[] rgbData, int resolution) {
         touchGLState();
+        int hash = Arrays.hashCode(rgbData);
+        if (hash != paletteHash) { paletteHash = hash; texturesRevision++; }
         runOnGLThread(() -> {
             glBindTexture(GL_TEXTURE_2D, paletteTexture);
             FloatBuffer data = MemoryUtil.memAllocFloat(rgbData.length); data.put(rgbData).flip();
@@ -1379,6 +1516,7 @@ public class GLSLEngine implements AutoCloseable {
 
     public void loadEnvironmentMap(String filePath) {
         envMapPath = filePath;
+        texturesRevision++;
         touchGLState();
         runOnGLThread(() -> {
             try {
@@ -1406,6 +1544,7 @@ public class GLSLEngine implements AutoCloseable {
     }
 
     public void loadEnvironmentMapFromResource(String resourcePath) {
+        texturesRevision++;
         touchGLState();
         runOnGLThread(() -> {
             try (InputStream is = getClass().getResourceAsStream(resourcePath)) {
@@ -1427,6 +1566,7 @@ public class GLSLEngine implements AutoCloseable {
     }
 
     public void clearEnvironmentMap() {
+        if (envMapPath != null) texturesRevision++;
         envMapPath = null;
         touchGLState();
         runOnGLThread(() -> {
@@ -1530,6 +1670,7 @@ public class GLSLEngine implements AutoCloseable {
     @Override
     public void close() {
         runOnGLThread(() -> {
+            if (rayReconstruction != null) rayReconstruction.close();
             for (SceneProgram p : programs.values()) p.delete();
             if (displayProgram != null) displayProgram.delete();
             if (postProcessProgram != null) postProcessProgram.delete();

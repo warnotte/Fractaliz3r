@@ -46,6 +46,11 @@ public final class ShaderSwitches {
     /** -Dfractalizer.freeze=false: one program with every feature, as before, to compare. */
     private static final boolean ENABLED = !"false".equals(System.getProperty("fractalizer.freeze"));
 
+    /** A render that also writes what its samples landed on: asked for by the presence of
+     *  this uniform, a define rather than a constant because it adds outputs. */
+    public static final String GUIDE_JITTER = "guideJitter";
+    static final String GUIDES = "#define GUIDES";
+
     private ShaderSwitches() {}
 
     /**
@@ -55,6 +60,7 @@ public final class ShaderSwitches {
      */
     public static Map<String, String> constants(Map<String, Object> uniforms, boolean envMap, boolean probe) {
         Map<String, String> out = new TreeMap<>();
+        if (!probe && uniforms.containsKey(GUIDE_JITTER)) out.put(GUIDES, "");
         if (!ENABLED) return out;
         for (String name : CHOICES) {
             if (probe && !PROBE.contains(name)) continue;
@@ -74,6 +80,11 @@ public final class ShaderSwitches {
     /** {@code source} with each uniform named in {@code constants} declared as a constant. */
     public static String freeze(String source, Map<String, String> constants) {
         for (Map.Entry<String, String> c : constants.entrySet()) {
+            if (c.getKey().equals(GUIDES)) {
+                int line = source.indexOf('\n') + 1;      // after #version
+                source = source.substring(0, line) + GUIDES + "\n" + source.substring(line);
+                continue;
+            }
             Matcher m = declaration(c.getKey()).matcher(source);
             if (m.find()) {
                 source = source.substring(0, m.start()) + "const " + m.group(1) + " " + c.getKey() + " = " + c.getValue() + ";"

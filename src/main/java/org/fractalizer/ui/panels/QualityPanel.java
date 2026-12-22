@@ -174,8 +174,36 @@ public class QualityPanel extends ScrollPane implements Refreshable {
             renderCallback.requestRender();
         });
 
-        box.getChildren().addAll(passLabel, passCombo, autoFullQualityCheck);
+        dlssCheck = new CheckBox("DLSS while moving (RTX)");
+        dlssCheck.setDisable(true);               // until setDlssCallback says it can be had
+        dlssCheck.setTooltip(new Tooltip(
+            "Shows the path-traced scene, denoised by DLSS Ray Reconstruction,\n"
+            + "while the camera or a slider moves. The finest grain comes back\n"
+            + "with the full render when you stop. Exports are not affected."));
+        dlssCheck.setOnAction(e -> {
+            boolean on = dlssCheck.isSelected();
+            dlssCallback.accept(on, error -> {
+                if (error != null) {
+                    dlssCheck.setSelected(false);
+                    dlssCheck.setDisable(true);
+                    dlssCheck.setText("DLSS: " + error);
+                }
+                renderCallback.requestRender();
+            });
+        });
+
+        box.getChildren().addAll(passLabel, passCombo, autoFullQualityCheck, dlssCheck);
         return box;
+    }
+
+    private CheckBox dlssCheck;
+    private java.util.function.BiConsumer<Boolean, Consumer<String>> dlssCallback;
+
+    /** Offer DLSS. {@code callback} gets the choice and whom to answer: null when done, else why not. */
+    public void setDlssCallback(boolean installed, java.util.function.BiConsumer<Boolean, Consumer<String>> callback) {
+        dlssCallback = callback;
+        dlssCheck.setDisable(!installed);
+        if (!installed) dlssCheck.setText("DLSS while moving (not installed)");
     }
 
     private VBox createProjectionSection() {

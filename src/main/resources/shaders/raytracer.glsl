@@ -14,7 +14,22 @@ in vec2 fragCoord;
 in vec2 uv;
 
 #ifndef PHOTON_PASS
+#ifdef GUIDES
+// One jittered sample and what it landed on, for a denoiser that reuses the frames before
+// (GLSLEngine.drawGuided, docs/INTERACTIVE_RENDER.md). Rows go up, as everywhere in GL.
+layout(location = 0) out vec4 FragColor;
+layout(location = 1) out vec4 GuideNormal;     // world normal, roughness
+layout(location = 2) out vec4 GuideDiffuse;    // diffuse albedo
+layout(location = 3) out vec4 GuideSpecular;   // what the surface reflects of an even sky
+layout(location = 4) out float GuideDepth;     // along the view axis
+layout(location = 5) out vec2 GuideMotion;     // pixels, from here to where this point was
+uniform vec2 guideJitter;                      // pixels
+uniform vec4 prevCamQuat;
+uniform vec3 prevCamShift;                     // the camera's move since the last frame
+uniform float prevTanHalfFov;
+#else
 out vec4 FragColor;
+#endif
 #endif
 
 // Adaptive Sampling variance image (R=sumLum, G=sumSqLum, B=count)
@@ -2983,6 +2998,79 @@ vec3 renderByMode(RayHit hit, Ray ray, vec3 normal, float shadow, float ao) {
 #define PROBE_RAYS 8
 uniform vec4 probeRay[PROBE_RAYS];
 
+#ifdef GUIDES
+const float GUIDE_SKY_DEPTH = 1000.0;
+
+/** EnvBRDFApprox2 (Ray Tracing Gems, chapter 32), as the integration guide asks for. */
+vec3 guideSpecular(vec3 f0, float alpha, float nv) {
+    float nv2 = nv * nv, nv3 = nv2 * nv, a3 = alpha * alpha * alpha;
+    float bias = ((0.99044 - 1.28514 * nv) + (1.29678 - 0.755907 * nv) * alpha)
+               / ((1.0 + 2.92338 * nv + 59.4188 * nv3) + (20.3225 - 27.0302 * nv + 222.592 * nv3) * alpha
+                  + (121.563 + 626.13 * nv + 316.627 * nv3) * a3);
+    float scale = ((0.0365463 + 3.32707 * nv) + (9.0632 - 9.04756 * nv) * alpha)
+                / ((1.0 + 3.59685 * nv2 - 1.36772 * nv3) + (9.04401 - 16.3174 * nv2 + 9.22949 * nv3) * alpha
+                   + (5.56589 + 19.7886 * nv2 - 20.2123 * nv3) * a3);
+    return f0 * max(scale, 0.0) + max(bias, 0.0) * clamp(f0 * 50.0, 0.0, 1.0);
+}
+
+/** What the primary ray landed on, for the denoiser: position dist along ray, or the sky. */
+void writeGuides(Ray ray, bool hit, vec3 pos, float dist, int matType) {
+    vec3 forward = rotateByQuaternion(vec3(0.0, 0.0, 1.0), camQuat);
+    // where the point was on the last frame's image; the sky only turns with the camera
+    vec3 was = hit ? ray.direction * dist + prevCamShift : ray.direction;
+    vec3 v = rotateByQuaternion(was, vec4(-prevCamQuat.xyz, prevCamQuat.w));
+    vec2 here = gl_FragCoord.xy + guideJitter;
+    vec2 half_ = vec2(prevTanHalfFov * fullResolution.x / fullResolution.y, prevTanHalfFov);
+    GuideMotion = v.z > 1e-6 * length(was) ? (v.xy / v.z / half_ + 1.0) * 0.5 * fullResolution - here : vec2(0.0);
+
+    if (!hit) {
+        GuideNormal = vec4(-ray.direction, 1.0);
+        GuideDiffuse = vec4(vec3(0.5), 1.0);
+        GuideSpecular = vec4(0.0, 0.0, 0.0, 1.0);
+        GuideDepth = GUIDE_SKY_DEPTH;
+        return;
+    }
+    vec3 normal = calcNormal(pos);
+    if (dot(ray.direction, normal) > 0.0) normal = -normal;
+    GuideDepth = min(dist * dot(ray.direction, forward), GUIDE_SKY_DEPTH);
+    float rough = max(roughness, 0.02), metal = metalness;
+    int type = materialType;
+    vec3 albedo;
+    if (matType == MAT_OCEAN) {
+        albedo = vec3(0.5); type = MATERIAL_GLASS; rough = 0.02;
+    } else {
+        OrbitTrap trap;
+        DE(pos, trap);
+        vec3 f = getFactors(trap);
+#ifdef BOOLEAN_OPS
+        f = morphFactors(pos, f);
+#endif
+        albedo = applyMaterial(remapTrapFactors(f, pos), pos, normal, ray.direction);
+#ifdef HAS_MATERIALS
+        if (trap.matId >= 0) {
+            MaterialData mat = materials[trap.matId];
+            int mColorMode = int(mat.colorMode);
+            if (mColorMode == 1) albedo = vec3(mat.albedoR, mat.albedoG, mat.albedoB);
+            else if (mColorMode == 2) albedo *= vec3(mat.albedoR, mat.albedoG, mat.albedoB);
+            if (int(mat.type) >= 0) type = int(mat.type);
+            if (mat.roughness >= 0.0) rough = max(mat.roughness, 0.02);
+            if (mat.metallic >= 0.0) metal = mat.metallic;
+        }
+#endif
+        if (mossEnabled != 0) albedo = mix(albedo, mossColor, getMossFactor(pos, normal, calcAO(pos, normal)));
+    }
+    // What is seen through glass is not its own colour: an even albedo, so that the denoiser
+    // smooths the light that comes through instead of explaining it by the surface.
+    if (type == MATERIAL_GLASS) { albedo = vec3(0.5); metal = 0.0; }
+    else if (type != MATERIAL_METALLIC) metal = 0.0;
+    albedo = clamp(albedo, 0.0, 1.0);
+    rough = min(rough, 1.0);
+    GuideNormal = vec4(normal, rough);
+    GuideDiffuse = vec4(albedo * (1.0 - metal), 1.0);
+    GuideSpecular = vec4(guideSpecular(mix(vec3(0.04), albedo, metal), rough * rough, abs(dot(ray.direction, normal))), 1.0);
+}
+#endif
+
 void main() {
     // Initialize random for this pixel/sample
     uint seed = initRandom(gl_FragCoord.xy, sampleIndex);
@@ -3011,6 +3099,9 @@ void main() {
     ivec2 bnCoord = ivec2(gl_FragCoord.xy) % 64;
     vec2 bnJitter = fract(texelFetch(blueNoiseTex, bnCoord, 0).rg + bnAnim);
     vec2 jitter = (bnJitter - 0.5) / fullResolution;
+#ifdef GUIDES
+    jitter = guideJitter / fullResolution;     // the same for the whole frame, and known to the denoiser
+#endif
     random(seed); random(seed); // advance PCG by 2 to keep downstream chain consistent
 
     // Blue noise for DoF aperture (offset texel for decorrelation from jitter)
@@ -3086,6 +3177,9 @@ void main() {
         if (surfHit) {
             depth = surfDepth;
         }
+#ifdef GUIDES
+        writeGuides(ray, surfHit, surfPos, surfDepth, surfMatType);
+#endif
         // Apply volumetric fog
         if (volumetricFogEnabled != 0 && fogDensity > 0.0) {
             float fogDepth = surfHit ? surfDepth : 100.0;
@@ -3100,6 +3194,10 @@ void main() {
             FragColor = vec4(hit.hit ? hit.dist : -1.0, gMarchStartDE, float(hit.steps), hit.hit ? 1.0 : 0.0);
             return;
         }
+
+#ifdef GUIDES
+        writeGuides(ray, hit.hit, hit.pos, hit.dist, hit.matType);
+#endif
 
         if (hit.hit) {
             // STRICT COLORING:
@@ -3138,6 +3236,12 @@ void main() {
         imageStore(varianceImage, pixel,
             vec4(varData.r + lum, varData.g + lum * lum, varData.b + 1.0, varData.a + depth));
     }
+
+#ifdef GUIDES
+    // one bad value would spread through the denoiser's history
+    if (any(isnan(color)) || any(isinf(color))) color = vec3(0.0);
+    color = clamp(color, 0.0, 60000.0);
+#endif
 
     // Output: RGB = color (accumulated), A = depth (for focus picking when adaptive
     // sampling is off; with it on the engine reads the variance image instead)

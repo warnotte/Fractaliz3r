@@ -158,6 +158,9 @@ public final class CostModel {
         e.refit();
     }
 
+    /** Nothing is known of this program any more. */
+    void forget(String programKey) { byProgram.remove(programKey); }
+
     /** Nanoseconds per pixel, or 0 when unknown: at full quality the fit's slope when the
      *  fit holds (the marginal cost, the latency taken out), else the plain average. */
     public double nsPerPixel(String programKey, boolean preview) {

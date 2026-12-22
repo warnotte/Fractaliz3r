@@ -47,3 +47,6 @@ dependency-reduced-pom.xml
 
 ### Personal scenes, kept out of the shipped presets ###
 /scenes_perso/
+
+### DLSS: built by native/dlss/build.bat, with the NVIDIA library beside it ###
+/dlss/

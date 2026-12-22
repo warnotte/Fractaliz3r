@@ -236,6 +236,36 @@ The accumulation state (`sampleCount`, `needsReset`) is touched on the GL thread
 `renderSamples` (whole samples in one call) stays for exports, through `ExportSampler`, which
 uses it and the same slicing in steps of ~300 ms waited for one by one (docs/EXPORT.md).
 
+## DLSS while moving
+
+Optional, off by default (Quality panel, "DLSS while moving (RTX)"). With it on, a request is
+answered by a `ReconstructJob` instead of the ordinary preview: one noisy sample of the final
+render, drawn small (a third, half or two thirds of the viewport's side), which DLSS Ray
+Reconstruction cleans and enlarges to the viewport's size. When the camera rests the
+refinement takes over, and its images are held back until 32 samples, when they are cleaner
+than the one on screen. Exports never use it.
+
+- **The program** is the scene's own under `#define GUIDES` (`ShaderSwitches.GUIDE_JITTER` among
+  the uniforms asks for it): beside the colour it writes the normal and roughness, the diffuse
+  and specular albedo, the depth and the motion of each pixel since the previous image. While
+  it compiles, the ordinary preview is shown.
+- **The bridge**: `engine/RayReconstruction` calls `dlss/fzdlss.dll` (`native/dlss`), which hands
+  the OpenGL textures to CUDA and to NVIDIA's library. `native/dlss/build.bat` builds it from
+  the DLSS SDK, Visual Studio and the CUDA toolkit; the `dlss/` folder is not in git. Without it
+  the checkbox is greyed and nothing else changes.
+- **The history** goes on while only the camera moves (`Reconstruction.sameScene`); any other
+  change starts it again, so a slider leaves no trail, and shows a first image each time.
+- **The size** follows the measured cost (`Reconstruction.chooseScale`). The first sample is drawn
+  in 16 strips, each waited for, only to know that a whole one is safe: its time is not taken
+  for the cost, since waiting after every strip multiplies it (352 ms for a sample of 33 in the
+  Cathedral, which was then judged too heavy and never reconstructed).
+- **What keeps the ordinary preview**: deep precision, panoramas, the debug views, and a scene
+  whose sample is too heavy even at a third of the size.
+- **What it costs in fidelity**: the finest grain. Glass is blurred, most of all while a slider
+  moves, since what is seen through it has no guides of its own.
+
+`ReconstructionProbe` drives all this as the app does and compares each image with a still.
+
 ## Events
 
 `ViewportListener` receives, on the JavaFX thread:

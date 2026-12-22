@@ -188,4 +188,42 @@ class UiWiringTest {
         assertNotNull(root);
         assertTrue(containsHybrid(root), "the graph now holds a HybridNode");
     }
+
+    static javafx.scene.control.CheckBox findCheck(Node n, String text) {
+        if (n instanceof javafx.scene.control.CheckBox c && c.getText() != null && c.getText().startsWith(text)) return c;
+        if (n instanceof javafx.scene.control.TitledPane tp && tp.getContent() != null) {
+            var found = findCheck(tp.getContent(), text);
+            if (found != null) return found;
+        }
+        if (n instanceof javafx.scene.control.ScrollPane sp && sp.getContent() != null) {
+            var found = findCheck(sp.getContent(), text);
+            if (found != null) return found;
+        }
+        if (n instanceof Parent p) for (Node c : p.getChildrenUnmodifiable()) {
+            var found = findCheck(c, text);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    @Test
+    void dlssIsOnTheQualityPanelOffAndGreyedWithoutItsFolder() throws Exception {
+        StubController controller = new StubController();
+        List<Boolean> asked = new ArrayList<>();
+        onFxThread(() -> {
+            var panel = new org.fractalizer.ui.panels.QualityPanel(() -> controller.params, () -> { }, auto -> { });
+            var box = findCheck(panel, "DLSS");
+            assertNotNull(box, "the DLSS checkbox is not on the panel");
+            assertTrue(box.isDisabled());
+            panel.setDlssCallback(false, (on, answer) -> asked.add(on));
+            assertTrue(box.isDisabled(), "not installed");
+            panel.setDlssCallback(true, (on, answer) -> { asked.add(on); answer.accept("no RTX GPU"); });
+            assertFalse(box.isDisabled());
+            assertFalse(box.isSelected(), "off by default");
+            box.fire();
+            return null;
+        });
+        onFxThread(() -> null);
+        assertEquals(List.of(true), asked);
+    }
 }
