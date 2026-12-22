@@ -114,7 +114,7 @@ mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.ResponsivenessProbe
 # move waits for its preview while the refinement pass runs. Scene = .frac or a FractalType name.
 # A 4th arg "probe" keeps one probe in flight per frame, as the auto speed does while a key is held.
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.NavigationFluidityProbe" -Dexec.args="presets/ALBEDO_039.frac 1920x1080 3"
-# DLSS while moving (needs the dlss folder: native/dlss/build.bat, and an RTX GPU): the camera swings,
+# DLSS while moving (needs an RTX GPU and NVIDIA's library: native/dlss/fetch.ps1, once): the camera swings,
 # rests, then a slider is dragged; images/s, what was on screen written and compared with a still.
 # A 6th arg "off" measures the ordinary preview the same way.
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.ReconstructionProbe" -Dexec.args="presets/HYBRID_BOXBULB.frac out/dlss 1920x1080 3 128"

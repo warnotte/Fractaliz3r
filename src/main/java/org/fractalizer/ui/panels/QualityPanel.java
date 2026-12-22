@@ -203,7 +203,7 @@ public class QualityPanel extends ScrollPane implements Refreshable {
     public void setDlssCallback(boolean installed, java.util.function.BiConsumer<Boolean, Consumer<String>> callback) {
         dlssCallback = callback;
         dlssCheck.setDisable(!installed);
-        if (!installed) dlssCheck.setText("DLSS while moving (not installed)");
+        if (!installed) dlssCheck.setText("DLSS while moving (not installed: see dlss/README.md)");
     }
 
     private VBox createProjectionSection() {

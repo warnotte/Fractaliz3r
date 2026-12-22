@@ -54,6 +54,11 @@ public class SplashScreen {
         this.progressBar.setStyle("-fx-accent: #4a90e2;");
 
         root.getChildren().addAll(logoView, titleLabel, statusLabel, progressBar);
+        if (Credits.splashLine() != null) {
+            Label credit = new Label(Credits.splashLine());
+            credit.setStyle("-fx-font-size: 11px; -fx-text-fill: #888;");
+            root.getChildren().add(credit);
+        }
 
         Scene scene = new Scene(root);
         stage.setScene(scene);

@@ -27,8 +27,8 @@ import java.util.concurrent.atomic.AtomicReference;
  *
  * <pre>mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.ReconstructionProbe" \
  *     -Dexec.args="presets/HYBRID_BOXBULB.frac out/dlss 1920x1080 3 128"</pre>
- * (scene outDir WxH seconds samplesOfTheTruth ["off": the ordinary preview, to compare]). Needs the
- * dlss folder (native/dlss/build.bat) and an RTX GPU. FAIL when DLSS stopped or never showed.
+ * (scene outDir WxH seconds samplesOfTheTruth ["off": the ordinary preview, to compare]). Needs
+ * NVIDIA's library (native/dlss/fetch.ps1) and an RTX GPU. FAIL when DLSS stopped or never showed.
  */
 public class ReconstructionProbe {
 

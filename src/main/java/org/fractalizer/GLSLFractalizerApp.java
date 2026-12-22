@@ -749,7 +749,14 @@ public class GLSLFractalizerApp extends Application {
         MenuItem shortcutsItem = new MenuItem("Keyboard Shortcuts");
         shortcutsItem.setAccelerator(new KeyCodeCombination(KeyCode.F1));
         shortcutsItem.setOnAction(e -> showKeyboardShortcuts());
-        helpMenu.getItems().add(shortcutsItem);
+        MenuItem aboutItem = new MenuItem("About Fractaliz3r");
+        aboutItem.setOnAction(e -> {
+            Alert about = new Alert(Alert.AlertType.NONE, org.fractalizer.ui.Credits.about(), javafx.scene.control.ButtonType.CLOSE);
+            about.setTitle("About Fractaliz3r");
+            about.getDialogPane().setPrefWidth(520);
+            about.showAndWait();
+        });
+        helpMenu.getItems().addAll(shortcutsItem, aboutItem);
 
         menuBar.getMenus().addAll(fileMenu, viewMenu, helpMenu);
 

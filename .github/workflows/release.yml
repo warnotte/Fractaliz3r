@@ -66,6 +66,13 @@ jobs:
           rm -f target/extras/presets/*.jpg target/extras/presets/*.png
           du -sh target/extras/*
 
+      # DLSS (docs/EXPORT.md): our bridge is in git, NVIDIA's library comes from its repository.
+      - name: DLSS libraries
+        shell: pwsh
+        run: |
+          ./native/dlss/fetch.ps1
+          Copy-Item -Recurse dlss target/extras/dlss
+
       - name: Installer and portable zip
         shell: pwsh
         env:
@@ -89,7 +96,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           jpackage --type app-image --dest target/portable @common
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          foreach ($d in 'app/hdri', 'app/presets', 'runtime/bin/lwjgl.dll') {
+          foreach ($d in 'app/hdri', 'app/presets', 'app/dlss/fzdlss.dll', 'app/dlss/nvngx_dlssd.dll', 'app/dlss/NVIDIA_DLSS_LICENSE.txt', 'runtime/bin/lwjgl.dll') {
             if (-not (Test-Path "target/portable/Fractaliz3r/$d")) { throw "missing from the portable build: $d" }
           }
           Compress-Archive -Path target/portable/Fractaliz3r -DestinationPath "target/installer/Fractaliz3r-$env:VERSION-windows.zip"

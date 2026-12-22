@@ -250,9 +250,11 @@ than the one on screen. Exports never use it.
   and specular albedo, the depth and the motion of each pixel since the previous image. While
   it compiles, the ordinary preview is shown.
 - **The bridge**: `engine/RayReconstruction` calls `dlss/fzdlss.dll` (`native/dlss`), which hands
-  the OpenGL textures to CUDA and to NVIDIA's library. `native/dlss/build.bat` builds it from
-  the DLSS SDK, Visual Studio and the CUDA toolkit; the `dlss/` folder is not in git. Without it
-  the checkbox is greyed and nothing else changes.
+  the OpenGL textures to CUDA and to NVIDIA's library. `fzdlss.dll` is in git
+  (`native/dlss/build.bat` rebuilds it, from the DLSS SDK, Visual Studio and the CUDA toolkit; it
+  needs no Visual C++ runtime); NVIDIA's `nvngx_dlssd.dll` is not, and `native/dlss/fetch.ps1`
+  downloads it (`dlss/README.md` says why). Without either the checkbox is greyed and nothing
+  else changes.
 - **The history** goes on while only the camera moves (`Reconstruction.sameScene`); any other
   change starts it again, so a slider leaves no trail, and shows a first image each time.
 - **The size** follows the measured cost (`Reconstruction.chooseScale`). The first sample is drawn

@@ -158,6 +158,8 @@ checkout relies on).
 
 ```bash
 mkdir -p target/extras && cp -r hdri presets target/extras/
+# Windows only: DLSS while moving (NVIDIA's library is downloaded, not in git)
+powershell -ExecutionPolicy Bypass -File native/dlss/fetch.ps1 && cp -r dlss target/extras/
 
 # Windows, portable folder: target/portable/Fractaliz3r/Fractaliz3r.exe — no extra tools needed
 jpackage --type app-image --dest target/portable \
@@ -185,6 +187,9 @@ jpackage --type app-image --dest target/portable \
 
 Things to know about the result:
 
+- `dlss/` travels with its `README.md` and NVIDIA's licence, which is what that licence asks for,
+  along with NVIDIA's name on the splash screen and in Help > About (`ui/Credits`). A commercial
+  release would have to be announced to NVIDIA first.
 - The runtime image is copied whole into `runtime/` (Windows) or `lib/runtime/` (Linux), natives
   included, so the LWJGL library path must point there. `$ROOTDIR` and `$APPDIR` are expanded by
   the launcher; the launcher script's `%~dp0` trick from step 1 does not apply because the native

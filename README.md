@@ -287,3 +287,6 @@ all GPU-side. Java 21 (JPMS), JavaFX for the UI, LWJGL 3 for OpenGL, Gson for `.
 Fractaliz3r is released under the
 [PolyForm Noncommercial License 1.0.0](LICENSE): free to use, study, modify and share for any
 noncommercial purpose. Commercial use requires a separate license from the author.
+
+NVIDIA's DLSS library, and the part of its SDK linked into `dlss/fzdlss.dll`, are not covered by
+that license: NVIDIA's own applies ([dlss/README.md](dlss/README.md)).
