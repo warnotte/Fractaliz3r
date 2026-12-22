@@ -236,6 +236,7 @@ org.fractalizer
 ├── engine/
 │   ├── GLSLEngine.java              # GPU compute abstraction (LWJGL/OpenGL)
 │   ├── ShaderPreprocessor.java      # GLSL symbol renaming for shader concatenation
+│   ├── ShaderSwitches.java          # the raytracer's on/off and choice uniforms, written as constants for each render: one small program per variant
 │   ├── DeepSource.java              # deep precision: the scene's DE_simple and what it reaches copied in double -> DE_deep(dvec3); entry() picks float-float first
 │   ├── FloatFloatSource.java        # the same in float-float: parsed, typed, every operation on the position written as an ff_ call; common subexpressions shared
 │   ├── FloatFloat.java              # the float-float library (ff1..ff4, ffm2): error-free arithmetic under precise, sin/cos/atan2/exp/log/pow...
@@ -315,6 +316,7 @@ org.fractalizer
 src/test/java/  (JUnit, no GPU — `mvn test`, run by CI)
 ├── config/ConfigRoundTripTest       # every setting a .frac carries, written and read back
 ├── engine/ShaderPreprocessorTest    # symbol prefixing for shader concatenation
+├── engine/ShaderSwitchesTest        # every switch is a uniform of the shaders; sliders keep one program; the probe's own variant
 ├── engine/DeepSourceTest            # the double entry: what DE_simple reaches, typed in double, structs, shims, every built-in
 ├── engine/FloatFloatSourceTest      # the float-float entry: every built-in and chain translates, uniforms stay float, sincos shared, swizzle writes
 ├── engine/CameraTest                # quaternion camera: orthonormal, no drift, axes
@@ -395,7 +397,7 @@ shaders/
 | **Node Graph** | `#version 430` + `common.glsl` + GraphCompiler output + `raytracer.glsl` | FractalType.NODE_GRAPH |
 | **Custom Shader** | `#version 430` + `common.glsl` + user source + `raytracer.glsl` | FractalType.CUSTOM_SHADER |
 
-Uniform changes never trigger recompilation — only structural changes require a new shader compile. Full documentation: **[docs/SHADER_PIPELINE.md](docs/SHADER_PIPELINE.md)**
+A slider never triggers a recompilation; a structural change does, and so does a **switch** (material type, sky, path tracing...) at a value the scene has not drawn with yet, in the background: switches are written into the program as constants (`ShaderSwitches`). A new on/off or choice uniform in the shaders must be listed there. Full documentation: **[docs/SHADER_PIPELINE.md](docs/SHADER_PIPELINE.md)**
 
 ## Node Graph System (Summary)
 

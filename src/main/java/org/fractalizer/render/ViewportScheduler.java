@@ -25,7 +25,8 @@ import java.util.function.Consumer;
  * <ol>
  * <li>the latest request wins; a request not yet started is dropped by the next;</li>
  * <li>a newer request preempts a refinement at any step, a preview only once it has shown
- *     its first image, a compile never (compiles are atomic);</li>
+ *     its first image, a compile at any step (the driver goes on with it and the program
+ *     is there when the scene comes back);</li>
  * <li>a completed preview is followed, after {@link #REFINE_DELAY_MS} without a request,
  *     by a refinement of the same scene; {@link #refineNow} skips the wait, and asked during
  *     a compile or a preview it follows that preview at once;</li>
@@ -182,12 +183,26 @@ public final class ViewportScheduler {
         while (scene.hasFallback() && engine.knownToFail(scene.programKey(), scene.programSource(), scene.programDefines())) {
             scene = scene.next();
         }
-        if (!engine.hasProgram(scene.programKey(), scene.programSource(), scene.programDefines())
-                || (scene.causticPhotons() > 0 && !engine.hasPhotonProgram(scene.programKey(), scene.programSource(), scene.programDefines()))) {
-            return new CompileJob(scene);
-        }
-        return new PreviewJob(scene);
+        GLSLEngine.Build b = prepare(scene, true);
+        if (b != GLSLEngine.Build.FAILED && engine.compilesInBackground()) warm(scene);
+        return b == GLSLEngine.Build.READY ? new PreviewJob(scene) : new CompileJob(scene);
     }
+
+    /** Start, or look at, the build of what draws the scene's preview or its refinement. */
+    private GLSLEngine.Build prepare(SceneSnapshot s, boolean preview) {
+        return engine.prepare(s.programKey(), s.programSource(), s.programDefines(),
+                s.uniformsFor(s.viewportHeight(), preview), s.causticPhotonsFor(preview, 1f) > 0);
+    }
+
+    /** The other programs this scene is about to need, built while the preview is looked at:
+     *  the refinement's, and the probe's (focus pick, auto speed). */
+    private void warm(SceneSnapshot s) {
+        prepare(s, false);
+        engine.prepareProbe(s.programKey(), s.programSource(), s.programDefines(), s.uniformsFor(s.viewportHeight(), false));
+    }
+
+    /** How long a step that finds a build unfinished waits before the next one looks again. */
+    private static final long BUILD_POLL_NS = 2_000_000L;
 
     private void dropCurrent() {
         if (current != null) { current.cancel(); current = null; }
@@ -250,47 +265,41 @@ public final class ViewportScheduler {
         void finished();
     }
 
-    /** Builds the program, and the photon program when the scene has caustics; atomic. On
-     *  success the preview of the same scene follows. */
+    /** Waits for the preview's program (and its photon program when the preview has caustics)
+     *  in short steps, so the GL thread stays available and a newer scene takes over at once.
+     *  On success the preview of the same scene follows. */
     private final class CompileJob implements Job {
-        private final SceneSnapshot scene;
-        CompileJob(SceneSnapshot scene) { this.scene = scene; emit(Status.compiling()); }
+        private SceneSnapshot s;
+        CompileJob(SceneSnapshot scene) { this.s = scene; emit(Status.compiling()); }
 
         @Override public boolean step() {
-            long t0 = System.nanoTime();
-            SceneSnapshot s = scene;
-            String err = compile(s);
-            while (err != null && s.hasFallback()) {
-                SceneSnapshot next = s.next();
-                if (SceneSnapshot.isDeep(next.programSource())) {
-                    // the deep entry in float-float refused: the same in double, nothing to show
-                    System.err.println("Deep precision in double for this scene (its float-float program does not compile): " + err);
-                } else {
-                    // Deep precision: the scene's estimator does not compile with a deep entry.
-                    // Say so, and show the scene in float rather than nothing.
-                    System.err.println("Deep precision is not available for this scene, rendering in float: " + err);
-                    emit(Status.error("Deep precision is not available for this scene (its estimator does not compile in double); "
-                            + "rendering it in float. " + err.lines().findFirst().orElse("")));
-                }
-                s = next;
-                err = compile(s);
+            GLSLEngine.Build b = prepare(s, true);
+            if (b == GLSLEngine.Build.PENDING) { java.util.concurrent.locks.LockSupport.parkNanos(BUILD_POLL_NS); return false; }
+            if (b == GLSLEngine.Build.READY) {
+                pending.compareAndSet(null, s);   // the preview of what was just compiled
+                return true;
             }
-            if (err != null) {
+            String err = engine.buildError(s.programKey());
+            if (!s.hasFallback()) {
                 System.err.println("Scene shader error: " + err);
                 emit(Status.error(err));
-            } else {
-                System.out.printf("Scene shader compiled in %d ms%n", (System.nanoTime() - t0) / 1_000_000);
-                pending.compareAndSet(null, s);   // the preview of what was just compiled
+                return true;
             }
-            return true;
+            s = s.next();
+            if (SceneSnapshot.isDeep(s.programSource())) {
+                // the deep entry in float-float refused: the same in double, nothing to show
+                System.err.println("Deep precision in double for this scene (its float-float program does not compile): " + err);
+            } else {
+                // Deep precision: the scene's estimator does not compile with a deep entry.
+                // Say so, and show the scene in float rather than nothing.
+                System.err.println("Deep precision is not available for this scene, rendering in float: " + err);
+                emit(Status.error("Deep precision is not available for this scene (its estimator does not compile in double); "
+                        + "rendering it in float. " + err.lines().findFirst().orElse("")));
+            }
+            return false;
         }
 
-        private String compile(SceneSnapshot s) {
-            String err = engine.ensureProgram(s.programKey(), s.programSource(), s.programDefines());
-            if (err == null && s.causticPhotons() > 0) err = engine.ensurePhotonProgram(s.programKey(), s.programSource(), s.programDefines());
-            return err;
-        }
-        @Override public boolean preemptible() { return false; }
+        @Override public boolean preemptible() { return true; }
         @Override public void cancel() {}
         @Override public void finished() {}
         @Override public String toString() { return "compile"; }
@@ -357,7 +366,8 @@ public final class ViewportScheduler {
         private final String costKey;
         private final int w, h;
         private final Map<String, Object> uniforms;
-        private final long started = System.nanoTime();
+        private long started = System.nanoTime();
+        private boolean programReady;
         private long lastImage = 0, lastStatus = 0;
         private int samples;
         private int stripY = -1;         // >= 0 while a sliced sample is open
@@ -384,6 +394,18 @@ public final class ViewportScheduler {
         }
 
         @Override public boolean step() {
+            if (!programReady) {
+                // The preview is on screen meanwhile, and a move takes over at the next step.
+                GLSLEngine.Build b = prepare(scene, false);
+                if (b == GLSLEngine.Build.PENDING) { java.util.concurrent.locks.LockSupport.parkNanos(BUILD_POLL_NS); return false; }
+                if (b == GLSLEngine.Build.FAILED) {
+                    if (scene.hasFallback()) pending.compareAndSet(null, scene);   // startJob takes the next program
+                    else emit(Status.error(engine.buildError(scene.programKey())));
+                    return true;
+                }
+                programReady = true;
+                started = System.nanoTime();
+            }
             long slice = CostModel.REFINE_SLICE_NS;
             GLSLEngine.GpuTimer timer = engine.timer();
             long pixels;

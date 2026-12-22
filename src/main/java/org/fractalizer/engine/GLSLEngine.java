@@ -54,7 +54,7 @@ public class GLSLEngine implements AutoCloseable {
     private ShaderProgram gridCount, gridScan, gridScatter;
     private float mergeRadiusNow;
     private int quadVAO, quadVBO, quadEBO;
-    private final Map<String, ShaderProgram> programs = new HashMap<>();
+    private final Map<String, SceneProgram> programs = new ConcurrentHashMap<>();
     private String activeProgram;
     private int sampleCount = 0, maxSamples = 10000;
     private boolean needsReset = true;
@@ -89,6 +89,9 @@ public class GLSLEngine implements AutoCloseable {
         if (window == NULL) throw new RuntimeException();
         glfwMakeContextCurrent(window);
         GL.createCapabilities();
+        // the driver compiles on threads of its own and is asked whether it is done (SceneProgram)
+        parallelCompile = GL.getCapabilities().GL_KHR_parallel_shader_compile;
+        if (parallelCompile) KHRParallelShaderCompile.glMaxShaderCompilerThreadsKHR(0xFFFFFFFF);
         renderer = glGetString(GL_RENDERER);
         glVersion = glGetString(GL_VERSION);
         glslVersion = glGetString(GL_SHADING_LANGUAGE_VERSION);
@@ -170,51 +173,176 @@ public class GLSLEngine implements AutoCloseable {
                 String fractalSource = stripVersion(loadResource(fractalShaderPath));
                 String raytracerSource = stripVersion(loadResource("/shaders/raytracer.glsl"));
                 String fragmentSource = "#version 430 core\n" + commonSource + "\n" + fractalSource + "\n" + raytracerSource;
-                ShaderProgram program = new ShaderProgram(vertexSource, fragmentSource);
-                programs.put(name, program);
+                replaceProgram(name, new SceneProgram(fractalSource, new ShaderProgram(vertexSource, fragmentSource)));
             } catch (Exception e) { throw new RuntimeException(e); }
         });
     }
 
     /**
-     * Compile a custom user-written fractal shader.
+     * Compile a custom user-written fractal shader, for a render with {@code uniforms}.
      * @return null on success, error message on failure
      */
-    public String loadCustomFractalShader(String name, String userSource) {
-        return loadCustomFractalShader(name, userSource, "");
+    public String loadCustomFractalShader(String name, String userSource, Map<String, Object> uniforms) {
+        return ensureProgram(name, userSource, "", uniforms);
     }
 
-    /**
-     * @param extraDefines lines injected between {@code #version} and common.glsl, for
-     *                     features that have to be compiled out entirely when unused.
-     */
-    public String loadCustomFractalShader(String name, String userSource, String extraDefines) {
-        return compileSceneProgram(name, userSource, extraDefines, false);
-    }
-
-    /** A scene program: the defines, common.glsl, the scene, the raytracer. The photon
+    /** A scene program's text: the defines, common.glsl, the scene, the raytracer. The photon
      *  variant adds PHOTON_PASS, which takes the camera main out, and photon.glsl after. */
-    private String compileSceneProgram(String name, String userSource, String extraDefines, boolean photon) {
-        String[] error = {null};
-        runOnGLThread(() -> {
-            try {
-                String vertexSource = loadResource("/shaders/fullscreen.vert");
-                String commonSource = stripVersion(loadResource("/shaders/common.glsl"));
-                String lightsSource = stripVersion(loadResource("/shaders/lights.glsl"));   // empty unless HAS_EMITTERS or BIDIR
-                String raytracerSource = stripVersion(loadResource("/shaders/raytracer.glsl"));
-                String fragmentSource = "#version 430 core\n" + extraDefines + (photon ? "#define PHOTON_PASS\n" : "")
-                        + commonSource + "\n" + lightsSource + "\n" + userSource + "\n" + raytracerSource
-                        + (photon ? "\n" + stripVersion(loadResource("/shaders/photon.glsl")) : "");
-                ShaderProgram old = programs.remove(name);
-                if (old != null) old.delete();
-                ShaderProgram program = new ShaderProgram(vertexSource, fragmentSource);
-                programs.put(name, program);
-            } catch (Exception e) {
-                error[0] = e.getMessage();
-                System.err.println("GLSL compilation failed (" + name + "): " + e.getMessage());
+    private String sceneFragment(String userSource, String extraDefines, boolean photon) {
+        String commonSource = stripVersion(loadResource("/shaders/common.glsl"));
+        String lightsSource = stripVersion(loadResource("/shaders/lights.glsl"));   // empty unless HAS_EMITTERS or BIDIR
+        String raytracerSource = stripVersion(loadResource("/shaders/raytracer.glsl"));
+        return ("#version 430 core\n" + extraDefines + (photon ? "#define PHOTON_PASS\n" : "")
+                + commonSource + "\n" + lightsSource + "\n" + userSource + "\n" + raytracerSource
+                + (photon ? "\n" + stripVersion(loadResource("/shaders/photon.glsl")) : "")).replace("\r\n", "\n");
+    }
+
+    // ------------------------------------------------------------------------------------
+    // A scene's programs. The raytracer holds every feature and a render uses a few, so a
+    // scene is not one program but one per set of switches drawn (ShaderSwitches): the
+    // preview, the refinement, a depth pass, the probe. Which one is decided from the very
+    // uniforms about to be drawn, in drawProgram, so a constant cannot disagree with them.
+    // ------------------------------------------------------------------------------------
+
+    private boolean parallelCompile;
+
+    /** Whether the driver compiles in the background: a build can then be started ahead of
+     *  its use without holding the GL thread. */
+    public boolean compilesInBackground() { return parallelCompile; }
+
+    /** Where a build stands. */
+    public enum Build { READY, PENDING, FAILED }
+
+    /** Variants one scene keeps; past it the one unused for longest goes. */
+    private static final int MAX_VARIANTS = 12;
+
+    /** A scene's source and the variants built from it so far. GL thread, but for the reads
+     *  of {@code source} and {@code built}. */
+    private final class SceneProgram {
+        final String source;                  // defines + scene: what the program was asked for
+        final String vertex, fragment;        // null for a program compiled whole (fixed)
+        final ShaderProgram fixed;
+        final LinkedHashMap<Map<String, String>, Variant> variants = new LinkedHashMap<>(16, 0.75f, true);
+        volatile boolean built;               // at least one variant can draw
+
+        SceneProgram(String source, String vertex, String fragment) {
+            this.source = source; this.vertex = vertex; this.fragment = fragment; this.fixed = null;
+        }
+        SceneProgram(String source, ShaderProgram fixed) {
+            this.source = source; this.vertex = null; this.fragment = null; this.fixed = fixed; this.built = true;
+        }
+
+        Variant variant(Map<String, String> constants, String label) {
+            Variant v = variants.get(constants);
+            if (v == null) {
+                evict();
+                v = new Variant(this, constants, label);
+                variants.put(constants, v);
             }
-        });
-        return error[0];
+            return v;
+        }
+        private void evict() {
+            if (variants.size() < MAX_VARIANTS) return;
+            for (Iterator<Variant> it = variants.values().iterator(); it.hasNext(); ) {
+                Variant v = it.next();
+                if (v.program != null && v.program == sliceProgram) continue;   // a sample is open on it
+                it.remove();
+                v.delete();
+                return;
+            }
+        }
+        void delete() {
+            if (fixed != null) fixed.delete();
+            for (Variant v : variants.values()) v.delete();
+            variants.clear();
+            built = false;
+        }
+    }
+
+    /** One set of switches of a scene, compiled. */
+    private final class Variant {
+        private final SceneProgram scene;
+        private final String label;
+        private final long started = System.nanoTime();
+        private ShaderProgram.Pending pending;
+        private boolean whole;                // building the program with nothing written as a constant
+        ShaderProgram program;
+        String error;
+
+        Variant(SceneProgram scene, Map<String, String> constants, String label) {
+            this.scene = scene;
+            this.label = label;
+            this.whole = constants.isEmpty();
+            this.pending = ShaderProgram.start(scene.vertex, ShaderSwitches.freeze(scene.fragment, constants));
+        }
+
+        Build poll(boolean wait) {
+            if (program != null) return Build.READY;
+            if (error != null) return Build.FAILED;
+            if (!wait && parallelCompile && !pending.complete()) return Build.PENDING;
+            try {
+                program = pending.finish();
+                pending = null;
+                scene.built = true;
+                System.out.printf("Shader compiled in %d ms (%s)%n", (System.nanoTime() - started) / 1_000_000, label);
+                return Build.READY;
+            } catch (RuntimeException e) {
+                if (!whole) {
+                    // Should a driver refuse the variant alone, the program with every feature
+                    // draws the same picture. An error of the scene itself comes back at once.
+                    whole = true;
+                    pending = ShaderProgram.start(scene.vertex, scene.fragment);
+                    return poll(wait);
+                }
+                pending = null;
+                error = String.valueOf(e.getMessage());
+                System.err.println("GLSL compilation failed (" + label + "): " + error);
+                return Build.FAILED;
+            }
+        }
+        void delete() {
+            if (program != null) program.delete();
+            if (pending != null) pending.discard();
+        }
+    }
+
+    private void replaceProgram(String name, SceneProgram p) {
+        SceneProgram old = programs.put(name, p);
+        if (old != null) old.delete();
+    }
+
+    /** The scene {@code name} holds, made to be {@code defines + source}. */
+    private SceneProgram sceneProgram(String name, String source, String defines, boolean photon) {
+        String full = (defines == null ? "" : defines) + source;
+        SceneProgram p = programs.get(name);
+        if (p == null || !full.equals(p.source)) {
+            touchGLState();
+            p = new SceneProgram(full, loadResource("/shaders/fullscreen.vert"),
+                    sceneFragment(source, defines == null ? "" : defines, photon));
+            replaceProgram(name, p);
+        }
+        return p;
+    }
+
+    private Build build(String name, String source, String defines, boolean photon, Map<String, Object> uniforms, boolean probe, boolean wait) {
+        String full = (defines == null ? "" : defines) + source;
+        if (full.equals(failedSources.get(name))) return Build.FAILED;   // it fails again: answer at once
+        Variant v = sceneProgram(name, source, defines, photon)
+                .variant(ShaderSwitches.constants(uniforms, envMapLoaded, probe), probe ? name + ", probe" : name);
+        Build b = v.poll(wait);
+        if (b == Build.FAILED) { failedSources.put(name, full); failedErrors.put(name, v.error); }
+        return b;
+    }
+
+    /** The program that draws {@code name} with {@code uniforms}: built here if nothing asked
+     *  for it before (an export's depth pass). Null when there is no such scene. */
+    private ShaderProgram drawProgram(String name, Map<String, Object> uniforms, boolean probe) {
+        SceneProgram p = programs.get(name);
+        if (p == null) return null;
+        if (p.fixed != null) return p.fixed;
+        Variant v = p.variant(ShaderSwitches.constants(uniforms, envMapLoaded, probe), probe ? name + ", probe" : name);
+        if (v.poll(true) == Build.FAILED) throw new IllegalStateException(v.error);
+        return v.program;
     }
 
     public void setActiveProgram(String name) {
@@ -228,8 +356,8 @@ public class GLSLEngine implements AutoCloseable {
     /** The active program's name and a hash of the source it holds: every node graph is
      *  "nodegraph", so the name alone does not say which scene a cost was measured on. */
     public String activeProgramKey() {
-        String source = programSources.get(activeProgram);
-        return activeProgram + "#" + (source == null ? "" : Integer.toHexString(source.hashCode()));
+        SceneProgram p = activeProgram == null ? null : programs.get(activeProgram);
+        return activeProgram + "#" + (p == null ? "" : Integer.toHexString(p.source.hashCode()));
     }
 
     /**
@@ -251,11 +379,7 @@ public class GLSLEngine implements AutoCloseable {
                 String raytracerSource = stripVersion(loadResource("/shaders/raytracer.glsl"));
                 String fragmentSource = "#version 430 core\n#define BOOLEAN_OPS\n"
                     + commonSource + "\n" + primarySource + "\n" + secondarySource + "\n" + raytracerSource;
-                // Delete old program if it exists
-                ShaderProgram old = programs.remove(name);
-                if (old != null) old.delete();
-                ShaderProgram program = new ShaderProgram(vertexSource, fragmentSource);
-                programs.put(name, program);
+                replaceProgram(name, new SceneProgram(primarySource + secondarySource, new ShaderProgram(vertexSource, fragmentSource)));
             } catch (Exception e) {
                 System.err.println("Boolean shader compilation failed for " + name + ": " + e.getMessage());
                 // Don't crash — boolean ops will be silently disabled
@@ -385,7 +509,7 @@ public class GLSLEngine implements AutoCloseable {
             if (activeProgram == null) throw new IllegalStateException();
             if (needsReset) { clearAccumulation(); needsReset = false; }
             if (sampleCount >= maxSamples) return;
-            ShaderProgram program = programs.get(activeProgram);
+            ShaderProgram program = drawProgram(activeProgram, uniforms, false);
             if (photonsActive()) photonPass(uniforms, sampleCount);   // before the sample: its gather reads this pass's photons
             bindAccumPass(program, uniforms);
             drawAccumSample(program);
@@ -404,7 +528,7 @@ public class GLSLEngine implements AutoCloseable {
         runOnGLThread(() -> {
             if (activeProgram == null) throw new IllegalStateException();
             if (needsReset) { clearAccumulation(); needsReset = false; }
-            ShaderProgram program = programs.get(activeProgram);
+            ShaderProgram program = drawProgram(activeProgram, uniforms, false);
             for (int s = 0; s < count && sampleCount < maxSamples; s++) {
                 if (photonsActive()) photonPass(uniforms, sampleCount);   // before the sample: its gather reads this pass's photons
                 if (s == 0 || photonsActive()) bindAccumPass(program, uniforms);   // the photon pass unbinds it
@@ -443,7 +567,7 @@ public class GLSLEngine implements AutoCloseable {
         if (activeProgram == null) throw new IllegalStateException("no active program");
         if (needsReset) { clearAccumulation(); needsReset = false; }
         if (photonsActive()) photonPass(uniforms, sampleCount);   // before the strips: their gather reads this pass's photons
-        sliceProgram = programs.get(activeProgram);
+        sliceProgram = drawProgram(activeProgram, uniforms, false);
         sliceUniforms = uniforms;
         sliceTime = (float) glfwGetTime();
         passBound = false;
@@ -596,31 +720,50 @@ public class GLSLEngine implements AutoCloseable {
     // Programs by source, and the GL executor for the scheduler
     // ------------------------------------------------------------------------------------
 
-    private final Map<String, String> programSources = new HashMap<>();
-
     /**
-     * Make {@code name} hold the program for {@code defines + source}, compiling only when
-     * that is not already what it holds (an editor and a startup task both asking for the
-     * same scene compile it once). GL thread or any thread.
+     * Make {@code name} hold the scene {@code defines + source} with the program that draws
+     * {@code uniforms}, compiling only what it does not already hold (an editor and a startup
+     * task both asking for the same scene compile it once). Waits. GL thread or any thread.
      * @return null on success, the driver's message on failure
      */
-    public String ensureProgram(String name, String source, String defines) {
-        String full = (defines == null ? "" : defines) + source;
-        if (full.equals(programSources.get(name)) && programs.containsKey(name)) return null;
-        // A source that failed fails again: answer at once rather than spend the compile.
-        if (full.equals(failedSources.get(name))) return failedErrors.get(name);
-        String err = loadCustomFractalShader(name, source, defines == null ? "" : defines);
-        if (err == null) {
-            programSources.put(name, full);
-            failedSources.remove(name);
-        } else {
-            failedSources.put(name, full);
-            failedErrors.put(name, err);
-        }
-        return err;
+    public String ensureProgram(String name, String source, String defines, Map<String, Object> uniforms) {
+        return ensure(name, source, defines, false, uniforms);
     }
 
-    private final Map<String, String> failedSources = new HashMap<>(), failedErrors = new HashMap<>();
+    private String ensure(String key, String source, String defines, boolean photon, Map<String, Object> uniforms) {
+        String[] error = {null};
+        runOnGLThread(() -> {
+            if (build(key, source, defines, photon, uniforms, false, true) == Build.FAILED) error[0] = failedErrors.get(key);
+        });
+        return error[0];
+    }
+
+    /**
+     * The same without waiting: start whatever drawing {@code uniforms} needs and is not
+     * there, and say where it stands. Asked again until it is not PENDING. GL thread only.
+     * @param photons whether the draw comes with a photon pass
+     */
+    public Build prepare(String name, String source, String defines, Map<String, Object> uniforms, boolean photons) {
+        assertGLThread();
+        Build b = build(name, source, defines, false, uniforms, false, false);
+        if (!photons || b == Build.FAILED) return b;
+        Build p = build(photonKey(name), source, defines, true, uniforms, false, false);
+        return p == Build.READY ? b : p;
+    }
+
+    /** {@link #prepare} for the scene's probe. */
+    public Build prepareProbe(String name, String source, String defines, Map<String, Object> uniforms) {
+        assertGLThread();
+        return build(name, source, defines, false, uniforms, true, false);
+    }
+
+    /** Why {@link #prepare} answered FAILED. */
+    public String buildError(String name) {
+        String e = failedErrors.get(name);
+        return e != null ? e : failedErrors.get(photonKey(name));
+    }
+
+    private final Map<String, String> failedSources = new ConcurrentHashMap<>(), failedErrors = new ConcurrentHashMap<>();
 
     /** Whether this exact source already failed to compile under {@code name}. */
     public boolean knownToFail(String name, String source, String defines) {
@@ -629,8 +772,8 @@ public class GLSLEngine implements AutoCloseable {
 
     /** Whether {@code name} already holds the program for exactly this source. */
     public boolean hasProgram(String name, String source, String defines) {
-        String full = (defines == null ? "" : defines) + source;
-        return programs.containsKey(name) && full.equals(programSources.get(name));
+        SceneProgram p = programs.get(name);
+        return p != null && p.built && p.source.equals((defines == null ? "" : defines) + source);
     }
 
     // ------------------------------------------------------------------------------------
@@ -639,18 +782,12 @@ public class GLSLEngine implements AutoCloseable {
 
     /** The photon-pass variant of {@code name}'s scene, as {@link #ensureProgram}: asked
      *  for only when caustics are on for that scene, compiled once per source. */
-    public String ensurePhotonProgram(String name, String source, String defines) {
-        String key = photonKey(name);
-        String full = (defines == null ? "" : defines) + source;
-        if (full.equals(programSources.get(key)) && programs.containsKey(key)) return null;
-        String err = compileSceneProgram(key, source, defines == null ? "" : defines, true);
-        if (err == null) programSources.put(key, full);
-        return err;
+    public String ensurePhotonProgram(String name, String source, String defines, Map<String, Object> uniforms) {
+        return ensure(photonKey(name), source, defines, true, uniforms);
     }
 
     public boolean hasPhotonProgram(String name, String source, String defines) {
-        String key = photonKey(name);
-        return programs.containsKey(key) && ((defines == null ? "" : defines) + source).equals(programSources.get(key));
+        return hasProgram(photonKey(name), source, defines);
     }
 
     private static String photonKey(String name) { return name + "#photon"; }
@@ -668,7 +805,7 @@ public class GLSLEngine implements AutoCloseable {
     /** One pass of photons with the active program's photon variant, then their splat
      *  into the accumulation. GL thread, between samples; leaves no pass bound. */
     private void photonPass(Map<String, Object> uniforms, int passIndex) {
-        ShaderProgram photon = programs.get(photonKey(activeProgram));
+        ShaderProgram photon = drawProgram(photonKey(activeProgram), uniforms, false);
         if (photon == null) throw new IllegalStateException("caustics on but no photon program for " + activeProgram + ": ensurePhotonProgram first");
         int side = photonSide;
         ensurePhotonBuffers(side);
@@ -1025,8 +1162,8 @@ public class GLSLEngine implements AutoCloseable {
      * Runs the scene program {@code programKey} with {@code uniforms} on rays from the camera,
      * {@code rays} holding four floats per ray ({@link #screenRay} or {@link #directionRay};
      * screen points as the view's own rays for an image {@code width} x {@code height}), one
-     * fragment each, and reads the result back. GL thread only, never compiles: null when the
-     * program does not exist.
+     * fragment each, and reads the result back. GL thread only. Null when there is no such
+     * scene; its probe variant is built here if {@link #prepare} was not asked for it.
      *
      * <p>The read waits for the draw. That is a few hundred microseconds and not a frame of
      * latency because the GPU is idle between viewport steps (each one awaits its fence), so
@@ -1037,7 +1174,7 @@ public class GLSLEngine implements AutoCloseable {
         assertGLThread();
         int n = rays.length / 4;
         if (n < 1 || n > PROBE_RAYS || rays.length % 4 != 0) throw new IllegalArgumentException("1 to " + PROBE_RAYS + " rays of four floats");
-        ShaderProgram program = programs.get(programKey);
+        ShaderProgram program = drawProgram(programKey, uniforms, true);
         if (program == null) return null;
         touchGLState();
         if (probeFBO == 0) {
@@ -1393,7 +1530,7 @@ public class GLSLEngine implements AutoCloseable {
     @Override
     public void close() {
         runOnGLThread(() -> {
-            for (ShaderProgram p : programs.values()) p.delete();
+            for (SceneProgram p : programs.values()) p.delete();
             if (displayProgram != null) displayProgram.delete();
             if (postProcessProgram != null) postProcessProgram.delete();
             if (bloomExtractProgram != null) bloomExtractProgram.delete();
@@ -1430,12 +1567,36 @@ public class GLSLEngine implements AutoCloseable {
         private final int programId; private final Map<String, Integer> uniformLocations = new HashMap<>();
         /** Per shader stage, the subroutine each subroutine uniform location takes; null: none. */
         private Map<Integer, int[]> subroutines;
-        public ShaderProgram(String vertexSource, String fragmentSource) {
-            int vs = compileShader(GL_VERTEX_SHADER, vertexSource, "Vertex");
-            int fs = compileShader(GL_FRAGMENT_SHADER, fragmentSource, "Fragment");
-            programId = glCreateProgram(); glAttachShader(programId, vs); glAttachShader(programId, fs); glLinkProgram(programId);
-            if (glGetProgrami(programId, GL_LINK_STATUS) == GL_FALSE) throw new RuntimeException(glGetProgramInfoLog(programId));
-            glDeleteShader(vs); glDeleteShader(fs);
+        public ShaderProgram(String vertexSource, String fragmentSource) { this(start(vertexSource, fragmentSource)); }
+
+        /** Hand a program to the driver without asking anything of it: asking for a status
+         *  is what waits, where the driver compiles on its own threads. */
+        static Pending start(String vertexSource, String fragmentSource) {
+            int vs = glCreateShader(GL_VERTEX_SHADER); glShaderSource(vs, vertexSource); glCompileShader(vs);
+            int fs = glCreateShader(GL_FRAGMENT_SHADER); glShaderSource(fs, fragmentSource); glCompileShader(fs);
+            int id = glCreateProgram(); glAttachShader(id, vs); glAttachShader(id, fs); glLinkProgram(id);
+            return new Pending(id, vs, fs);
+        }
+
+        /** A program being compiled. */
+        record Pending(int id, int vs, int fs) {
+            /** Whether {@link #finish} would answer at once (KHR_parallel_shader_compile only). */
+            boolean complete() { return glGetProgrami(id, KHRParallelShaderCompile.GL_COMPLETION_STATUS_KHR) == GL_TRUE; }
+            /** The program, waited for. @throws RuntimeException with the driver's message */
+            ShaderProgram finish() { return new ShaderProgram(this); }
+            void discard() { glDeleteShader(vs); glDeleteShader(fs); glDeleteProgram(id); }
+        }
+
+        private ShaderProgram(Pending p) {
+            programId = p.id();
+            if (glGetProgrami(programId, GL_LINK_STATUS) == GL_FALSE) {
+                String log = glGetShaderi(p.vs(), GL_COMPILE_STATUS) == GL_FALSE ? "Vertex failed: " + glGetShaderInfoLog(p.vs())
+                        : glGetShaderi(p.fs(), GL_COMPILE_STATUS) == GL_FALSE ? "Fragment failed: " + glGetShaderInfoLog(p.fs())
+                        : glGetProgramInfoLog(programId);
+                p.discard();
+                throw new RuntimeException(log);
+            }
+            glDeleteShader(p.vs()); glDeleteShader(p.fs());
             resolveSubroutines(GL_VERTEX_SHADER, GL_FRAGMENT_SHADER);
         }
         /** A compute program. */

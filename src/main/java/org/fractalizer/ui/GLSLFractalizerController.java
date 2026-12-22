@@ -183,9 +183,7 @@ public class GLSLFractalizerController implements RenderController {
         if (currentParams instanceof NodeGraphParams ngp) {
             String glsl = nodeGraphSource(ngp);
             if (glsl != null) {
-                long t0 = System.nanoTime();
-                boolean had = engine.hasProgram("nodegraph", glsl, nodeGraphDefines(ngp));
-                String err = engine.ensureProgram("nodegraph", glsl, nodeGraphDefines(ngp));
+                String err = engine.ensureProgram("nodegraph", glsl, nodeGraphDefines(ngp), buildUniforms());
                 for (String next : deepFallbacks(ngp, glsl)) {
                     if (err == null) break;
                     // Deep precision: the program does not compile; the deep entry in double,
@@ -194,10 +192,9 @@ public class GLSLFractalizerController implements RenderController {
                             ? "Deep precision in double for this scene (its float-float program does not compile): " + err
                             : "Deep precision is not available for this scene, rendering in float: " + err);
                     glsl = next;
-                    err = engine.ensureProgram("nodegraph", glsl, nodeGraphDefines(ngp));
+                    err = engine.ensureProgram("nodegraph", glsl, nodeGraphDefines(ngp), buildUniforms());
                 }
                 if (err != null) System.err.println("Node graph shader error: " + err);
-                else if (!had) System.out.printf("Scene shader compiled in %d ms%n", (System.nanoTime() - t0) / 1_000_000);
             }
             engine.updateMaterialSSBO(ngp.getMaterialSSBOData());
             engine.updateLightSSBO(lightTable(ngp).data());
@@ -231,11 +228,8 @@ public class GLSLFractalizerController implements RenderController {
         String source = hasBuiltinShader(currentFractalType) ? engine.loadShaderSource("/shaders/fractals/" + key + ".glsl") : null;
         if (source != null && !defines.isEmpty()) {
             // a define changes the program: built like a graph scene, once per source
-            boolean had = engine.hasProgram(key, source, defines);
-            long t0 = System.nanoTime();
-            String err = engine.ensureProgram(key, source, defines);
+            String err = engine.ensureProgram(key, source, defines, buildUniforms());
             if (err != null) System.err.println("Scene shader error: " + err);
-            else if (!had) System.out.printf("Built-in shader %s compiled in %d ms%n", key, (System.nanoTime() - t0) / 1_000_000);
         } else {
             ensureBuiltinShader(currentFractalType);
         }
@@ -253,15 +247,12 @@ public class GLSLFractalizerController implements RenderController {
             engine.setCausticPhotons(0);
             return;
         }
-        long t0 = System.nanoTime();
-        boolean had = engine.hasPhotonProgram(key, source, defines);
-        String err = engine.ensurePhotonProgram(key, source, defines);
+        String err = engine.ensurePhotonProgram(key, source, defines, buildUniforms());
         if (err != null) {
             System.err.println("Photon shader error: " + err);
             engine.setCausticPhotons(0);
             return;
         }
-        if (!had) System.out.printf("Photon shader compiled in %d ms%n", (System.nanoTime() - t0) / 1_000_000);
         engine.setCausticPhotons(p.getCausticPhotons());
     }
 
@@ -366,7 +357,7 @@ public class GLSLFractalizerController implements RenderController {
 
     @Override
     public String compileCustomShader(String source) {
-        String error = engine.loadCustomFractalShader("customshader", source);
+        String error = engine.loadCustomFractalShader("customshader", source, buildUniforms());
         if (error == null) {
             engine.setActiveProgram("customshader");
             engine.resetAccumulation();

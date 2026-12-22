@@ -319,6 +319,7 @@ For **Node Graph** mode, `NodeGraphParams.getUniformValues()` returns the map fr
 | Boolean: secondary type changed | New `primary_secondary` key → `loadBooleanFractalShader()` |
 | Node graph: structural change | Node added/removed/type changed → `GraphCompiler.compile()` → `loadCustomFractalShader("nodegraph", ...)` |
 | Custom shader: user clicks Compile | `loadCustomFractalShader()` |
+| A switch takes a value this scene has not drawn with yet (material type, sky, path tracing...) | another variant of the same scene, see below |
 
 ### Uniform-only update (no recompilation)
 
@@ -334,8 +335,38 @@ For **Node Graph** mode, `NodeGraphParams.getUniformValues()` returns the map fr
 
 - **Normal fractals:** Cached by `kernelName` in `GLSLEngine.programs` map. Never recompiled unless the map is cleared.
 - **Boolean shaders:** Cached by `"primary_secondary"` key (e.g., `"mandelbulb_menger"`). Recompiled only when the combination changes.
-- **Node graph:** Single program key `"nodegraph"`. Recompiled when `NodeGraphParams.isDirty()` returns true (structural change sets dirty flag).
+- **Node graph:** Single key `"nodegraph"`, one program per variant drawn. All rebuilt when `NodeGraphParams.isDirty()` returns true (structural change sets dirty flag).
 - **Custom shaders:** Single program key per custom shader. Old program deleted before new one is compiled.
+
+### Variants: the switches are constants
+
+The raytracer holds every feature and picks among them with uniforms. A compiler cannot drop
+what a uniform might turn on, so until 2026-12-22 every scene paid for two path tracers,
+classic shading, glass, metal, four skies, fog and an ocean, whatever it used: 11 to 19 s of
+compile, and a time per sample two to three times what its own features need.
+
+`ShaderSwitches` lists the uniforms that are switches and writes those of the render as
+constants (`uniform int skyType;` becomes `const int skyType = 1;`); the driver then drops
+the rest. Measured on an RTX 5070 Ti: compile about 0.4 to 1.3 s, 1.6 to 3 times less time per sample.
+
+- **One place decides.** `GLSLEngine.drawProgram` picks the variant from the uniform map it is
+  about to draw with, so a constant cannot disagree with the scene. A scene (`SceneProgram`)
+  keeps up to 12 variants: the preview's, the refinement's, a depth pass's, the probe's.
+- **Choices** (lists, checkboxes) are constant at any value. **Amounts** (sliders whose feature
+  is off at zero: haze, SSS, reflection...) are constant at zero only: moving a slider compiles
+  once, at its first step away from zero.
+- **The probe** has its own variant, which leaves out the switches its march does not depend on:
+  a new material does not rebuild it.
+- **In the background.** With `KHR_parallel_shader_compile` a build is started, then asked
+  whether it is done (`GLSLEngine.prepare`). The scheduler shows the preview as soon as its
+  program is there, while the refinement's and the probe's are built.
+- **If the driver refuses a variant**, the program with every feature is built instead.
+  `-Dfractalizer.freeze=false` uses that one everywhere, to compare.
+- **A new on/off or choice uniform in `common.glsl` or `raytracer.glsl` goes in
+  `ShaderSwitches`**, or every scene pays for the feature. `ShaderSwitchesTest` checks that each
+  listed name is a uniform of the shaders.
+
+`ShaderSwitches` is text in, text out and knows nothing of OpenGL.
 
 ### What compiles at startup
 

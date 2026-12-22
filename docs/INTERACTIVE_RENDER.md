@@ -55,7 +55,10 @@ start a second chain of steps.
   dropped (coalescing).
 - **Job**: the work for one request, as a sequence of bounded **steps** (about
   `STEP_BUDGET_NS`, 30 ms, of GPU work each):
-  - `CompileJob`: builds the program. Atomic: a driver compile cannot be split.
+  - `CompileJob`: waits for the preview's program, in 2 ms steps: the driver compiles on its
+    own threads (docs/SHADER_PIPELINE.md, Variants). The refinement's program and the
+    probe's are started at the same time; a `RefineJob` waits for its own the same way,
+    with the preview on screen.
   - `PreviewJob`: renders `previewSamples` samples at the size the cost model chooses
     for the budget, first image after the first step.
   - `RefineJob`: renders `fullSamples` samples at the full viewport size and full quality;
@@ -65,7 +68,8 @@ start a second chain of steps.
   2. it preempts a `PreviewJob` only once that job has emitted its first image, so a
      stream of requests faster than one sample still shows images instead of cancelling
      every sample before it lands;
-  3. a `CompileJob` is never preempted; the newest request waits for it;
+  3. it preempts a `CompileJob` at any step: the driver goes on with the build, which is
+     found done or under way when a request needs it;
   4. when a `PreviewJob` completes and no request arrives for `REFINE_DELAY_NS` (400 ms),
      a `RefineJob` for the same snapshot starts; `refineNow()` skips the wait (Space). Asked
      while a compile or a preview runs, the request is kept and the refinement follows that
@@ -204,7 +208,8 @@ unchanged (`ResponsivenessProbe` 1280x720: 127-130 ms a sample against 135-137 b
   the GPU is idle when the probe runs. A probe may land between two strips. It calls
   `touchGLState()` and resets `probeMode`, so the rest of the sample is drawn as before
   (`BandedSampleProbe`). The controller's `probe(uv, onResult)` freezes a snapshot and
-  answers null while the scene's program is not compiled yet. It never compiles.
+  answers null while the scene's program is not compiled yet. The probe has a program of its
+  own, built ahead by the scheduler; asked before it is done, the probe waits for it.
 - `readDepthAt` (now only for the harnesses: the reference depth of the image) may land
   between two strips of a sample. It calls `touchGLState()` like every other pass, or the
   rest of the sample was drawn into the default framebuffer (`BandedSampleProbe` has the
@@ -217,10 +222,10 @@ unchanged (`ResponsivenessProbe` 1280x720: 127-130 ms a sample against 135-137 b
   Read as bytes straight from the display framebuffer (8 ms at 1080p; the float readback
   plus two passes over two million pixels was 40-70). The refinement reads a frame every
   200 ms or five readbacks' worth, whichever is longer, and only between samples.
-- `ensureProgram(key, source, defines)` compiles only if the engine does not already hold
-  exactly that source under that key, so the editor and the startup task asking for the
+- `ensureProgram(key, source, defines, uniforms)` compiles only if the engine does not already
+  hold exactly that source under that key with the variant that draws `uniforms`, so the editor and the startup task asking for the
   same scene compile it once.
-- `ensurePhotonProgram(key, source, defines)` and `setCausticPhotons(side)`: with caustics
+- `ensurePhotonProgram(key, source, defines, uniforms)` and `setCausticPhotons(side)`: with caustics
   on, the snapshot carries the photons per sample, the compile job builds the scene's
   photon program next to the scene program, and the engine follows every sample (whole,
   in `renderSamples`, or sliced, at `commitSample`) with one photon pass and its splat into
