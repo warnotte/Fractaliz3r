@@ -35,7 +35,10 @@ final class Reconstruction {
     /** What may change from a frame to the next without the picture being another: the camera,
      *  and what follows from it or is not used here. */
     private static final Set<String> CAMERA = Set.of("camPos", "camPosD", "camQuat", "fov", "tanHalfFov",
-            "focalDistance", "aperture", "dofEnabled", "dofSamples", "pixelRadius", "fullResolution");
+            "focalDistance", "aperture", "dofEnabled", "dofSamples", "pixelRadius", "fullResolution",
+            // the lens, applied after the denoiser
+            "tiltShiftEnabled", "tiltAngleX", "tiltAngleY", "dofChromaticStrength", "bokehBlades", "bokehRotation",
+            "anamorphicRatio", "opticalVignettingStrength");
 
     private final GLSLEngine engine;
     private final RayReconstruction rr;
@@ -51,14 +54,15 @@ final class Reconstruction {
     private double[] camPos;
     private float[] camQuat;
     private float tanHalfFov;
+    private double viewDepth;                    // how far the scene was in the last frame, 0 unknown
 
     Reconstruction(GLSLEngine engine, RayReconstruction rr) { this.engine = engine; this.rr = rr; }
 
     /** Whether this kind of scene can be shown this way: a perspective view of the final
-     *  render, not deep precision (its scales are not what the denoiser knows). */
+     *  render. */
     static boolean takes(SceneSnapshot s) {
         Map<String, Object> u = s.uniforms();
-        return is(u, "renderMode", 0) && is(u, "projectionMode", 0) && !is(u, "deepPrecision", 1)
+        return is(u, "renderMode", 0) && is(u, "projectionMode", 0)
                 && u.get("camPosD") instanceof double[] && u.get("camQuat") instanceof float[] && u.get("tanHalfFov") instanceof Float;
     }
     private static boolean is(Map<String, Object> u, String name, int value) {
@@ -79,10 +83,13 @@ final class Reconstruction {
         return s == 0 && full * SCALES[0] * SCALES[0] > TOO_HEAVY_NS ? -1 : s;
     }
 
-    /** The uniforms of a guided sample of {@code s}: the full render's, less what must not
-     *  come before the denoiser (depth of field) and what counts samples per pixel. */
+    /** The uniforms of a guided sample of {@code s}: the full render's, less what must
+     *  come after the denoiser (the lens: {@link GLSLEngine#applyLens}) and what counts samples per pixel.
+     *  Rays stop within a pixel of the image shown, not of the smaller one they are drawn in:
+     *  the denoiser puts that detail back from one jittered frame to the next, and what a ray
+     *  never reached it cannot (3 to 5 dB nearer the full render, for 0 to 15 % of the time). */
     static Map<String, Object> uniforms(SceneSnapshot s, int w, int h) {
-        Map<String, Object> u = new HashMap<>(s.uniformsFor(h, false));
+        Map<String, Object> u = new HashMap<>(s.uniformsFor(s.viewportHeight(), false));
         u.put("fullResolution", new float[]{w, h});
         u.put("dofEnabled", 0);
         u.put("tiltShiftEnabled", 0);
@@ -123,7 +130,11 @@ final class Reconstruction {
         float[] quat = (float[]) u.get("camQuat");
         float tan = (Float) u.get("tanHalfFov");
         int revision = engine.sceneTexturesRevision();
-        boolean reset = fresh || revision != texturesRevision || !sameScene(scene, s);
+        // Deep in a dive a sample can cost a hundred times what it does further out. Moves are a
+        // fraction of the free distance, so one longer than the view is a jump: nothing is known.
+        boolean deep = is(u, "deepPrecision", 1);
+        boolean jump = deep && camPos != null && viewDepth > 0 && distance(pos, camPos) > viewDepth;
+        boolean reset = fresh || jump || revision != texturesRevision || !sameScene(scene, s);
         if (reset) { camPos = pos; camQuat = quat; tanHalfFov = tan; }
         int j = frame % JITTERS + 1;
         float jx = (float) (halton(j, 2) - 0.5), jy = (float) (halton(j, 3) - 0.5);
@@ -135,7 +146,7 @@ final class Reconstruction {
         // The first sample in strips, to know it is safe to draw whole, and no more: a wait
         // after each strip pays the tail of its dearest pixel, and the sum said nothing of a
         // whole sample's cost (352 ms for one of 33 in the Cathedral, taken for too heavy).
-        boolean first = perPixel <= 0 && !key.equals(triedInStrips);
+        boolean first = jump || perPixel <= 0 && !key.equals(triedInStrips);
         GLSLEngine.GpuTimer timer = engine.timer();
         timer.begin();
         boolean whole = engine.drawGuided(buffers, u, frame, first ? FIRST_STRIPS : 1, FIRST_LIMIT_NS);
@@ -145,15 +156,28 @@ final class Reconstruction {
         if (first) triedInStrips = key;
         else costs.record(key, true, (long) w * h, timer.elapsedNs());
 
+        viewDepth = deep ? engine.guidedDepth(buffers) : 0;
+
         long now = System.nanoTime();
         rr.evaluate(jx, jy, reset, reset ? 16.7f : Math.max(1f, Math.min(200f, (now - lastFrameNs) / 1e6f)));
         engine.showGuided(buffers);
+        if (lens(s)) engine.applyLens(buffers, s.uniforms(), jx, jy);
 
         lastFrameNs = now;
         fresh = false; frame++;
         scene = s; texturesRevision = revision;
         camPos = pos; camQuat = quat; tanHalfFov = tan;
         return true;
+    }
+
+    /** Whether the scene is seen through an open lens (getCameraRayDOF's own test). */
+    static boolean lens(SceneSnapshot s) {
+        return is(s.uniforms(), "dofEnabled", 1) && s.uniforms().get("aperture") instanceof Float a && a > 0f;
+    }
+
+    private static double distance(double[] a, double[] b) {
+        double x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
+        return Math.sqrt(x * x + y * y + z * z);
     }
 
     private void resize(int wanted, int W, int H) {
@@ -171,6 +195,9 @@ final class Reconstruction {
     }
 
     void close() { dropBuffers(); }
+
+    int width() { return buffers.width; }
+    int height() { return buffers.height; }
 
     String size() { return buffers == null ? "-" : buffers.width + "x" + buffers.height; }
 

@@ -1021,8 +1021,11 @@ vec2 dirToEquirectangular(vec3 dir) {
     return vec2(u, v);
 }
 
+// The map is read at its full size, never by texture(): the mip level it derives from the neighbouring
+// pixels means nothing for a bounced ray, a random direction, the map's seam or a silhouette, where it
+// falls on the map's average colour.
 vec3 sampleEnvironment(vec3 dir) {
-    if (useEnvMap != 0) return texture(envMap, dirToEquirectangular(dir)).rgb * skyIntensity;
+    if (useEnvMap != 0) return textureLod(envMap, dirToEquirectangular(dir), 0.0).rgb * skyIntensity;
     // Rotate direction for procedural sky to match env rotation convention
     float cosR = cos(envRotation);
     float sinR = sin(envRotation);
@@ -1205,7 +1208,7 @@ void sampleEnvironmentImportance(inout uint seed, out vec3 envColor, out vec3 en
     float v = (float(row) + 0.5) / float(envMapHeight);
 
     // 4) Sample environment color directly from texture
-    envColor = texture(envMap, vec2(u, v)).rgb * skyIntensity;
+    envColor = textureLod(envMap, vec2(u, v), 0.0).rgb * skyIntensity;
 
     // 5) Convert UV to texture-space direction, then rotate to world space
     envDir = equirectangularToDir(vec2(u, v));
@@ -1224,7 +1227,7 @@ void sampleEnvironmentImportance(inout uint seed, out vec3 envColor, out vec3 en
 // Compute PDF for a given direction under the environment importance distribution
 float environmentPDF(vec3 dir) {
     vec2 uv = dirToEquirectangular(dir);
-    vec3 color = texture(envMap, uv).rgb;
+    vec3 color = textureLod(envMap, uv, 0.0).rgb;
     float luminance = dot(color, vec3(0.2126, 0.7152, 0.0722));
 
     float theta = acos(clamp(dir.y, -1.0, 1.0));

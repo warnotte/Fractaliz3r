@@ -7,8 +7,20 @@ public final class ViewportEvent {
 
     private ViewportEvent() {}
 
-    /** A frame ready for display: BGRA bytes, top row first. */
-    public record ViewportImage(int width, int height, byte[] bgra, int samples) {}
+    /** A frame ready for display: BGRA bytes, top row first, and how it was made. */
+    public record ViewportImage(int width, int height, byte[] bgra, int samples, Frame frame) {}
+
+    /** OFF: not asked for. ACTIVE: made this image. PAUSED: on, but did not. STANDBY: on, and
+     *  this image is the refinement's, which never uses it. */
+    public enum Dlss { OFF, ACTIVE, PAUSED, STANDBY }
+    /** DEEP: float-float, with double where it falls short. DEEP_UNAVAILABLE: asked for, but the
+     *  scene does not compile with it and is drawn in float. */
+    public enum Precision { FLOAT, DEEP, DEEP_DOUBLE, DEEP_UNAVAILABLE }
+
+    /** How an image was really made: the size it was drawn at, for a viewport of what size,
+     *  whether it is path traced and whether the scene is meant to be. */
+    public record Frame(int width, int height, int viewportWidth, int viewportHeight,
+                        boolean pathTraced, boolean scenePathTraced, Dlss dlss, String dlssNote, Precision precision) {}
 
     public enum Phase { COMPILING, PREVIEW, REFINING, DONE, ERROR, PAUSED }
 

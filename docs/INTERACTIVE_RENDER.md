@@ -261,12 +261,37 @@ than the one on screen. Exports never use it.
   in 16 strips, each waited for, only to know that a whole one is safe: its time is not taken
   for the cost, since waiting after every strip multiplies it (352 ms for a sample of 33 in the
   Cathedral, which was then judged too heavy and never reconstructed).
-- **What keeps the ordinary preview**: deep precision, panoramas, the debug views, and a scene
-  whose sample is too heavy even at a third of the size.
+- **Its rays** stop within a pixel of the image shown, not of the small one they are drawn in
+  (`pixelRadius` for the viewport's height). With the small one's pixel, shapes swelled and fine
+  relief was never reached: 3 to 5 dB further from the full render, to save 0 to 15 % of the time.
+- **The depth of field** comes after: a denoiser wants every pixel sharp, so the sample is drawn
+  through a pinhole and `lens.glsl` (`GLSLEngine.applyLens`) blurs the result from the depth
+  guide, with the scene's own lens: aperture, focus, blades, squeeze, cat's eye, colour fringe,
+  tilt. What is seen in a mirror or through glass is blurred as the surface in front of it is.
+  Touching the lens keeps the history, so a focus is pulled live.
+- **Every other effect** goes through unchanged; `EffectParityProbe` holds that: each effect on
+  and off, what it changes in the moving image against what it changes in the full render.
+- **What keeps the ordinary preview**: panoramas, the debug views, and a view whose sample takes
+  over 150 ms even at a third of the size; the status bar then says that DLSS is paused.
+- **Deep precision** works with it: the motion of a point is made of its distance from the camera
+  and of the camera's move, both small numbers, never of positions, so it stays exact however
+  deep (measured down to 1e-13). Depths are given as they are: multiplying them back to about one
+  changed nothing. A path-traced sample costs far more down there (the Cathedral 11 images/s at
+  1e-6, a Mandelbox about 7, a Julia bulb too heavy); classic shading stays at 20 to 38. A jump
+  longer than the view's depth is drawn in strips again, since the cost may be a hundred times
+  what it was (`ReconstructionProbe ... at=3..1e-6 jump`: 420 ms at worst).
 - **What it costs in fidelity**: the finest grain. Glass is blurred, most of all while a slider
   moves, since what is seen through it has no guides of its own.
 
 `ReconstructionProbe` drives all this as the app does and compares each image with a still.
+
+## The status bar
+
+Every image carries a `ViewportEvent.Frame`: the size it was drawn at, whether it is path traced
+and whether the scene is, what DLSS did, the precision it was made with. `ui/components/StatusBar`
+shows that, so it tells what was done and not what is ticked: "DLSS paused: view too heavy",
+"Path tracing at rest only", "Deep unavailable". Green works, amber is held back, red failed,
+grey is off; the tooltips say more. The images per second are counted, over the last second.
 
 ## Events
 

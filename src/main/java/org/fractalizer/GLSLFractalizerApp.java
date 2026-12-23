@@ -59,9 +59,7 @@ public class GLSLFractalizerApp extends Application {
     // UI components
     private ImageView imageView;
     private Circle focusRing;
-    private ProgressBar progressBar;
-    private Label statusLabel;
-    private Label sampleLabel;
+    private org.fractalizer.ui.components.StatusBar statusBar;
     private long renderStartTime;
     private StackPane imageContainer;
     private SplitPane verticalSplit;
@@ -241,7 +239,7 @@ public class GLSLFractalizerApp extends Application {
         SplitPane.setResizableWithParent(controlTabs, false);
 
         // Status bar - always at bottom, outside SplitPane
-        HBox statusBar = createStatusBar();
+        statusBar = createStatusBar();
 
         // Create menu bar
         MenuBar menuBar = createMenuBar();
@@ -306,7 +304,7 @@ public class GLSLFractalizerApp extends Application {
         imageContainer.requestFocus();
 
         // Initial status
-        statusLabel.setText("GPU: " + controller.getDeviceName());
+        statusBar.say("GPU: " + controller.getDeviceName());
 
         // Connect export panel to timeline (after animationManager is created)
         exportPanel.setTimelineSupplier(() -> animationManager.getTimeline());
@@ -418,16 +416,16 @@ public class GLSLFractalizerApp extends Application {
 
                 // Asynchronous: the probe runs on the GL thread between two viewport
                 // steps, the UI does not wait for it. The result comes back on this thread.
-                statusLabel.setText("Picking focus…");
+                statusBar.say("Picking focus…");
                 controller.pickFocalDistance(x, y, (distance, waitedMs) -> {
                     if (distance > 0) {
-                        statusLabel.setText(String.format(java.util.Locale.ROOT,
+                        statusBar.say(String.format(java.util.Locale.ROOT,
                                 "Focal distance set: %.4g", distance));
                         qualityPanel.updateFocalDistanceDisplay(distance);
                         playFocusAnimation(x, y, true);
                         requestRender();
                     } else {
-                        statusLabel.setText("No surface at click position");
+                        statusBar.say("No surface at click position");
                         playFocusAnimation(x, y, false);
                     }
                 });
@@ -498,7 +496,10 @@ public class GLSLFractalizerApp extends Application {
             controller::getFullSamples
         );
         qualityPanel.setDlssCallback(org.fractalizer.engine.RayReconstruction.installed(),
-                (on, answer) -> controller.getViewport().setReconstruction(on, answer));
+                (on, answer) -> controller.getViewport().setReconstruction(on, error -> {
+                    statusBar.setDlss(true, error);
+                    answer.accept(error);
+                }));
         refreshablePanels.add(qualityPanel);
         Tab qualityTab = new Tab("Quality", qualityPanel);
 
@@ -506,8 +507,8 @@ public class GLSLFractalizerApp extends Application {
         exportPanel = new ExportPanel(
             controller,
             this::renderFull,
-            progress -> progressBar.setProgress(progress),
-            status -> statusLabel.setText(status)
+            progress -> statusBar.setProgress(progress),
+            status -> statusBar.say(status)
         );
         // Connect ExportPanel to timeline (will be set after timeline is created)
         // Note: timeline is created in createBottomPanel which is called after this
@@ -547,29 +548,13 @@ public class GLSLFractalizerApp extends Application {
             () -> fractalPanel.getParams(),
             this::requestRender,
             () -> fractalPanel.updatePositionLabel(),
-            status -> statusLabel.setText(status)
+            status -> statusBar.say(status)
         );
 
         return animationManager.getWidget();
     }
 
-    private HBox createStatusBar() {
-        HBox statusBar = new HBox(10);
-        statusBar.setPadding(new Insets(3, 10, 3, 10));
-        statusBar.setAlignment(Pos.CENTER_LEFT);
-        statusBar.setStyle("-fx-background-color: #2a2a35;");
-
-        statusLabel = new Label("Ready");
-        statusLabel.setStyle("-fx-text-fill: #ccc;");
-        sampleLabel = new Label("Samples: 0");
-        sampleLabel.setStyle("-fx-text-fill: #aaa;");
-
-        progressBar = new ProgressBar(0);
-        progressBar.setPrefWidth(200);
-
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
+    private org.fractalizer.ui.components.StatusBar createStatusBar() {
         Button browseBtn = new Button("Presets & Chains…");
         browseBtn.setTooltip(new Tooltip("Every shipped scene and hybrid chain as a picture; click one to load it (Ctrl+B)"));
         browseBtn.setOnAction(e -> openBrowser());
@@ -583,8 +568,9 @@ public class GLSLFractalizerApp extends Application {
         discoverBtn.setTooltip(new Tooltip("Let the app look for fractals nobody has made: random hybrid chains, "
                 + "compiled and rendered while you wait, the good ones shown best first"));
         discoverBtn.setOnAction(e -> openDiscoveries());
-        statusBar.getChildren().addAll(statusLabel, sampleLabel, spacer, browseBtn, exploreBtn, discoverBtn, progressBar);
-        return statusBar;
+        var bar = new org.fractalizer.ui.components.StatusBar(browseBtn, exploreBtn, discoverBtn);
+        bar.setDlss(org.fractalizer.engine.RayReconstruction.installed(), null);
+        return bar;
     }
 
     private void openBrowser() {
@@ -619,7 +605,7 @@ public class GLSLFractalizerApp extends Application {
         exploring = on;
         if (on) {
             controller.pauseViewport();
-            statusLabel.setText(message);
+            statusBar.say(message);
         } else {
             updateViewportSize();
             fractalPanel.updatePositionLabel();
@@ -666,7 +652,7 @@ public class GLSLFractalizerApp extends Application {
         for (Refreshable pnl : refreshablePanels) pnl.refreshFromParams();
         controller.updatePaletteTexture(ngp.getCustomGradient());
         if (animationManager != null) animationManager.onNodeGraphChanged(ngp);
-        statusLabel.setText(statusText);
+        statusBar.say(statusText);
         requestRender();
     }
 
@@ -865,41 +851,19 @@ public class GLSLFractalizerApp extends Application {
                 image.getPixelWriter().setPixels(0, 0, img.width(), img.height(),
                         javafx.scene.image.PixelFormat.getByteBgraInstance(), img.bgra(), 0, img.width() * 4);
                 imageView.setImage(image);
-                sampleLabel.setText("Samples: " + img.samples());
+                statusBar.onImage(img);
             }
 
             @Override public void onStatus(org.fractalizer.render.ViewportEvent.Status st) {
+                statusBar.onStatus(st);
                 javafx.scene.Scene scene = primaryStage.getScene();
-                switch (st.phase()) {
-                    case COMPILING -> {
-                        statusLabel.setText("Compiling scene shader...");
-                        progressBar.setProgress(-1);   // a driver compile has no progress
-                        if (scene != null) scene.setCursor(javafx.scene.Cursor.WAIT);
-                    }
-                    case PREVIEW -> {
-                        statusLabel.setText("Rendering preview...");
-                        progressBar.setProgress(0);
-                        if (scene != null) scene.setCursor(null);
-                    }
-                    case REFINING -> {
-                        statusLabel.setText("Rendering high quality...");
-                        progressBar.setProgress(st.progress());
-                        if (scene != null) scene.setCursor(javafx.scene.Cursor.WAIT);
-                    }
-                    case DONE -> {
-                        String timeStr = st.elapsedMs() < 1000 ? st.elapsedMs() + "ms"
-                                : String.format("%.1fs", st.elapsedMs() / 1000.0);
-                        statusLabel.setText("Rendered " + st.samples() + " samples in " + timeStr);
-                        progressBar.setProgress(1);
-                        if (scene != null) scene.setCursor(null);
-                    }
-                    case ERROR -> {
-                        statusLabel.setText("Shader error: " + st.message());
-                        progressBar.setProgress(0);
-                        if (scene != null) scene.setCursor(null);
-                        if (fractalPanel != null) fractalPanel.getNodeGraphEditor().showGpuError(st.message());
-                    }
-                    case PAUSED -> progressBar.setProgress(0);
+                boolean busy = st.phase() == org.fractalizer.render.ViewportEvent.Phase.COMPILING
+                        || st.phase() == org.fractalizer.render.ViewportEvent.Phase.REFINING;
+                if (scene != null && st.phase() != org.fractalizer.render.ViewportEvent.Phase.PAUSED)
+                    scene.setCursor(busy ? javafx.scene.Cursor.WAIT : null);
+                if (st.phase() == org.fractalizer.render.ViewportEvent.Phase.ERROR) {
+                    statusBar.say(st.message());
+                    if (fractalPanel != null) fractalPanel.getNodeGraphEditor().showGpuError(st.message());
                 }
             }
         });
@@ -935,7 +899,7 @@ public class GLSLFractalizerApp extends Application {
                 
                 FractalConfigManager.save(config, file);
                 currentConfigFile = file;
-                statusLabel.setText("Saved: " + file.getName());
+                statusBar.say("Saved: " + file.getName());
             } catch (IOException ex) {
                 showError("Save Error", "Failed to save configuration: " + ex.getMessage());
             }
@@ -999,14 +963,12 @@ public class GLSLFractalizerApp extends Application {
                     animationManager.onFractalTypeChanged(params.getType(), params);
                 }
 
-                // Import animation if present
-                if (config.animation != null) {
-                    animationManager.importAnimation(config.animation);
-                }
+                animationManager.importAnimation(config.animation);
             }
 
             currentConfigFile = file;
-            statusLabel.setText("Loaded: " + label);
+            statusBar.say("Loaded: " + label + (config.animation == null ? ""
+                    : String.format(java.util.Locale.ROOT, " (animated, %.0f s: Play in the timeline)", config.animation.duration)));
             primaryStage.setTitle("Fractaliz3r GLSL - " + label);
 
             // Trigger render

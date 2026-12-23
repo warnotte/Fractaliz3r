@@ -3225,6 +3225,10 @@ void main() {
     // Apply DOF chromatic aberration weight
     color *= dofColorWeight;
 
+    // A sample that is not a number would hold its pixel black for the whole render, and the
+    // bloom or the denoiser would spread it into a block: it counts for nothing.
+    if (any(isnan(color)) || any(isinf(color))) color = vec3(0.0);
+
     // Adaptive sampling: update variance statistics
     if (adaptiveSampling != 0) {
         float lum = dot(color, vec3(0.2126, 0.7152, 0.0722));
@@ -3238,8 +3242,6 @@ void main() {
     }
 
 #ifdef GUIDES
-    // one bad value would spread through the denoiser's history
-    if (any(isnan(color)) || any(isinf(color))) color = vec3(0.0);
     color = clamp(color, 0.0, 60000.0);
 #endif
 

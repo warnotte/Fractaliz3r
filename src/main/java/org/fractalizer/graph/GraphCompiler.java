@@ -1719,7 +1719,7 @@ public class GraphCompiler {
                     "    float _t = clamp((_q.y - 0.5 * _p.z) / (_m2 + 0.25), 0.0, 1.0);\n" +
                     "    float _a = _m2 * (_q.x + _s) * (_q.x + _s) + _q.y * _q.y;\n" +
                     "    float _b = _m2 * (_q.x + 0.5 * _t) * (_q.x + 0.5 * _t) + (_q.y - _m2 * _t) * (_q.y - _m2 * _t);\n" +
-                    "    float d = min(_a, _b);\n" +
+                    "    float d = min(_q.y, -_q.x * _m2 - _q.y * 0.5) > 0.0 ? 0.0 : min(_a, _b);\n" +   // over a face, only the height counts
                     "    d = sqrt((d + _q.z * _q.z) / _m2) * sign(max(_q.z, -_p.y));\n";
             }
             case HEX_PRISM -> {
@@ -1730,7 +1730,7 @@ public class GraphCompiler {
                     "    float _hk = -0.8660254;\n" +  // -sqrt(3)/2
                     "    vec2 _hxz = vec2(_hp.x, _hp.z);\n" +
                     "    _hxz -= 2.0 * min(dot(vec2(_hk, 0.5), _hxz), 0.0) * vec2(_hk, 0.5);\n" +
-                    "    vec2 _hd = vec2(length(_hxz - vec2(clamp(_hxz.x, -_hk * _hr, _hk * _hr), _hr)) * sign(_hxz.y - _hr), _hp.y - _hh);\n" +
+                    "    vec2 _hd = vec2(length(_hxz - vec2(clamp(_hxz.x, -0.57735 * _hr, 0.57735 * _hr), _hr)) * sign(_hxz.y - _hr), _hp.y - _hh);\n" +
                     "    float d = min(max(_hd.x, _hd.y), 0.0) + length(max(_hd, 0.0));\n";
             }
             case TRIANGULAR_PRISM -> {

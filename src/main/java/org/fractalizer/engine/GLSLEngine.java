@@ -781,6 +781,8 @@ public class GLSLEngine implements AutoCloseable {
         /** In the order the denoiser takes them, its image last. */
         public final int[] textures = new int[7];
         private int fbo, colorFbo, outFbo;
+        /** The depth of field's: the image with its mipmaps, the nearest depth around, the widest blur per tile. 0 until needed. */
+        private int lensImage, lensFbo, lensDepth, lensDepthFbo, lensTiles, lensTilesFbo;
         private GuidedBuffers(int w, int h, int W, int H) { width = w; height = h; outWidth = W; outHeight = H; }
     }
 
@@ -823,7 +825,72 @@ public class GLSLEngine implements AutoCloseable {
         rr.release();
         glDeleteFramebuffers(b.fbo); glDeleteFramebuffers(b.colorFbo); glDeleteFramebuffers(b.outFbo);
         glDeleteTextures(b.textures);
+        if (b.lensImage != 0) {
+            glDeleteFramebuffers(b.lensFbo); glDeleteFramebuffers(b.lensDepthFbo); glDeleteFramebuffers(b.lensTilesFbo);
+            glDeleteTextures(b.lensImage); glDeleteTextures(b.lensDepth); glDeleteTextures(b.lensTiles);
+        }
     }
+
+    private static final int LENS_TILE = 32;       // lens.glsl's TILE
+    private ShaderProgram[] lensPrograms;          // in the order they run
+
+    /** The depth of field {@code uniforms} ask for, on the image {@link #showGuided} has just
+     *  put in the accumulation: the scene's own lens (lens.glsl), from the depth guide. */
+    public void applyLens(GuidedBuffers b, Map<String, Object> uniforms, float jitterX, float jitterY) {
+        assertGLThread();
+        int tw = (b.outWidth + LENS_TILE - 1) / LENS_TILE, th = (b.outHeight + LENS_TILE - 1) / LENS_TILE;
+        if (lensPrograms == null) {
+            try {
+                String v = loadResource("/shaders/fullscreen.vert"), f = loadResource("/shaders/lens.glsl");
+                lensPrograms = new ShaderProgram[]{
+                        new ShaderProgram(v, "#version 430 core\n#define NEAREST\n" + f),
+                        new ShaderProgram(v, "#version 430 core\n#define TILES\n" + f),
+                        new ShaderProgram(v, "#version 430 core\n" + f)};
+            } catch (Exception e) { throw new RuntimeException(e); }
+        }
+        if (b.lensImage == 0) {
+            b.lensImage = createFloatTexture(b.outWidth, b.outHeight, GL_RGBA16F, GL_RGBA);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+            b.lensDepth = createFloatTexture(b.width, b.height, GL_R32F, GL_RED);
+            b.lensTiles = createFloatTexture(tw, th, GL_R16F, GL_RED);
+            b.lensDepthFbo = glGenFramebuffers(); glBindFramebuffer(GL_FRAMEBUFFER, b.lensDepthFbo);
+            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, b.lensDepth, 0);
+            b.lensFbo = glGenFramebuffers(); glBindFramebuffer(GL_FRAMEBUFFER, b.lensFbo);
+            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, b.lensImage, 0);
+            b.lensTilesFbo = glGenFramebuffers(); glBindFramebuffer(GL_FRAMEBUFFER, b.lensTilesFbo);
+            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, b.lensTiles, 0);
+        }
+        touchGLState();
+        glDisable(GL_SCISSOR_TEST); glDisable(GL_BLEND);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, b.outFbo); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, b.lensFbo);
+        glBlitFramebuffer(0, 0, b.outWidth, b.outHeight, 0, 0, b.outWidth, b.outHeight, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, b.lensImage); glGenerateMipmap(GL_TEXTURE_2D);
+        glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D, b.lensTiles);
+        glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, b.textures[4]);
+        glBindVertexArray(quadVAO);
+        int[][] targets = {{b.lensDepthFbo, b.width, b.height}, {b.lensTilesFbo, tw, th}, {accumFBO, b.outWidth, b.outHeight}};
+        for (int pass = 0; pass < 3; pass++) {
+            ShaderProgram p = lensPrograms[pass];
+            glBindFramebuffer(GL_FRAMEBUFFER, targets[pass][0]);
+            glViewport(0, 0, targets[pass][1], targets[pass][2]);
+            p.use();
+            for (String n : LENS_UNIFORMS) if (uniforms.get(n) != null) setUniformValue(p, n, uniforms.get(n));
+            p.setUniform("depthTex", 1);
+            p.setUniform("jitter", jitterX, jitterY);
+            p.setUniform("outSize", (float) b.outWidth, (float) b.outHeight);
+            if (pass == 2) { p.setUniform("image", 0); p.setUniform("tiles", 2); }
+            glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+            if (pass == 0) glBindTexture(GL_TEXTURE_2D, b.lensDepth);      // still on unit 1
+        }
+        glActiveTexture(GL_TEXTURE0);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glViewport(0, 0, currentWidth, currentHeight);
+    }
+    /** What the lens is made of. */
+    public static final java.util.List<String> LENS_UNIFORMS = java.util.List.of("tanHalfFov", "aperture", "focalDistance",
+            "tiltShiftEnabled", "tiltAngleX", "tiltAngleY", "dofChromaticStrength", "bokehBlades", "bokehRotation",
+            "anamorphicRatio", "opticalVignettingStrength");
 
     /** Draw sample {@code index} of the active program into {@code b}, in {@code strips}
      *  strips each waited for (a sample whose cost is not known must not reach the driver's
@@ -862,6 +929,22 @@ public class GLSLEngine implements AutoCloseable {
             currentWidth = w; currentHeight = h; accumFBO = fbo;
         }
         return whole;
+    }
+
+    /** The depth guide of the sample just drawn: the median of nine points spread over it. */
+    public float guidedDepth(GuidedBuffers b) {
+        assertGLThread();
+        float[] d = new float[9], one = new float[1];
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, b.fbo);
+        glReadBuffer(GL_COLOR_ATTACHMENT0 + 4);
+        for (int i = 0; i < 9; i++) {
+            glReadPixels(b.width * (i % 3 + 1) / 4, b.height * (i / 3 + 1) / 4, 1, 1, GL_RED, GL_FLOAT, one);
+            d[i] = one[0];
+        }
+        glReadBuffer(GL_COLOR_ATTACHMENT0);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+        java.util.Arrays.sort(d);
+        return d[4];
     }
 
     /** Put the denoiser's image in the accumulation, for {@link #readViewportFrame}. The

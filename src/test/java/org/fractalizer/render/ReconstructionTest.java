@@ -50,9 +50,9 @@ class ReconstructionTest {
     }
 
     @Test
-    void deepPrecisionThePanoramaAndTheDebugViewsKeepTheOrdinaryPreview() {
+    void thePanoramaAndTheDebugViewsKeepTheOrdinaryPreview() {
         assertTrue(Reconstruction.takes(scene(view(0), null)));
-        for (String name : List.of("deepPrecision", "projectionMode", "renderMode")) {
+        for (String name : List.of("projectionMode", "renderMode")) {
             Map<String, Object> u = view(0);
             u.put(name, 1);
             assertFalse(Reconstruction.takes(scene(u, null)), name);
@@ -78,5 +78,23 @@ class ReconstructionTest {
         assertEquals(0, u.get("dofEnabled"));
         assertEquals(0, u.get("adaptiveSampling"));
         assertArrayEquals(new float[]{960, 540}, (float[]) u.get("fullResolution"));
+    }
+
+    @Test
+    void raysStopWithinAPixelOfTheImageShownNotOfTheSmallOne() {
+        SceneSnapshot s = scene(view(0), null);
+        assertEquals(s.uniformsFor(1080, false).get("pixelRadius"), Reconstruction.uniforms(s, 640, 360).get("pixelRadius"));
+    }
+
+    @Test
+    void theLensComesAfterAndTouchingItKeepsTheHistory() {
+        Map<String, Object> u = view(0), v = view(0);
+        u.put("aperture", 0f);
+        assertFalse(Reconstruction.lens(scene(u, null)), "a closed lens blurs nothing");
+        for (String n : org.fractalizer.engine.GLSLEngine.LENS_UNIFORMS) v.put(n, 0.2f);
+        assertTrue(Reconstruction.lens(scene(v, null)));
+        assertTrue(Reconstruction.sameScene(scene(u, null), scene(v, null)));
+        v.put("dofEnabled", 0);
+        assertFalse(Reconstruction.lens(scene(v, null)));
     }
 }

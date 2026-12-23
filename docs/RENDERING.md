@@ -1153,7 +1153,7 @@ that is simply absent from the saved file. Both had already got through twice. R
 suite on the module path also caught a third: a package Gson needs opened in `module-info`,
 which only bites when the app runs as a module (the jlink image), not from an IDE classpath.
 
-The **GPU harnesses** are eighteen headless tools in `org.fractalizer.test` (invocations in
+The **GPU harnesses** are headless tools in `org.fractalizer.test` (invocations in
 **[CLAUDE.md](../CLAUDE.md)** Build Commands), all writing under `out/` (gitignored). Most
 exist because a real bug got through a reading of the code — running one is faster and more
 reliable than re-reading the path it covers:
@@ -1180,6 +1180,8 @@ reliable than re-reading the path it covers:
 | `BidirProbe` | the path tracer alone against the path tracer with the photon pass weighted against it: the same converged image (panel, metal, beam scenes; the window scene for the gather), the noise, the cost |
 | `LaserSweep` | the optical table's mirror turning a few degrees back and forth, one still export per frame, FFmpeg's MP4: the beam sweeping the prism, the spectrum sliding over the table (`docs/gallery/laser_sweep.mp4`) |
 | `FlightFilm` | a flight as a film: the camera on a Catmull-Rom curve through waypoints (`docs/flights/cathedral.txt`: eye and target per line), paced by the curve's length and eased at both ends, leaf parameters going and coming back as uniforms; `seconds = 0` renders one still per waypoint, the parameters sweeping from first to last, which is how a path and a morph range are chosen. The cathedral's path came from a shortest-path search through the free space of the Mandelbox estimator (clearance never under 0.12) |
+| `PresetFilm` | the film of an animated preset (`FILM_*.frac`): its own timeline, one export per frame as the Export tab does it; `every=N` one frame in N (to look at a film before paying for it), `from=N` to resume |
+| `MorphFilm` | a film in which the formula moves; writes the animated preset, then renders it. `key=a..b` there and back, `key=a:b` one way; camera moves `orbit`, `dolly`, `lift`, `roll`, `fov`, `target=x,y,z`; `cut` for a shot that does not loop |
 | `BackOutProbe` | the viewport while the camera backs away from the surface (a request per frame, the auto speed if asked): the image on screen at every frame and after each rest, to find where a surface goes missing |
 | `ProspectSwapProbe` | the Discoveries search runs on a throw-away scene; the user's scene must come back pixel-identical |
 | `ExploreProbe` | the app's Explore button, headless: scored views or parameter variations from any camera, time per view |

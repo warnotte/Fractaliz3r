@@ -336,3 +336,19 @@
 .node-graph-canvas {
     -fx-background-color: #1E1E1E;
 }
+
+/* The viewport's status bar: what is on screen, live */
+.viewport-status { -fx-background-color: #2a2a35; }
+.status-chip {
+    -fx-padding: 2 8 2 8;
+    -fx-background-radius: 9;
+    -fx-alignment: center;
+    -fx-font-size: 11px;
+    -fx-background-color: #3a3a46;
+    -fx-text-fill: #9a9aa6;
+}
+.status-chip.tone-ok { -fx-background-color: #1f4a33; -fx-text-fill: #9fe3b8; }
+.status-chip.tone-busy { -fx-background-color: #234466; -fx-text-fill: #a8d0f5; }
+.status-chip.tone-warn { -fx-background-color: #5a4217; -fx-text-fill: #f5cf83; }
+.status-chip.tone-error { -fx-background-color: #6b2626; -fx-text-fill: #ffb3b3; }
+.status-message { -fx-text-fill: #cccccc; -fx-font-size: 11px; }

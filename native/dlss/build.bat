@@ -1,9 +1,9 @@
 @echo off
 rem Builds dlss\fzdlss.dll (kept in git: run this only after changing fzdlss.cpp). NVIDIA's own
 rem library is not built here: fetch.ps1 downloads it.
-rem Needs Visual Studio 2022, the CUDA toolkit and the DLSS SDK (DLSS_SDK, else E:\CODEX\DLSS).
+rem Needs Visual Studio 2022, the CUDA toolkit and the DLSS SDK (DLSS_SDK, else a DLSS folder beside this project).
 setlocal
-if "%DLSS_SDK%"=="" set DLSS_SDK=E:\CODEX\DLSS
+if "%DLSS_SDK%"=="" set DLSS_SDK=%~dp0..\..\..\DLSS
 if "%CUDA_PATH%"=="" set CUDA_PATH=C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v13.5
 call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat" >nul 2>nul
 cd /d %~dp0

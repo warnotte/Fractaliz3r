@@ -27,7 +27,11 @@ import java.util.concurrent.atomic.AtomicReference;
  *
  * <pre>mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.ReconstructionProbe" \
  *     -Dexec.args="presets/HYBRID_BOXBULB.frac out/dlss 1920x1080 3 128"</pre>
- * (scene outDir WxH seconds samplesOfTheTruth ["off": the ordinary preview, to compare]). Needs
+ * (scene outDir WxH seconds samplesOfTheTruth ["off": the ordinary preview, to compare]
+ * [at=1e-6: the camera that far before the surface under the centre, deep precision on;
+ * at=1e-2..1e-8: a dive from one to the other instead of a swing]
+ * ["brief": neither the refinement nor the slider] ["jump": from one distance to
+ * the other at once: no step may then come near the driver's 2 s]). Needs
  * NVIDIA's library (native/dlss/fetch.ps1) and an RTX GPU. FAIL when DLSS stopped or never showed.
  */
 public class ReconstructionProbe {
@@ -46,10 +50,21 @@ public class ReconstructionProbe {
         int w = Integer.parseInt(res[0]), h = Integer.parseInt(res[1]);
         double seconds = Double.parseDouble(args[3]);
         int truthSamples = Integer.parseInt(args[4]);
-        boolean dlss = args.length < 6 || !args[5].equals("off");
+        boolean off = false, brief = false, jump = false;
+        double[] at = null;
+        for (int i = 5; i < args.length; i++) {
+            if (args[i].equals("off")) off = true;
+            else if (args[i].equals("brief")) brief = true;
+            else if (args[i].equals("jump")) jump = true;
+            else if (args[i].startsWith("at=")) {
+                String[] v = args[i].substring(3).split("\\.\\.");
+                at = new double[]{Double.parseDouble(v[0]), Double.parseDouble(v[v.length - 1])};
+            }
+        }
+        boolean dlss = !off;
         File out = new File(args[1]);
         out.mkdirs();
-        String name = new File(args[0]).getName().replace(".frac", "") + (dlss ? "" : "_preview");
+        String name = new File(args[0]).getName().replace(".frac", "") + (at == null ? "" : "_" + at[0] + (at[0] == at[1] ? "" : "_to_" + at[1])) + (dlss ? "" : "_preview");
 
         CountDownLatch started = new CountDownLatch(1);
         Platform.startup(started::countDown);
@@ -87,6 +102,9 @@ public class ReconstructionProbe {
         float[] f = params.getCamera().getForwardVector();
         double r = Math.sqrt(eye[0] * eye[0] + eye[1] * eye[1] + eye[2] * eye[2]);
         double[] target = {eye[0] + f[0] * r, eye[1] + f[1] * r, eye[2] + f[2] * r};
+        double[] deepAt = at;
+        boolean leap = jump;
+        double[] surface = at == null ? null : descend(at[0]);
         // the programs, built as they are in the app: behind the first views of the scene
         Platform.runLater(controller::requestRender);
         long built = System.nanoTime();
@@ -95,23 +113,29 @@ public class ReconstructionProbe {
 
         // ---- the camera swings
         shownAt.clear(); latency.clear();
-        ViewportEvent.ViewportImage moving = drive(seconds, t -> orbit(eye, target, 12 * seconds / 3 * t));
+        ViewportEvent.ViewportImage moving = drive(seconds, t -> {
+            if (deepAt == null) orbit(eye, target, 12 * seconds / 3 * t);
+            else if (leap) before(surface, t < 0.5 ? deepAt[0] : deepAt[1], 4 * t);
+            else before(surface, deepAt[0] * Math.pow(deepAt[1] / deepAt[0], t), deepAt[0] == deepAt[1] ? 8 * t : 0);
+        });
         report("moving", seconds);
         write(moving, new File(out, name + "_moving.png"));
         boolean fullSize = moving != null && moving.width() == w;
-        if (dlss && !fullSize) System.out.println("  shown by the ordinary preview (deep precision, or too heavy)");
+        if (dlss && !fullSize) System.out.println("  shown by the ordinary preview (too heavy)");
         // ---- at rest: DLSS settles, and holds the screen until the refinement is cleaner
         Thread.sleep(350);
         ViewportEvent.ViewportImage settled = last.get();
         write(settled, new File(out, name + "_settled.png"));
         long wait = System.nanoTime();
-        while (phase != ViewportEvent.Phase.DONE && System.nanoTime() - wait < 40e9) Thread.sleep(50);
+        while (!brief && phase != ViewportEvent.Phase.DONE && System.nanoTime() - wait < 40e9) Thread.sleep(50);
         ViewportEvent.ViewportImage refined = last.get();        // before the still, after which the viewport starts again
         write(refined, new File(out, name + "_refined.png"));
         BufferedImage truth = controller.renderStill(w, h, truthSamples, () -> false);
         ImageIO.write(truth, "png", new File(out, name + "_truth.png"));
         System.out.printf(Locale.ROOT, "  against %d samples: moving %.1f dB, settled %.1f dB, refined (%d samples) %.1f dB%n", truthSamples,
                 psnr(moving, truth), psnr(settled, truth), refined.samples(), psnr(refined, truth));
+
+        if (brief) finish(error == null && (!dlss || controller.getViewport().isReconstructionOn() && fullSize));
 
         // ---- a slider is dragged: the scene changes at every frame
         float light = params.getLightIntensity();
@@ -121,7 +145,7 @@ public class ReconstructionProbe {
         write(slid, new File(out, name + "_slider.png"));
         BufferedImage truth2 = controller.renderStill(w, h, Math.max(32, truthSamples / 4), () -> false);
         System.out.printf(Locale.ROOT, "  slider image against its own truth: %.1f dB%n", psnr(slid, truth2));
-        finish(error == null && (!dlss || controller.getViewport().isReconstructionOn() && (fullSize || params.isDeepPrecision())));
+        finish(error == null && (!dlss || controller.getViewport().isReconstructionOn() && fullSize));
     }
 
     private interface Move { void at(double t); }
@@ -149,6 +173,36 @@ public class ReconstructionProbe {
         double[] e = {c[0] + x * Math.cos(a) + z * Math.sin(a), eye[1], c[2] + z * Math.cos(a) - x * Math.sin(a)};
         float[] q = CameraUtils.lookAt(new float[]{(float) e[0], (float) e[1], (float) e[2]}, new float[]{(float) c[0], (float) c[1], (float) c[2]});
         params.getCamera().setPosition(e[0], e[1], e[2]);
+        params.getCamera().setQuaternion(q[0], q[1], q[2], q[3]);
+    }
+
+    private static float[] forward;
+
+    /** Deep precision on, the camera {@code c} before the surface under the centre; that point. */
+    private static double[] descend(double c) throws Exception {
+        params.setDeepPrecision(true);
+        float[] f = params.getCamera().getForwardVector();
+        double l = Math.sqrt(f[0] * f[0] + f[1] * f[1] + f[2] * f[2]);
+        forward = new float[]{(float) (f[0] / l), (float) (f[1] / l), (float) (f[2] / l)};
+        double[] s = null;
+        for (int i = 0; i < 4; i++) {            // the point is as exact as the place it is seen from
+            controller.renderStill(32, 18, 1, () -> false);
+            controller.restoreViewportSize();
+            double[] e = params.getCamera().getPositionD();
+            double t = PrecisionLab.centreDistance(controller);
+            if (!(t > 0)) throw new IllegalStateException("the centre ray misses the scene");
+            s = new double[]{e[0] + forward[0] * t, e[1] + forward[1] * t, e[2] + forward[2] * t};
+            before(s, Math.max(c, t * 1e-3), 0);
+        }
+        before(s, c, 0);
+        return s;
+    }
+
+    /** The camera at distance {@code c} from {@code s}, turned around it by {@code degrees}. */
+    private static void before(double[] s, double c, double degrees) {
+        double a = Math.toRadians(degrees), x = forward[0] * Math.cos(a) + forward[2] * Math.sin(a), z = forward[2] * Math.cos(a) - forward[0] * Math.sin(a);
+        params.getCamera().setPosition(s[0] - x * c, s[1] - forward[1] * c, s[2] - z * c);
+        float[] q = CameraUtils.lookAt(new float[3], new float[]{(float) x, forward[1], (float) z});
         params.getCamera().setQuaternion(q[0], q[1], q[2], q[3]);
     }
 

@@ -212,16 +212,23 @@ public final class ViewportScheduler {
         if (current != null || pending.get() != null) queueStep();
     }
 
+    private String previewNote;               // why DLSS, though on, does not show this move
+
     private Job startJob(SceneSnapshot scene) {
         // Deep precision whose program is known not to compile: the next one (double, then float).
         while (scene.hasFallback() && engine.knownToFail(scene.programKey(), scene.programSource(), scene.programDefines())) {
             scene = scene.next();
         }
-        if (reconstruction != null && Reconstruction.takes(scene)
-                && Reconstruction.chooseScale(costs.nsPerPixel(Reconstruction.costKey(scene), true), scene.viewportWidth(), scene.viewportHeight(), 0) >= 0
-                && Reconstruction.prepare(engine, scene) == GLSLEngine.Build.READY) {
-            warm(scene);
-            return new ReconstructJob(scene);
+        boolean taken = reconstruction != null && Reconstruction.takes(scene);
+        boolean light = taken && Reconstruction.chooseScale(costs.nsPerPixel(Reconstruction.costKey(scene), true), scene.viewportWidth(), scene.viewportHeight(), 0) >= 0;
+        previewNote = reconstruction == null || light ? null : taken ? "view too heavy" : "not for this kind of view";
+        if (light) {
+            GLSLEngine.Build g = Reconstruction.prepare(engine, scene);
+            if (g == GLSLEngine.Build.READY) {
+                warm(scene);
+                return new ReconstructJob(scene);
+            }
+            previewNote = g == GLSLEngine.Build.FAILED ? "its shader does not compile" : "compiling its shader";
         }                                      // else the ordinary preview, while its program is built
         GLSLEngine.Build b = prepare(scene, true);
         if (b != GLSLEngine.Build.FAILED && engine.compilesInBackground()) warm(scene);
@@ -270,12 +277,23 @@ public final class ViewportScheduler {
 
     private long lastReadbackNs;              // what the last frame cost to read back and convert
 
-    private void emitImage() {
+    /** What the image about to be emitted is: drawn at w x h with these uniforms. */
+    private ViewportEvent.Frame frame(SceneSnapshot s, Map<String, Object> uniforms, int w, int h, ViewportEvent.Dlss dlss) {
+        ViewportEvent.Precision p = !on(s.uniforms(), "deepPrecision") ? ViewportEvent.Precision.FLOAT
+                : !SceneSnapshot.isDeep(s.programSource()) ? ViewportEvent.Precision.DEEP_UNAVAILABLE
+                : s.programSource().contains(org.fractalizer.engine.DeepSource.BOTH_DEFINE) ? ViewportEvent.Precision.DEEP : ViewportEvent.Precision.DEEP_DOUBLE;
+        return new ViewportEvent.Frame(w, h, s.viewportWidth(), s.viewportHeight(),
+                on(uniforms, "pathTracingEnabled"), on(s.uniforms(), "pathTracingEnabled"),
+                dlss, dlss == ViewportEvent.Dlss.PAUSED ? previewNote : null, p);
+    }
+    private static boolean on(Map<String, Object> uniforms, String name) { return Integer.valueOf(1).equals(uniforms.get(name)); }
+
+    private void emitImage(ViewportEvent.Frame made) {
         Listener l = listener;
         if (l == null) return;
         long t0 = System.nanoTime();
         GLSLEngine.ViewportFrame f = engine.readViewportFrame();
-        ViewportImage img = new ViewportImage(f.width(), f.height(), f.bgra(), f.samples());
+        ViewportImage img = new ViewportImage(f.width(), f.height(), f.bgra(), f.samples(), made);
         lastReadbackNs = System.nanoTime() - t0;
         if (DEBUG) System.out.printf("[viewport] readback %dx%d %d ms%n", f.width(), f.height(), lastReadbackNs / 1_000_000);
         ui.accept(() -> l.onImage(img));
@@ -378,7 +396,7 @@ public final class ViewportScheduler {
                 try { broken.close(); } catch (RuntimeException ignored) { }
                 return true;
             }
-            emitImage();
+            emitImage(frame(scene, scene.uniforms(), reconstruction.width(), reconstruction.height(), ViewportEvent.Dlss.ACTIVE));
             reconstructedShown = true;
             frames++;
             long t = System.nanoTime() - started;
@@ -432,7 +450,7 @@ public final class ViewportScheduler {
             noteStep(this.toString(), ns, CostModel.STEP_BUDGET_NS);
             samples += n;
             boolean done = samples >= scene.previewSamples();
-            if (!shown || done) { emitImage(); shown = true; reconstructedShown = false; }
+            if (!shown || done) { emitImage(frame(scene, uniforms, w, h, previewNote == null ? ViewportEvent.Dlss.OFF : ViewportEvent.Dlss.PAUSED)); shown = true; reconstructedShown = false; }
             return done;
         }
         @Override public String toString() { return "preview " + w + "x" + h + " " + samples + "/" + scene.previewSamples(); }
@@ -535,7 +553,9 @@ public final class ViewportScheduler {
             long interval = Math.max(IMAGE_INTERVAL_NS, 5 * lastReadbackNs);
             boolean worthShowing = !reconstructedShown || samples >= CLEANER_THAN_RECONSTRUCTED;
             if (stripY < 0 && (done || (worthShowing && now - lastImage >= interval))) {
-                emitImage(); lastImage = System.nanoTime(); reconstructedShown = false;
+                emitImage(frame(scene, scene.uniforms(), scene.viewportWidth(), scene.viewportHeight(),
+                        reconstruction == null ? ViewportEvent.Dlss.OFF : ViewportEvent.Dlss.STANDBY));
+                lastImage = System.nanoTime(); reconstructedShown = false;
             }
             if (done) emit(Status.done(samples, (System.nanoTime() - started) / 1_000_000));
             else if (now - lastStatus >= STATUS_INTERVAL_NS) { emit(Status.refining(samples, scene.fullSamples())); lastStatus = now; }
