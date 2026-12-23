@@ -326,6 +326,14 @@ bool deepNeeded(float t, float minD) {
 // Normal Calculation (Tetrahedron Method with adaptive epsilon)
 // ============================================================================
 
+// The normal the four differences add up to. Inside a solid an estimate can be one constant
+// (the interior of a Julia bulb falls on a fixed point), so they cancel and there is none:
+// normalize would return a value that is not a number, the triplanar colour carries it into
+// the path, and the firefly clamp turns it into its maximum, a white point. Face the camera.
+vec3 normalFrom(vec3 g, vec3 pos) {
+    return dot(g, g) > 0.0 ? normalize(g) : normalize(camPos - pos);
+}
+
 vec3 calcNormal(vec3 pos) {
     const vec3 k1 = vec3( 1.0, -1.0, -1.0);
     const vec3 k2 = vec3(-1.0, -1.0,  1.0);
@@ -350,21 +358,21 @@ vec3 calcNormal(vec3 pos) {
         float distD = float(length(gDeepHitPos - camPosD));
         float ed = (pixelRadius > 0.0) ? max(DEEP_MIN_EPSILON, pixelRadius * distD * 0.5) : e;
         double eD = double(ed);
-        return normalize(
+        return normalFrom(
             k1 * sceneDE_deep(gDeepHitPos + dvec3(k1) * eD) +
             k2 * sceneDE_deep(gDeepHitPos + dvec3(k2) * eD) +
             k3 * sceneDE_deep(gDeepHitPos + dvec3(k3) * eD) +
-            k4 * sceneDE_deep(gDeepHitPos + dvec3(k4) * eD)
-        );
+            k4 * sceneDE_deep(gDeepHitPos + dvec3(k4) * eD),
+            pos);
     }
 #endif
 
-    return normalize(
+    return normalFrom(
         k1 * sceneDE_simple(pos + k1 * e) +
         k2 * sceneDE_simple(pos + k2 * e) +
         k3 * sceneDE_simple(pos + k3 * e) +
-        k4 * sceneDE_simple(pos + k4 * e)
-    );
+        k4 * sceneDE_simple(pos + k4 * e),
+        pos);
 }
 
 // ============================================================================
