@@ -5,7 +5,7 @@ Needs Windows and an NVIDIA RTX GPU.
 
 | file | what it is | where it comes from |
 |---|---|---|
-| `fzdlss.dll` | the bridge between the application and DLSS | built from `native/dlss/fzdlss.cpp` by `native/dlss/build.bat` |
+| `fzdlss.dll` | the bridge between the application and DLSS | built from `native/dlss/fzdlss.cpp` by `native/dlss/build.bat` ([how](../native/dlss/README.md)) |
 | `nvngx_dlssd.dll` | DLSS Ray Reconstruction, by NVIDIA | downloaded by `native/dlss/fetch.ps1`; already there in the Windows releases |
 | `NVIDIA_DLSS_LICENSE.txt` | the licence of NVIDIA's parts | downloaded with it |
 

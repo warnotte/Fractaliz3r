@@ -251,8 +251,8 @@ than the one on screen. Exports never use it.
   it compiles, the ordinary preview is shown.
 - **The bridge**: `engine/RayReconstruction` calls `dlss/fzdlss.dll` (`native/dlss`), which hands
   the OpenGL textures to CUDA and to NVIDIA's library. `fzdlss.dll` is in git
-  (`native/dlss/build.bat` rebuilds it, from the DLSS SDK, Visual Studio and the CUDA toolkit; it
-  needs no Visual C++ runtime); NVIDIA's `nvngx_dlssd.dll` is not, and `native/dlss/fetch.ps1`
+  (`native/dlss/README.md` says how to build it again: Visual Studio and the CUDA toolkit, the
+  rest is downloaded; it needs no Visual C++ runtime); NVIDIA's `nvngx_dlssd.dll` is not, and `native/dlss/fetch.ps1`
   downloads it (`dlss/README.md` says why). Without either the checkbox is greyed and nothing
   else changes.
 - **The history** goes on while only the camera moves (`Reconstruction.sameScene`); any other

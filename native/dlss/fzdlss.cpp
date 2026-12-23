@@ -130,7 +130,7 @@ static int evaluate(const float* f, char* err) {
     e.pInColor = &tex[COLOR]; e.pInDepth = &tex[DEPTH]; e.pInNormals = &tex[NORMAL];
     e.pInDiffuseAlbedo = &tex[DIFFUSE]; e.pInSpecularAlbedo = &tex[SPECULAR];
     e.pInMotionVectors = &tex[MOTION]; e.pInOutput = &surf;
-    // the sign that brings detail back, measured on a still camera (Fractal-Next/dlss-trial)
+    // the sign that brings detail back, measured on a still camera
     e.InJitterOffsetX = -f[0]; e.InJitterOffsetY = -f[1];
     e.InMVScaleX = 1; e.InMVScaleY = 1;
     e.InRenderSubrectDimensions = {(unsigned)inW, (unsigned)inH};
