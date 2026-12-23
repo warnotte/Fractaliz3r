@@ -202,7 +202,8 @@ primitive. Julia mode is available where the formula has a seed.
 
 - Tiled rendering up to 16K, PNG/JPEG, depth and normal AOVs, VR/360 equirectangular with metadata.
 - **Shadertoy**: any scene without caustics or *Deep Precision* as the three tabs to paste there,
-  written from the app's own shader (File > Export to Shadertoy…).
+  written from the app's own shader, with a camera the viewer moves with the mouse and the keys
+  (File > Export to Shadertoy…).
 - H.265 video via FFmpeg. Mesh export (GPU marching cubes) to glTF, OBJ and PLY.
 - Exports are drawn in steps of at most 300 ms of GPU work, so a heavy frame cannot trip the
   display driver's watchdog, and the progress bar follows the work done.

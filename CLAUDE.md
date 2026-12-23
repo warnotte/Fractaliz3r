@@ -259,7 +259,7 @@ org.fractalizer
 │   ├── DeepSource.java              # deep precision: the scene's DE_simple and what it reaches copied in double -> DE_deep(dvec3); entry() picks float-float first
 │   ├── FloatFloatSource.java        # the same in float-float: parsed, typed, every operation on the position written as an ff_ call; common subexpressions shared
 │   ├── FloatFloat.java              # the float-float library (ff1..ff4, ffm2): error-free arithmetic under precise, sin/cos/atan2/exp/log/pow...
-│   ├── ShadertoyExport.java         # a scene as Shadertoy's three tabs: the engine's own text reduced, the gradient as a table, split under the limit per tab
+│   ├── ShadertoyExport.java         # a scene as Shadertoy's three tabs: the engine's own text reduced, the gradient as a table, split under the limit per tab; CAMERA = the viewer's camera, kept in three pixels of Buffer A
 │   ├── ShaderReducer.java           # a whole program parsed, its uniforms as constants, closed branches and unreached code cut, names kept
 │   ├── EsslWriter.java              # a reduced program written as GLSL ES 3.00 (WebGL 2), conversions included
 │   ├── RayReconstruction.java       # DLSS Ray Reconstruction through dlss/fzdlss.dll (native/dlss): OpenGL textures -> CUDA -> DLSS
@@ -327,7 +327,7 @@ org.fractalizer
     │   ├── GradientEditor.java         # Visual gradient editor with draggable color stops
     │   ├── CustomShaderEditor.java     # GLSL editor with @param parsing, dynamic sliders
     │   ├── NodeGraphEditor.java        # Visual node graph editor: canvas + detail panel + undo/redo
-    │   ├── ShadertoyDialog.java        # File > Export to Shadertoy: a Copy button and the size of each tab, or why the scene cannot go
+    │   ├── ShadertoyDialog.java        # File > Export to Shadertoy: a Copy button and the size of each tab, the box for a moving camera, or why the scene cannot go
     │   ├── ExploreDialog.java          # "Explore": Views (scored framings, click to fly) + Variations (knobs nudged, click to apply)
     │   └── SceneBrowser.java           # "Presets & Chains": every shipped .frac and hybrid chain as a thumbnail, click to load; Films tab = the animated presets (FILM_*); Discoveries tab = the prospector live
     └── panels/

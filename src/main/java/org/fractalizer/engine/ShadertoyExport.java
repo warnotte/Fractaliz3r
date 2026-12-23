@@ -19,6 +19,9 @@ import org.fractalizer.render.SceneSnapshot;
  * settings written as constants, and written in WebGL's language (EsslWriter). Two textures
  * have no place there: the gradient becomes a short table of its points, the blue noise a
  * hash of the pixel.
+ *
+ * The camera can be left to whoever looks (CAMERA): it is then kept in the first three pixels
+ * of Buffer A, and the picture starts again each time it moves.
  */
 public final class ShadertoyExport {
 
@@ -28,15 +31,16 @@ public final class ShadertoyExport {
     /**
      * @param problem why the scene cannot be exported, or null; the tabs are then empty
      * @param notes   what the picture there will not have
+     * @param camera  whether the mouse and the keys move the camera there
      */
-    public record Result(String common, String bufferA, String image, List<String> notes, String problem) {
-        static Result refused(String why) { return new Result("", "", "", List.of(), why); }
+    public record Result(String common, String bufferA, String image, List<String> notes, String problem, boolean camera) {
+        static Result refused(String why) { return new Result("", "", "", List.of(), why, false); }
         /** Whether every tab fits. */
         public boolean fits() { return common.length() <= TAB_LIMIT && bufferA.length() <= TAB_LIMIT && image.length() <= TAB_LIMIT; }
     }
 
-    private static final Map<String, String> HOST = Map.of("iResolution", "vec3", "iFrame", "int", "iTime", "float", "iMouse", "vec4",
-            "iChannel0", "sampler2D", "gl_FragCoord", "vec4");
+    private static final Map<String, String> HOST = Map.of("iResolution", "vec3", "iFrame", "int", "iTime", "float", "iTimeDelta", "float", "iMouse", "vec4",
+            "iChannel0", "sampler2D", "iChannel1", "sampler2D", "gl_FragCoord", "vec4");
     private static final Ex RESOLUTION = new Member(new Id("iResolution"), "xy");
     private static final Ex PIXEL_UV = new Bin("/", new Member(new Id("gl_FragCoord"), "xy"), RESOLUTION);
 
@@ -46,8 +50,18 @@ public final class ShadertoyExport {
      * @param fragment the scene's program as the engine assembles it (GLSLEngine.sceneFragment)
      * @param display  the display pass, postprocess.glsl
      * @param show     its settings (GLSLEngine.displayUniforms)
+     * @param camera   the mouse and the keys move the camera; a scene with no room left for it
+     *                 keeps the fixed one, and a note says so
      */
-    static Result export(SceneSnapshot scene, String fragment, String display, Map<String, Object> show, GradientPalette gradient, String title) {
+    static Result export(SceneSnapshot scene, String fragment, String display, Map<String, Object> show, GradientPalette gradient, String title, boolean camera) {
+        Result r = tabs(scene, fragment, display, show, gradient, title, camera);
+        if (!camera || r.problem() != null || r.fits()) return r;
+        r = tabs(scene, fragment, display, show, gradient, title, false);
+        r.notes().add(0, "The scene is long: there is no room left for a moving camera, it stays fixed.");
+        return r;
+    }
+
+    private static Result tabs(SceneSnapshot scene, String fragment, String display, Map<String, Object> show, GradientPalette gradient, String title, boolean camera) {
         Map<String, Object> u = new HashMap<>(scene.uniformsFor(450, false));    // the height of Shadertoy's own view
         String problem = problem(scene, u);
         if (problem != null) return Result.refused(problem);
@@ -56,11 +70,18 @@ public final class ShadertoyExport {
             // The tile is the whole image, and the alpha that carries the depth for the app's
             // focus pick carries the number of samples here.
             String source = swap(swap(fragment, "tileOffset + tileUV * tileScale", "tileUV"), "FragColor = vec4(color, depth)", "FragColor = vec4(color, 1.0)");
-            ShaderReducer r = new ShaderReducer(source, u, Set.of("FragColor"), Set.of("iFrame"));
+            source = swap(source, "void main()", "void renderSample()");
+            Set<String> live = new HashSet<>(Set.of("FragColor"));
+            if (camera) {
+                live.addAll(Set.of("camPos", "camQuat"));
+                if (on(u, "dofEnabled")) live.addAll(Set.of("focalDistance", "aperture"));
+                for (String s : List.of("camPos", "camQuat", "focalDistance", "aperture")) u.put("start_" + s, u.get(s));
+            }
+            ShaderReducer r = new ShaderReducer(source, u, live, Set.of("iFrame"));
             if (scene.materialSSBO() != null && r.structs.containsKey("MaterialData")) r.table("MaterialData", "materials", scene.materialSSBO());
             if (scene.lightSSBO() != null && r.structs.containsKey("LightData")) r.table("LightData", "lights", scene.lightSSBO());
             r.functions.keySet().removeAll(Set.of("refineSurface", "calcNormal"));
-            r.add(HELPERS + ONE_CALL + table(gradient));
+            r.add(HELPERS + ONE_CALL + table(gradient) + (camera ? CAMERA : STILL));
             boolean ocean = on(u, "oceanEnabled");
             r.rewrite(e -> !ocean && e instanceof Bin b && b.op().equals("==") && b.b().equals(new Id("MAT_OCEAN")) ? new Id("false") : host(e), Map.of("resolution", RESOLUTION, "fullResolution", RESOLUTION, "sampleIndex", new Id("iFrame"),
                     "fragCoord", new Bin("-", new Bin("*", PIXEL_UV, new Lit("2.0")), new Lit("1.0")), "uv", PIXEL_UV));
@@ -76,14 +97,14 @@ public final class ShadertoyExport {
             d.put("adaptiveSampling", 0);
             d.put("renderMode", 0);
             ShaderReducer i = new ShaderReducer(display, d, Set.of("FragColor", "sampleCount"), Set.of());
-            i.rewrite(ShadertoyExport::host, Map.of("resolution", RESOLUTION, "uv", PIXEL_UV, "accumTexture", new Id("iChannel0"), "filmGrainTime", new Id("iTime")));
+            i.rewrite(camera ? ShadertoyExport::aboveTheCamera : ShadertoyExport::host, Map.of("resolution", RESOLUTION, "uv", PIXEL_UV, "accumTexture", new Id("iChannel0"), "filmGrainTime", new Id("iTime")));
             i.reduce();
-            Result out = write(r, i, notes, title);
+            Result out = write(r, i, notes, title, camera);
             if (!out.fits()) {
                 notes.add("The scene is long: its numbers are written where they are used, not listed at the top.");
-                out = write(r.inline(), i, notes, title);
+                out = write(r.inline(), i, notes, title, camera);
             }
-            if (!out.fits()) out = new Result(tight(out.common()), tight(out.bufferA()), out.image(), notes, null);
+            if (!out.fits()) out = new Result(tight(out.common()), tight(out.bufferA()), out.image(), notes, null, camera);
             return out;
         } catch (FloatFloatSource.Unsupported | IllegalStateException | IndexOutOfBoundsException e) {
             return Result.refused("Something in it could not be translated: " + e.getMessage());
@@ -192,6 +213,119 @@ public final class ShadertoyExport {
             }
             """;
 
+    /** A frame of a camera that does not move: one more sample. */
+    private static final String STILL = """
+            void main(out vec4 o, in vec2 p) {
+                renderSample();
+                vec4 before = iFrame == 0 ? vec4(0.0) : texelFetch(iChannel0, ivec2(p), 0);
+                o = before + FragColor;
+            }
+            """;
+
+    /**
+     * The app's own navigation (NavigationController, Camera, DiveSpeed) for a page that keeps
+     * nothing but its last picture. The first three pixels of the bottom row hold the camera:
+     * where it is and whether it just moved; how it is turned; the mouse, the size of the view
+     * (positive while the button is down) and the focus. A frame draws with what the one
+     * before left there, and those pixels work out the next.
+     *
+     * A key covers a share of the free distance per second, along the move and in front, as the
+     * auto speed does: the surface comes closer without being crossed, down to CLOSEST,
+     * where a float has no digits left for a pixel. With a lens the focus follows what is in
+     * front and the aperture its distance, so the blur keeps its look. The same pixels keep
+     * the camera when the view changes size, and the picture starts again.
+     */
+    static final String CAMERA = """
+            uniform vec3 start_camPos;
+            uniform vec4 start_camQuat;
+            uniform float start_focalDistance;
+            uniform float start_aperture;
+            const float SPEED = 1.5;
+            const float CLOSEST = 0.0002;
+            float keys(int less, int more) {
+                return step(0.5, texelFetch(iChannel1, ivec2(more, 0), 0).x) - step(0.5, texelFetch(iChannel1, ivec2(less, 0), 0).x);
+            }
+            vec2 freeDistance(vec3 move) {
+                vec2 free = vec2(0.0);
+                for (int k = min(iFrame, 0); k < 2; k++) {
+                    vec3 dir = k == 0 ? rotateByQuaternion(vec3(0.0, 0.0, 1.0), camQuat) : move;
+                    float t = 0.0;
+                    for (int i = 0; i < 200; i++) {
+                        float d = sceneDE_simple(camPos + dir * t) * fudgeFactor;
+                        if (d < 0.000001 + 0.0005 * t || t > 100.0) { break; }
+                        t += d;
+                    }
+                    if (k == 0) { free.x = t; } else { free.y = t; }
+                }
+                return free;
+            }
+            vec4 nextCamera(int pixel) {
+                vec4 last = texelFetch(iChannel0, ivec2(2, 0), 0);
+                float size = length(iResolution.xy) * (iMouse.z > 0.0 ? 1.0 : -1.0);
+                float moved = iFrame != 0 && abs(size) != abs(last.z) ? 1.0 : 0.0;
+                vec3 pos = camPos;
+                vec4 turn = camQuat;
+                float focus = dofEnabled != 0 ? focalDistance : 0.0;
+                float dt = min(iTimeDelta, 0.1);
+                vec2 drag = size > 0.0 && last.z > 0.0 ? (iMouse.xy - last.xy) * 1.6 / iResolution.y : vec2(0.0);
+                float roll = keys(81, 69) * dt;
+                vec3 way = vec3(keys(37, 39), keys(34, 33), keys(40, 38));
+                if (drag != vec2(0.0) || roll != 0.0 || way != vec3(0.0)) {
+                    moved = 1.0;
+                    way = rotateByQuaternion(way / max(length(way), 1.0), camQuat);
+                    vec2 free = freeDistance(way);
+                    float gap = min(min(free.x + CLOSEST, 2.5), max(free.y - CLOSEST, 0.0));
+                    if (free.x + free.y == 0.0) { gap = 0.1; }
+                    pos += way * gap * (1.0 - exp(-SPEED * dt));
+                    turn = quaternionMultiply(turn, quaternionFromAxisAngle(vec3(1.0, 0.0, 0.0), -drag.y));
+                    turn = quaternionMultiply(turn, quaternionFromAxisAngle(vec3(0.0, 0.0, 1.0), roll));
+                    turn = normalize(quaternionMultiply(quaternionFromAxisAngle(vec3(0.0, 1.0, 0.0), drag.x), turn));
+                    if (dofEnabled != 0) { focus = max(free.x, CLOSEST); }
+                }
+                if (keys(0, 82) > 0.0) {
+                    moved = 1.0;
+                    pos = start_camPos;
+                    turn = start_camQuat;
+                    if (dofEnabled != 0) { focus = start_focalDistance; }
+                }
+                return pixel == 0 ? vec4(pos, moved) : pixel == 1 ? turn : vec4(iMouse.xy, size, focus);
+            }
+            void main(out vec4 o, in vec2 p) {
+                camPos = start_camPos;
+                camQuat = start_camQuat;
+                if (dofEnabled != 0) { focalDistance = start_focalDistance; aperture = start_aperture; }
+                vec4 place = texelFetch(iChannel0, ivec2(0, 0), 0);
+                vec4 turn = texelFetch(iChannel0, ivec2(1, 0), 0);
+                bool again = iFrame == 0 || dot(turn, turn) < 0.5;
+                if (!again) {
+                    camPos = place.xyz;
+                    camQuat = turn;
+                    again = place.w > 0.0;
+                    if (dofEnabled != 0) {
+                        focalDistance = texelFetch(iChannel0, ivec2(2, 0), 0).w;
+                        aperture = start_aperture * focalDistance / start_focalDistance;
+                    }
+                }
+                if (p.y < 1.0 && p.x < 3.0) {
+                    o = nextCamera(int(p.x));
+                } else {
+                    renderSample();
+                    vec4 before = again ? vec4(0.0) : texelFetch(iChannel0, ivec2(p), 0);
+                    o = before + FragColor;
+                }
+            }
+            """;
+
+    /** The display pass over a buffer whose bottom row holds the camera: the row above is shown
+     *  in its place. */
+    private static Ex aboveTheCamera(Ex e) {
+        if (e instanceof Call c && c.name().equals("texture") && c.args().size() == 2) {
+            Ex row = new Bin("/", new Lit("1.5"), new Member(new Id("iResolution"), "y"));
+            return new Call("texture", List.of(c.args().get(0), new Call("max", List.of(c.args().get(1), new Call("vec2", List.of(new Lit("0.0"), row))))));
+        }
+        return host(e);
+    }
+
     /** The two lookups, wherever they are written: {@code texelFetch(blueNoiseTex, p, 0).rg}
      *  and {@code texture(paletteTexture, vec2(t, 0.5)).rgb}. */
     private static Ex host(Ex e) {
@@ -234,15 +368,6 @@ public final class ShadertoyExport {
     // The tabs
     // =====================================================================================
 
-    private static final String SAMPLE = """
-
-            void mainImage(out vec4 o, in vec2 p) {
-            	renderSample();
-            	vec4 before = iFrame == 0 ? vec4(0.0) : texelFetch(iChannel0, ivec2(p), 0);
-            	o = before + FragColor;
-            }
-            """;
-
     private static final String SHOW = """
 
             void mainImage(out vec4 o, in vec2 p) {
@@ -252,10 +377,12 @@ public final class ShadertoyExport {
             }
             """;
 
-    private static Result write(ShaderReducer r, ShaderReducer image, List<String> notes, String title) {
+    private static Result write(ShaderReducer r, ShaderReducer image, List<String> notes, String title, boolean camera) {
         EsslWriter w = new EsslWriter(r, HOST);
-        StringBuilder common = new StringBuilder("// " + title.replaceAll("[\\r\\n]", " ") + ", made with Fractaliz3r\n// Tabs: Common, Buffer A, Image. iChannel0 = Buffer A in both Buffer A and Image.\n\n");
-        StringBuilder buffer = new StringBuilder("// iChannel0 = Buffer A. One more sample per frame.\n\n");
+        StringBuilder common = new StringBuilder("// " + title.replaceAll("[\\r\\n]", " ") + ", made with Fractaliz3r\n// Tabs: Common, Buffer A, Image. iChannel0 = Buffer A in both Buffer A and Image"
+                + (camera ? ", iChannel1 = Keyboard in Buffer A" : "") + ".\n\n");
+        StringBuilder buffer = new StringBuilder("// iChannel0 = Buffer A" + (camera ? ", iChannel1 = Keyboard" : "") + ". One more sample per frame.\n"
+                + (camera ? "// Click the picture, then: drag to look, arrows to move, Page Up / Page Down to rise and sink, Q / E to roll, R to go back.\n" : "") + "\n");
         Set<String> structsDone = new HashSet<>();
         for (Struct s : r.structs.values()) struct(s, r, w, structsDone, common);
         for (Global g : r.globals.values()) if (g.constant()) constant(g, r, w, structsDone, common);
@@ -265,8 +392,8 @@ public final class ShadertoyExport {
         // for the screen, which only the other tabs have.
         List<Fn> fs = r.ordered();
         List<String> texts = new ArrayList<>();
-        int total = common.length() + buffer.length() + SAMPLE.length();
-        for (Fn f : fs) { String t = w.function(f, f.name().equals("main") ? "renderSample" : f.name()); texts.add(t); total += t.length() + 1; }
+        int total = common.length() + buffer.length();
+        for (Fn f : fs) { String t = w.function(f, f.name().equals("main") ? "mainImage" : f.name()); texts.add(t); total += t.length() + 1; }
         Set<String> late = new HashSet<>();
         StringBuilder a = new StringBuilder(), b = new StringBuilder();
         Set<String> commonNames = new HashSet<>();
@@ -289,7 +416,7 @@ public final class ShadertoyExport {
             if (early[0]) commonNames.add(g.name());
         }
         common.append(a);
-        buffer.append('\n').append(b.toString().stripTrailing()).append('\n').append(SAMPLE);
+        buffer.append('\n').append(b.toString().stripTrailing()).append('\n');
 
         // The display pass sees Common too: a name it shares with it takes another.
         for (Global g : r.globals.values()) if (g.constant()) commonNames.add(g.name());
@@ -301,8 +428,9 @@ public final class ShadertoyExport {
         img.append('\n');
         for (Fn f : image.ordered()) img.append(v.function(f, f.name().equals("main") ? "display" : f.name())).append('\n');
         String shown = img.toString().stripTrailing() + "\n" + SHOW;
+        if (camera) shown = shown.replace("ivec2(p), 0).a", "ivec2(max(p, vec2(0.0, 1.5))), 0).a");
         if (!image.globals.containsKey("sampleCount")) shown = shown.replaceAll("(?m)^\\tsampleCount = .*\\n", "");
-        return new Result(common.toString().stripTrailing() + "\n", buffer.toString(), shown, notes, null);
+        return new Result(common.toString().stripTrailing() + "\n", buffer.toString(), shown, notes, null, camera);
     }
 
     private static void struct(Struct s, ShaderReducer r, EsslWriter w, Set<String> done, StringBuilder out) {

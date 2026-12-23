@@ -62,6 +62,9 @@ its Copy button and how full its tab would be (Shadertoy takes 20 010 characters
 | Buffer A | the render: one more sample per frame, added to the ones before | Buffer A |
 | Image | the average so far, through the app's own display pass | Buffer A |
 
+With the moving camera (the box at the top of the window, on by default), Buffer A also takes
+**Keyboard** in iChannel1. Without it the mouse still turns the camera.
+
 **It is the app's program, not another one.** `ShadertoyExport` takes the text the engine
 compiles, and three classes do the work without a GPU or an outside tool:
 
@@ -80,7 +83,18 @@ follow; bloom and the lens dirt are left out, and the window says so.
 
 **Refused, with the reason:** caustics (a second pass over the scene), Deep Precision (no
 doubles in WebGL), an HDRI sky, a control view (normals, depth...), a custom shader (it is GLSL
-already). The camera is fixed; a film exports the frame on screen.
+already). A film exports the frame on screen.
+
+**The camera there** (`CAMERA` in `ShadertoyExport`) is the app's: drag to look, arrows, Page Up /
+Page Down, Q / E, and R to come back to the exported view. Shadertoy keeps nothing between two frames but
+the last picture, so the first three pixels of Buffer A's bottom row hold it: the place and whether it
+just moved, the turn, then the mouse, the size of the view and the focus. The Image tab shows the row above
+in their place. Each move starts the average again, so the picture is grainy while it moves.
+A key covers a share per second of the free distance along the move and in front of the view (the scene's
+own estimate marched from the camera), so it slows down near the surface and does not cross it; it stops
+0.0002 away, where a float has no digits left for a pixel. With a lens the focus follows what is in front
+and the aperture its distance. The camera stays when the view changes size. A scene with no room left for all
+this (`LABYRINTH`, `TEST_TILT_SHIFT`) keeps the fixed camera, and the window says so.
 
 **Compile time is the browser's.** On Windows it goes through Direct3D, which copies a function at
 every place it is called. The raytracer calls the scene's estimate from 17 to 29 places;

@@ -85,6 +85,19 @@ the older pictures are still to redo, after the colouring (§ 27), since they sh
 before rendering: no showcase on the prism, and he does not want to be asked for an artistic
 direction, so propose a set and show it.
 
+### 35. Autofocus, as in the Shadertoy export (the owner, 2026-12-24: "to think about")
+**Status:** IDEA
+
+On Shadertoy the focus follows the surface in the middle of the view while the camera moves, and
+the aperture follows that distance so the blur keeps its look (`CAMERA` in `ShadertoyExport`). The
+owner liked it there and may want it in the app.
+
+An autofocus with an f-number was tried here once and rejected: aiming at a hole moved the focus
+(docs/DEEP_ZOOM_HANDOFF.md). So it would have to be a box, off by default, that a hole in the
+middle of the view does not fool: several rays around the centre through the probe and the nearest
+group of them kept, a focus that glides to its new distance instead of jumping, and the last one
+kept when nothing is in front. Ctrl+click and the sliders stay as they are.
+
 ### 14. New Fractal Formulas
 **Status:** MOSTLY DONE — Mandelorus done; the rest of the list that could be written as a
 sequence of maps now lives in the hybrid step library (28 step types, HybridPresets), reachable

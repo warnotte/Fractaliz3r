@@ -4,6 +4,7 @@ import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.input.Clipboard;
 import org.fractalizer.engine.ShadertoyExport;
@@ -17,9 +18,10 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Supplier;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -48,7 +50,7 @@ class ShadertoyDialogTest {
 
     private static ShadertoyDialog dialog() {
         return new ShadertoyDialog(null, new ShadertoyDialog.Host() {
-            @Override public Supplier<Result> scene() { return () -> null; }
+            @Override public Function<Boolean, Result> scene() { return camera -> null; }
             @Override public void openPage(String url) { }
         });
     }
@@ -69,7 +71,7 @@ class ShadertoyDialogTest {
         onFx(() -> {
             ShadertoyDialog d = dialog();
             assertTrue(copies(d).stream().allMatch(Node::isDisabled), "nothing to copy yet");
-            d.show(new Result("the common", "the buffer", "the image", List.of("The bloom is left out."), null));
+            d.show(new Result("the common", "the buffer", "the image", List.of("The bloom is left out."), null, false));
             List<Button> b = copies(d);
             assertEquals(3, b.size());
             String[] texts = {"the common", "the buffer", "the image"};
@@ -88,7 +90,7 @@ class ShadertoyDialogTest {
     void aTabOverTheLimitIsRed() throws Exception {
         onFx(() -> {
             ShadertoyDialog d = dialog();
-            d.show(new Result("x".repeat(ShadertoyExport.TAB_LIMIT + 1), "y".repeat(ShadertoyExport.TAB_LIMIT), "z", List.of(), null));
+            d.show(new Result("x".repeat(ShadertoyExport.TAB_LIMIT + 1), "y".repeat(ShadertoyExport.TAB_LIMIT), "z", List.of(), null, false));
             List<Label> sizes = all(d.root(), Label.class).stream().filter(l -> l.getStyleClass().contains("status-chip")).toList();
             assertEquals("20 011 / 20 010", sizes.get(0).getText());
             assertTrue(sizes.get(0).getStyleClass().contains("tone-error"));
@@ -101,7 +103,7 @@ class ShadertoyDialogTest {
     void aSceneThatCannotGoSaysWhy() throws Exception {
         onFx(() -> {
             ShadertoyDialog d = dialog();
-            d.show(new Result("", "", "", List.of(), "It uses caustics."));
+            d.show(new Result("", "", "", List.of(), "It uses caustics.", false));
             assertTrue(copies(d).stream().allMatch(Node::isDisabled));
             assertTrue(all(d.root(), Label.class).stream().anyMatch(l -> l.getText().contains("It uses caustics.")));
         });
@@ -111,11 +113,46 @@ class ShadertoyDialogTest {
     void theFilesAreTheTabs(@TempDir File dir) throws Exception {
         onFx(() -> {
             ShadertoyDialog d = dialog();
-            d.show(new Result("a", "b", "c", List.of(), null));
+            d.show(new Result("a", "b", "c", List.of(), null, false));
             assertTrue(d.saveTo(dir).startsWith("Saved"));
             assertEquals("a", Files.readString(new File(dir, "1_Common.glsl").toPath()));
             assertEquals("c", Files.readString(new File(dir, "3_Image.glsl").toPath()));
             assertTrue(d.saveTo(new File(dir, "nowhere")).startsWith("Could not"));
         });
+    }
+
+    /** The box decides, the same frozen scene is written again, and what is to be connected
+     *  follows what was made: a scene with no room for the camera says it is fixed. */
+    @Test
+    void theBoxLeavesTheCameraToTheViewer() throws Exception {
+        List<Boolean> asked = new CopyOnWriteArrayList<>();
+        int[] taken = {0};
+        ShadertoyDialog[] d = new ShadertoyDialog[1];
+        onFx(() -> {
+            d[0] = new ShadertoyDialog(null, new ShadertoyDialog.Host() {
+                @Override public Function<Boolean, Result> scene() { taken[0]++; return camera -> { asked.add(camera); return new Result("a", "b", "c", List.of(), null, camera); }; }
+                @Override public void openPage(String url) { }
+            });
+            d[0].refresh();
+        });
+        CheckBox[] box = new CheckBox[1];
+        waitFor(() -> says(d[0], "iChannel1 to Keyboard") && says(d[0], "Drag to look around") && !copies(d[0]).get(0).isDisabled());
+        onFx(() -> { box[0] = all(d[0].root(), CheckBox.class).get(0); assertTrue(box[0].isSelected()); box[0].fire(); });
+        waitFor(() -> says(d[0], "The camera is fixed.") && !says(d[0], "Keyboard") && !copies(d[0]).get(0).isDisabled());
+        assertEquals(List.of(true, false), asked);
+        assertEquals(1, taken[0], "the scene is taken once");
+        onFx(() -> { box[0].setSelected(true); d[0].show(new Result("a", "b", "c", List.of("No room."), null, false)); assertFalse(says(d[0], "Keyboard"), "nothing to connect for a camera that is not there"); });
+    }
+
+    private static boolean says(ShadertoyDialog d, String text) { return all(d.root(), Label.class).stream().anyMatch(l -> l.getText().contains(text)); }
+
+    private static void waitFor(java.util.function.BooleanSupplier done) throws Exception {
+        for (int i = 0; i < 200; i++) {
+            boolean[] yes = {false};
+            onFx(() -> yes[0] = done.getAsBoolean());
+            if (yes[0]) return;
+            Thread.sleep(20);
+        }
+        fail("the window never showed it");
     }
 }

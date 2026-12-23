@@ -1299,13 +1299,14 @@ public class GLSLEngine implements AutoCloseable {
         return u;
     }
 
-    /** The scene as Shadertoy's three tabs. Text only: no GL, any thread. */
-    public ShadertoyExport.Result shadertoy(org.fractalizer.render.SceneSnapshot scene, org.fractalizer.fractals.GradientPalette gradient, String title) {
+    /** The scene as Shadertoy's three tabs, its camera fixed or moved by the mouse and the keys.
+     *  Text only: no GL, any thread. */
+    public ShadertoyExport.Result shadertoy(org.fractalizer.render.SceneSnapshot scene, org.fractalizer.fractals.GradientPalette gradient, String title, boolean camera) {
         Map<String, Object> show = displayUniforms(postProcessParams);
         if (scene == null) return ShadertoyExport.Result.refused("It has no program of its own: the node graph does not compile, or it is a custom shader, which is GLSL already.");
         if (envMapLoaded) return ShadertoyExport.Result.refused("It is lit by an HDRI image, which Shadertoy cannot load. Press \"Use Procedural Sky\" in the Environment panel and try again.");
         return ShadertoyExport.export(scene, sceneFragment(scene.programSource(), scene.programDefines(), false),
-                loadResource("/shaders/postprocess.glsl"), show, gradient, title);
+                loadResource("/shaders/postprocess.glsl"), show, gradient, title, camera);
     }
 
     public float[] readRawImage() {

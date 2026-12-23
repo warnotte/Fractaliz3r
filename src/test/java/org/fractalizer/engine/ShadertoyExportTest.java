@@ -37,11 +37,15 @@ class ShadertoyExportTest {
         return new SceneSnapshot("nodegraph", source, "", u, 0.5f, null, null, 1920, 1080, 0.5f, true, 1, 64, photons, List.of());
     }
 
-    private static Result export(String source, Map<String, Object> u, int photons, GLSLEngine.PostProcessParams pp) {
+    private static Result export(String source, Map<String, Object> u, int photons, GLSLEngine.PostProcessParams pp) { return export(source, u, photons, pp, false); }
+
+    private static Result export(String source, Map<String, Object> u, int photons, GLSLEngine.PostProcessParams pp, boolean camera) {
         SceneSnapshot s = scene(source, u, photons);
         return ShadertoyExport.export(s, GLSLEngine.sceneFragment(source, "", false), GLSLEngine.loadResource("/shaders/postprocess.glsl"),
-                GLSLEngine.displayUniforms(pp), new GradientPalette(), "a scene");
+                GLSLEngine.displayUniforms(pp), new GradientPalette(), "a scene", camera);
     }
+
+    private static Result moving(String source) { return export(source, settings(), 0, new GLSLEngine.PostProcessParams(), true); }
 
     private static Result export(String source) { return export(source, settings(), 0, new GLSLEngine.PostProcessParams()); }
 
@@ -60,7 +64,7 @@ class ShadertoyExportTest {
         for (String gone : List.of("#", "uniform ", "paletteTexture", "blueNoiseTex", "sampler2D", "dvec", "double ", "layout", "accumTexture"))
             assertFalse(all.contains(gone), what + " still has " + gone);
         String common = r.common().replaceAll("(?m)//.*$", "");
-        for (String screen : List.of("iResolution", "iFrame", "iChannel0", "iTime", "gl_FragCoord", "mainImage"))
+        for (String screen : List.of("iResolution", "iFrame", "iChannel", "iTime", "iMouse", "gl_FragCoord", "mainImage"))
             assertFalse(common.contains(screen), what + ": Common cannot see " + screen);
         for (String tab : List.of(r.bufferA(), r.image())) {
             assertEquals(2, tab.split("void mainImage\\(", -1).length, what + ": one mainImage per tab");
@@ -85,18 +89,26 @@ class ShadertoyExportTest {
     void everyBuiltInFormulaGoes() {
         for (FractalType type : FractalType.values()) {
             if (type == FractalType.NODE_GRAPH || type == FractalType.CUSTOM_SHADER) continue;
-            Result r = export(new NodeGraphParams(type).recompile());
-            sound(r, type.toString());
-            assertTrue(r.fits(), type + ": " + r.common().length() + ", " + r.bufferA().length());
+            String source = new NodeGraphParams(type).recompile();
+            for (boolean camera : new boolean[]{false, true}) {
+                Result r = camera ? moving(source) : export(source);
+                sound(r, type.toString());
+                assertTrue(r.fits(), type + ": " + r.common().length() + ", " + r.bufferA().length());
+                assertEquals(camera, r.camera(), type + " has room for a camera");
+            }
         }
     }
 
     @Test
     void everyChainGoes() {
         for (HybridPresets.Preset p : HybridPresets.all()) {
-            Result r = export(HybridPresets.toFreshParams(p).recompile());
-            sound(r, p.name());
-            assertTrue(r.fits(), p.name() + ": " + r.common().length() + ", " + r.bufferA().length());
+            String source = HybridPresets.toFreshParams(p).recompile();
+            for (boolean camera : new boolean[]{false, true}) {
+                Result r = camera ? moving(source) : export(source);
+                sound(r, p.name());
+                assertTrue(r.fits(), p.name() + ": " + r.common().length() + ", " + r.bufferA().length());
+                assertEquals(camera, r.camera(), p.name() + " has room for a camera");
+            }
         }
     }
 
@@ -155,6 +167,50 @@ class ShadertoyExportTest {
         u.put("renderMode", 3);
         assertTrue(export(bulb, u, 0, pp).problem().contains("control pass"));
         assertEquals("", export(bulb, u, 0, pp).common());
+    }
+
+    /** The place, the turn and the mouse live in the buffer; the starting view is the scene's,
+     *  and the bottom row that holds them is never shown. */
+    @Test
+    void theCameraCanBeLeftToTheViewer() {
+        String bulb = new NodeGraphParams(FractalType.MANDELBULB).recompile();
+        Result fixed = export(bulb), free = moving(bulb);
+        assertFalse(fixed.camera());
+        assertFalse((fixed.common() + fixed.bufferA() + fixed.image()).matches("(?s).*(iMouse|iChannel1|start_).*"), "nothing of it in a fixed view");
+        assertTrue(fixed.common().contains("const vec3 camPos = vec3(0.0, 0.0, -3.0);"));
+        String all = free.common() + free.bufferA();
+        assertTrue(all.contains("const vec3 start_camPos = vec3(0.0, 0.0, -3.0);"), "it starts from the scene's camera");
+        assertTrue(all.contains("\nvec3 camPos;") && all.contains("\nvec4 camQuat;"), "and then moves");
+        for (String s : List.of("iMouse", "iChannel1", "iTimeDelta")) assertTrue(free.bufferA().contains(s), s);
+        assertFalse(all.contains("focalDistance"), "no focus without a lens");
+        assertTrue(free.image().contains("max(gl_FragCoord.xy / iResolution.xy, vec2(0.0, 1.5 / iResolution.y))"), free.image());
+        assertTrue(free.image().contains("ivec2(max(p, vec2(0.0, 1.5)))"));
+        Map<String, Object> u = settings();
+        u.put("dofEnabled", 1); u.put("aperture", 0.02f); u.put("focalDistance", 2.5f);
+        Result lens = export(bulb, u, 0, new GLSLEngine.PostProcessParams(), true);
+        sound(lens, "with a lens");
+        assertTrue((lens.common() + lens.bufferA()).contains("const float start_focalDistance = 2.5;"));
+    }
+
+    /** No room left: the scene still goes, as it did, and the reason is given. */
+    @Test
+    void aLongSceneKeepsItsFixedCamera() {
+        org.fractalizer.graph.GraphNode g = null;
+        for (int i = 0; i < 40; i++) {
+            NodeGraphParams p = new NodeGraphParams(FractalType.values()[i % 3]);
+            g = g == null ? p.getGraphRoot() : new org.fractalizer.graph.CSGNode(org.fractalizer.graph.CSGNode.Op.UNION, g, p.getGraphRoot());
+            NodeGraphParams all = new NodeGraphParams(FractalType.MANDELBULB);
+            all.setGraphRoot(g);
+            String source = all.recompile();
+            Result r = moving(source);
+            assertNull(r.problem());
+            if (r.camera()) { assertTrue(r.fits()); continue; }
+            assertTrue(r.notes().get(0).contains("it stays fixed"), r.notes().toString());
+            Result fixed = export(source);
+            assertEquals(fixed.bufferA(), r.bufferA());
+            return;
+        }
+        fail("forty formulas cannot fit");
     }
 
     /** The one thing known to bring a browser's tab down is announced. */

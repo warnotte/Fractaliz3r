@@ -683,7 +683,7 @@ public class GLSLFractalizerApp extends Application {
     private void openShadertoy() {
         if (shadertoyDialog == null) {
             shadertoyDialog = new org.fractalizer.ui.components.ShadertoyDialog(primaryStage, new org.fractalizer.ui.components.ShadertoyDialog.Host() {
-                @Override public java.util.function.Supplier<org.fractalizer.engine.ShadertoyExport.Result> scene() {
+                @Override public java.util.function.Function<Boolean, org.fractalizer.engine.ShadertoyExport.Result> scene() {
                     String title = primaryStage.getTitle().replaceFirst("^Fractaliz3r GLSL - ", "").replaceFirst("\\.frac$", "");
                     return controller.shadertoy(title);
                 }

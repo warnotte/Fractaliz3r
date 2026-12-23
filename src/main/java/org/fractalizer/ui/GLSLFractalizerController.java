@@ -416,11 +416,12 @@ public class GLSLFractalizerController implements RenderController {
     }
 
     /** The scene as it stands now, frozen, to be written as Shadertoy's three tabs by whoever
-     *  calls the result: up to a second of text work, no GPU. */
-    public java.util.function.Supplier<org.fractalizer.engine.ShadertoyExport.Result> shadertoy(String title) {
+     *  calls the result, with the camera left to the viewer or not: up to a second of text
+     *  work, no GPU. */
+    public java.util.function.Function<Boolean, org.fractalizer.engine.ShadertoyExport.Result> shadertoy(String title) {
         SceneSnapshot scene = snapshot();
         var gradient = currentParams instanceof AbstractFractalParams p && p.getCustomGradient() != null ? p.getCustomGradient().copy() : null;
-        return () -> engine.shadertoy(scene, gradient, title);
+        return camera -> engine.shadertoy(scene, gradient, title, camera);
     }
 
     /** Whether the engine holds the program of the scene as it stands now (compiled, and
