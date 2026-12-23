@@ -416,7 +416,7 @@ double one: 0.6° at 1e-2, 13° at 1e-3, **92° at 1e-4** (the image is other ge
   double march. NVIDIA's compiler dies (C9999) on some compound assignments in
   double, as it does on swizzled ones in float, so the copies write `a += b` out as
   `a = a + (b)`. The fifteen built-ins compile in double (`PrecisionLab compile`); a double
-  program took 12-17 s to compile against 7-10 s (before the variants of 3.4.0). The Polyhedral IFS was the one that did
+  program took 12-17 s to compile against 7-10 s (before the variants of 4.0.0). The Polyhedral IFS was the one that did
   not (C9999 "assign+", inside the driver, on a program with no compound assignment left):
   its two rotations were written `w *= fractalRotation1`, a vector times a matrix, which
   the compiler turns back into the operation it cannot handle in double. Found by removing

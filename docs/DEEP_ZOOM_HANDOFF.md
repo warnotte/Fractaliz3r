@@ -4,7 +4,7 @@ Read it before touching anything related to deep zoom, precision, DoF or navigat
 
 ## 0. Where the work is (updated 2026-12-23)
 
-**Since 3.3.0 (version 3.4.0):**
+**Since 3.3.0 (version 4.0.0):**
 
 - **One small program per variant** (docs/SHADER_PIPELINE.md § Variants). The deep programs are
   built the same way, so the compile times quoted below are those of the single program of the time.
