@@ -259,6 +259,9 @@ org.fractalizer
 │   ├── DeepSource.java              # deep precision: the scene's DE_simple and what it reaches copied in double -> DE_deep(dvec3); entry() picks float-float first
 │   ├── FloatFloatSource.java        # the same in float-float: parsed, typed, every operation on the position written as an ff_ call; common subexpressions shared
 │   ├── FloatFloat.java              # the float-float library (ff1..ff4, ffm2): error-free arithmetic under precise, sin/cos/atan2/exp/log/pow...
+│   ├── ShadertoyExport.java         # a scene as Shadertoy's three tabs: the engine's own text reduced, the gradient as a table, split under the limit per tab
+│   ├── ShaderReducer.java           # a whole program parsed, its uniforms as constants, closed branches and unreached code cut, names kept
+│   ├── EsslWriter.java              # a reduced program written as GLSL ES 3.00 (WebGL 2), conversions included
 │   ├── RayReconstruction.java       # DLSS Ray Reconstruction through dlss/fzdlss.dll (native/dlss): OpenGL textures -> CUDA -> DLSS
 │   ├── BlueNoiseGenerator.java      # 64x64 blue noise texture (Mitchell's best-candidate)
 │   └── Camera.java                  # Quaternion-based FPS camera (no gimbal lock)
@@ -324,6 +327,7 @@ org.fractalizer
     │   ├── GradientEditor.java         # Visual gradient editor with draggable color stops
     │   ├── CustomShaderEditor.java     # GLSL editor with @param parsing, dynamic sliders
     │   ├── NodeGraphEditor.java        # Visual node graph editor: canvas + detail panel + undo/redo
+    │   ├── ShadertoyDialog.java        # File > Export to Shadertoy: a Copy button and the size of each tab, or why the scene cannot go
     │   ├── ExploreDialog.java          # "Explore": Views (scored framings, click to fly) + Variations (knobs nudged, click to apply)
     │   └── SceneBrowser.java           # "Presets & Chains": every shipped .frac and hybrid chain as a thumbnail, click to load; Films tab = the animated presets (FILM_*); Discoveries tab = the prospector live
     └── panels/
@@ -342,6 +346,8 @@ src/test/java/  (JUnit, no GPU — `mvn test`, run by CI)
 ├── engine/ShaderSwitchesTest        # every switch is a uniform of the shaders; sliders keep one program; the probe's own variant
 ├── engine/DeepSourceTest            # the double entry: what DE_simple reaches, typed in double, structs, shims, every built-in
 ├── engine/FloatFloatSourceTest      # the float-float entry: every built-in and chain translates, uniforms stay float, sincos shared, swizzle writes
+├── engine/ShaderReducerTest         # what a program loses when its settings are constants, and what it must keep
+├── engine/ShadertoyExportTest       # every built-in and chain as three tabs under the limit, each calling only what it can see; the functions it rewrites are still the raytracer's
 ├── engine/CameraTest                # quaternion camera: orthonormal, no drift, axes
 ├── render/ReconstructionTest        # DLSS: which scenes it takes, and why not the others
 ├── render/CostModelTest             # strip planning: a latency-bound scene is not cut into latency-only strips
@@ -353,6 +359,7 @@ src/test/java/  (JUnit, no GPU — `mvn test`, run by CI)
 ├── ui/CreditsTest                   # NVIDIA is named where its library is present, only there
 ├── ui/components/StatusBarTest      # the chips say what the frame was, not what is ticked
 ├── ui/DiveSpeedTest                 # auto speed against a late probe: never more than the gap left ahead, waits for a trusted measure, backs out of the solid
+├── ui/components/ShadertoyDialogTest # each Copy button copies its tab; over the limit is red; a refusal says why
 └── ui/components/UiWiringTest       # is a control actually ON the built panel (stub controller)
 
 test/  (GPU harnesses in src/main — run them instead of re-reading the render path; output in out/)
@@ -457,7 +464,7 @@ it — several exist precisely because reading the code gave the wrong answer.
 | Interactive viewport | [docs/INTERACTIVE_RENDER.md](docs/INTERACTIVE_RENDER.md) | The viewport scheduler: threads, snapshots, jobs and steps, the preemption policy, the cost model, what the app keeps |
 | Rendering | [docs/RENDERING.md](docs/RENDERING.md) | Blue noise, cone tracing, adaptive sampling, cinematic pipeline, effects, coloring, spline camera, HUD. Also: **why colour looked flat** (rim light, palette-tinted sky, which coloring modes carry more than one hue), **deep zoom** (view-relative scales, iteration LOD, what the formula limits), **interactive preview vs full quality**, **progressive batching and interruptibility**, and the test harnesses |
 | Features | [docs/FEATURES.md](docs/FEATURES.md) | EnhancedSlider, dice randomizer, morph crossfade, custom shader editor, boolean ops, nesting |
-| Export | [docs/EXPORT.md](docs/EXPORT.md) | VR/360, tiled rendering, AOV export, mesh export, video encoding, jlink release, visual regression test, **why an export progress bar can lie** |
+| Export | [docs/EXPORT.md](docs/EXPORT.md) | Shadertoy, VR/360, tiled rendering, AOV export, mesh export, video encoding, jlink release, visual regression test, **why an export progress bar can lie** |
 | Audio-reactive | [docs/AUDIO_REACTIVE.md](docs/AUDIO_REACTIVE.md) | Spectrum analysis, beat/onset detection, mappings, offline export pipeline |
 
 ## How to Add a New Fractal Type

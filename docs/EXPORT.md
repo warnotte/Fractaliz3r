@@ -51,6 +51,51 @@ Export fractal geometry as 3D meshes (OBJ, glTF/GLB, PLY) using GPU-accelerated 
 
 ---
 
+## Shadertoy
+
+**File > Export to Shadertoy…** writes the scene as the three texts Shadertoy takes, each with
+its Copy button and how full its tab would be (Shadertoy takes 20 010 characters in a tab):
+
+| Tab | Holds | iChannel0 |
+|-----|-------|-----------|
+| Common | the formula, the settings as constants, what does not depend on the screen | |
+| Buffer A | the render: one more sample per frame, added to the ones before | Buffer A |
+| Image | the average so far, through the app's own display pass | Buffer A |
+
+**It is the app's program, not another one.** `ShadertoyExport` takes the text the engine
+compiles, and three classes do the work without a GPU or an outside tool:
+
+- `ShaderReducer` parses it, writes the uniforms as constants, cuts the branches they close,
+  and keeps what `main` reaches: 220 000 characters become 17 000 to 38 000, names unchanged. A
+  scene still too long has its numbers written in place, its operations that do nothing
+  removed, and its spaces.
+- `EsslWriter` writes the result in GLSL ES 3.00 (WebGL 2), with the conversions that language
+  asks for.
+- Two textures have no place there: the gradient becomes a table of the points that matter,
+  the blue noise a hash of the pixel.
+
+The material and light tables (SSBO) become constant arrays. The display pass goes through the
+same reducer, so exposure, tone map, saturation, grading, vignette, grain and sharpening
+follow; bloom and the lens dirt are left out, and the window says so.
+
+**Refused, with the reason:** caustics (a second pass over the scene), Deep Precision (no
+doubles in WebGL), an HDRI sky, a control view (normals, depth...), a custom shader (it is GLSL
+already). The camera is fixed; a film exports the frame on screen.
+
+**Compile time is the browser's.** On Windows it goes through Direct3D, which copies a function at
+every place it is called. The raytracer calls the scene's estimate from 17 to 29 places;
+`refineSurface` and `calcNormal` are therefore written another way in the export (`ONE_CALL`), the
+same arithmetic with one call in a loop. **When these two change in `raytracer.glsl`, that text must
+follow**: a test fails until it does. The Erosion, Crystal and Moss effects stay the slow ones, and the window says so.
+
+Measured in Chrome on Windows (2026-12-24, 800x450, RTX 5070 Ti, a cold cache), the 40 presets that go, the films
+aside: 38 draw the app's picture, within the grain where no bloom is left out; 32 of them compile in under 6 s, the
+nautilus in 18 s, `TEST_EFFECTS` (the three effects) in 53 s, and most draw a sample in 1 to 30 ms. `ALBEDO_039`
+(59 calls to the erosion) and `LABYRINTH` crash the tab.
+
+`ShaderReducerTest` and `ShadertoyExportTest` export every built-in formula and every hybrid chain
+and check the text; the browser itself is not part of the tests.
+
 ## Video Encoding
 
 Automatic MP4 creation via FFmpeg (H.265 HEVC) with `+faststart` for web optimization.

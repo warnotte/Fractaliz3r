@@ -165,6 +165,7 @@ public final class FloatFloatSource {
     static final class Parser {
         final List<Tok> t;
         final Set<String> structs;
+        boolean arrays;      // take array constructors, type[n](...): for ShaderReducer, the translation has none
         int p;
 
         Parser(List<Tok> t, Set<String> structs) { this.t = t; this.structs = structs; }
@@ -341,7 +342,17 @@ public final class FloatFloatSource {
                     expect(")");
                     return new Call(k.s(), args);
                 }
-                if (at("[") && isType(k)) throw new Unsupported("array constructor " + k.s() + "[]");
+                if (at("[") && isType(k)) {
+                    if (!arrays) throw new Unsupported("array constructor " + k.s() + "[]");
+                    expect("[");
+                    String size = at("]") ? "" : next().s();
+                    expect("]");
+                    expect("(");
+                    List<Ex> args = new ArrayList<>();
+                    do { args.add(assign()); } while (eat(","));
+                    expect(")");
+                    return new Call(k.s() + "[" + size + "]", args);
+                }
                 return new Id(k.s());
             }
             if (k.is("(")) { Ex e = expr(); expect(")"); return e; }

@@ -108,7 +108,7 @@ public class GLSLEngine implements AutoCloseable {
         initialized = true;
     }
 
-    private String stripVersion(String source) {
+    private static String stripVersion(String source) {
         return source.replaceAll("#version\\s+\\d+\\s+\\w+", "").trim();
     }
 
@@ -188,7 +188,7 @@ public class GLSLEngine implements AutoCloseable {
 
     /** A scene program's text: the defines, common.glsl, the scene, the raytracer. The photon
      *  variant adds PHOTON_PASS, which takes the camera main out, and photon.glsl after. */
-    private String sceneFragment(String userSource, String extraDefines, boolean photon) {
+    static String sceneFragment(String userSource, String extraDefines, boolean photon) {
         String commonSource = stripVersion(loadResource("/shaders/common.glsl"));
         String lightsSource = stripVersion(loadResource("/shaders/lights.glsl"));   // empty unless HAS_EMITTERS or BIDIR
         String raytracerSource = stripVersion(loadResource("/shaders/raytracer.glsl"));
@@ -1265,31 +1265,47 @@ public class GLSLEngine implements AutoCloseable {
             postProcessProgram.setUniform("sampleCount", Math.max(1, sampleCount));
             postProcessProgram.setUniform("renderMode", currentRenderMode);
             postProcessProgram.setUniform("resolution", (float) currentWidth, (float) currentHeight);
-            PostProcessParams pp = postProcessParams;
-            postProcessProgram.setUniform("toneMapMode", pp.toneMapMode);
-            postProcessProgram.setUniform("exposure", pp.exposure + pp.audioDeltaExposure);
-            postProcessProgram.setUniform("bloomEnabled", pp.bloomEnabled ? 1 : 0);
-            postProcessProgram.setUniform("bloomIntensity", pp.bloomIntensity);
-            postProcessProgram.setUniform("bloomThreshold", pp.bloomThreshold);
-            postProcessProgram.setUniform("chromaticAberrationEnabled", (pp.chromaticAberrationEnabled || pp.audioForceCA) ? 1 : 0);
-            postProcessProgram.setUniform("chromaticAberrationIntensity", pp.chromaticAberrationIntensity + pp.audioDeltaCA);
-            postProcessProgram.setUniform("vignetteEnabled", (pp.vignetteEnabled || pp.audioForceVignette) ? 1 : 0);
-            postProcessProgram.setUniform("vignetteIntensity", pp.vignetteIntensity + pp.audioDeltaVignette);
-            postProcessProgram.setUniform("vignetteSoftness", (pp.vignetteEnabled || !pp.audioForceVignette) ? pp.vignetteSoftness : 0.6f);
-            postProcessProgram.setUniform("filmGrainEnabled", pp.filmGrainEnabled ? 1 : 0);
-            postProcessProgram.setUniform("filmGrainIntensity", pp.filmGrainIntensity);
+            displayUniforms(postProcessParams).forEach((name, value) -> setUniformValue(postProcessProgram, name, value));
             postProcessProgram.setUniform("filmGrainTime", (float) glfwGetTime());
-            postProcessProgram.setUniform("sharpenEnabled", pp.sharpenEnabled ? 1 : 0);
-            postProcessProgram.setUniform("sharpenIntensity", pp.sharpenIntensity);
-            postProcessProgram.setUniform("saturation", pp.saturation + pp.audioDeltaSaturation);
-            postProcessProgram.setUniform("lensEffectsEnabled", pp.lensEffectsEnabled ? 1 : 0);
-            postProcessProgram.setUniform("lensDirtIntensity", pp.lensDirtIntensity);
-            postProcessProgram.setUniform("starburstIntensity", pp.starburstIntensity);
-            postProcessProgram.setUniform("colorGradingMode", pp.colorGradingMode);
-            postProcessProgram.setUniform("colorGradingIntensity", pp.colorGradingIntensity);
             glBindVertexArray(quadVAO); glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
             glFinish();
         }
+    }
+
+    /** The display pass's settings, as postprocess.glsl names them; the film grain's time,
+     *  which is the clock's, is not among them. */
+    static Map<String, Object> displayUniforms(PostProcessParams pp) {
+        Map<String, Object> u = new HashMap<>();
+        u.put("toneMapMode", pp.toneMapMode);
+        u.put("exposure", pp.exposure + pp.audioDeltaExposure);
+        u.put("bloomEnabled", pp.bloomEnabled ? 1 : 0);
+        u.put("bloomIntensity", pp.bloomIntensity);
+        u.put("bloomThreshold", pp.bloomThreshold);
+        u.put("chromaticAberrationEnabled", (pp.chromaticAberrationEnabled || pp.audioForceCA) ? 1 : 0);
+        u.put("chromaticAberrationIntensity", pp.chromaticAberrationIntensity + pp.audioDeltaCA);
+        u.put("vignetteEnabled", (pp.vignetteEnabled || pp.audioForceVignette) ? 1 : 0);
+        u.put("vignetteIntensity", pp.vignetteIntensity + pp.audioDeltaVignette);
+        u.put("vignetteSoftness", (pp.vignetteEnabled || !pp.audioForceVignette) ? pp.vignetteSoftness : 0.6f);
+        u.put("filmGrainEnabled", pp.filmGrainEnabled ? 1 : 0);
+        u.put("filmGrainIntensity", pp.filmGrainIntensity);
+        u.put("sharpenEnabled", pp.sharpenEnabled ? 1 : 0);
+        u.put("sharpenIntensity", pp.sharpenIntensity);
+        u.put("saturation", pp.saturation + pp.audioDeltaSaturation);
+        u.put("lensEffectsEnabled", pp.lensEffectsEnabled ? 1 : 0);
+        u.put("lensDirtIntensity", pp.lensDirtIntensity);
+        u.put("starburstIntensity", pp.starburstIntensity);
+        u.put("colorGradingMode", pp.colorGradingMode);
+        u.put("colorGradingIntensity", pp.colorGradingIntensity);
+        return u;
+    }
+
+    /** The scene as Shadertoy's three tabs. Text only: no GL, any thread. */
+    public ShadertoyExport.Result shadertoy(org.fractalizer.render.SceneSnapshot scene, org.fractalizer.fractals.GradientPalette gradient, String title) {
+        Map<String, Object> show = displayUniforms(postProcessParams);
+        if (scene == null) return ShadertoyExport.Result.refused("It has no program of its own: the node graph does not compile, or it is a custom shader, which is GLSL already.");
+        if (envMapLoaded) return ShadertoyExport.Result.refused("It is lit by an HDRI image, which Shadertoy cannot load. Press \"Use Procedural Sky\" in the Environment panel and try again.");
+        return ShadertoyExport.export(scene, sceneFragment(scene.programSource(), scene.programDefines(), false),
+                loadResource("/shaders/postprocess.glsl"), show, gradient, title);
     }
 
     public float[] readRawImage() {
@@ -1730,8 +1746,8 @@ public class GLSLEngine implements AutoCloseable {
         }
     }
 
-    private String loadResource(String path) {
-        try (InputStream is = getClass().getResourceAsStream(path)) { if (is == null) throw new RuntimeException(path); return new String(is.readAllBytes(), StandardCharsets.UTF_8); }
+    static String loadResource(String path) {
+        try (InputStream is = GLSLEngine.class.getResourceAsStream(path)) { if (is == null) throw new RuntimeException(path); return new String(is.readAllBytes(), StandardCharsets.UTF_8); }
         catch (IOException e) { throw new RuntimeException(e); }
     }
 

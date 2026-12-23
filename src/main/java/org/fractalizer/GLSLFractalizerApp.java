@@ -94,6 +94,7 @@ public class GLSLFractalizerApp extends Application {
     // so the preview loop and keyboard navigation stand down while it runs.
     private volatile boolean exploring = false;
     private org.fractalizer.ui.components.ExploreDialog exploreDialog;
+    private org.fractalizer.ui.components.ShadertoyDialog shadertoyDialog;
     private org.fractalizer.ui.components.SceneBrowser sceneBrowser;
     // An eased flight to a chosen view, stepped by the render loop; any key press lands it.
     private org.fractalizer.explore.CameraFlight flight;
@@ -678,6 +679,20 @@ public class GLSLFractalizerApp extends Application {
         exploreDialog.show();
     }
 
+    /** The scene as Shadertoy's three tabs, to copy. */
+    private void openShadertoy() {
+        if (shadertoyDialog == null) {
+            shadertoyDialog = new org.fractalizer.ui.components.ShadertoyDialog(primaryStage, new org.fractalizer.ui.components.ShadertoyDialog.Host() {
+                @Override public java.util.function.Supplier<org.fractalizer.engine.ShadertoyExport.Result> scene() {
+                    String title = primaryStage.getTitle().replaceFirst("^Fractaliz3r GLSL - ", "").replaceFirst("\\.frac$", "");
+                    return controller.shadertoy(title);
+                }
+                @Override public void openPage(String url) { getHostServices().showDocument(url); }
+            });
+        }
+        shadertoyDialog.show();
+    }
+
     /** Ease the camera from where it is to {@code eye} looking at {@code target}. */
     private void flyTo(float[] eye, float[] target, float fovDeg) {
         Camera cam = fractalPanel.getCamera();
@@ -704,7 +719,10 @@ public class GLSLFractalizerApp extends Application {
         MenuItem exitItem = new MenuItem("Exit");
         exitItem.setOnAction(e -> Platform.exit());
 
-        fileMenu.getItems().addAll(loadItem, saveItem, new SeparatorMenuItem(), exitItem);
+        MenuItem shadertoyItem = new MenuItem("Export to Shadertoy…");
+        shadertoyItem.setOnAction(e -> openShadertoy());
+
+        fileMenu.getItems().addAll(loadItem, saveItem, new SeparatorMenuItem(), shadertoyItem, new SeparatorMenuItem(), exitItem);
 
         Menu viewMenu = new Menu("View");
         CheckMenuItem darkThemeItem = new CheckMenuItem("Modern Dark Theme");

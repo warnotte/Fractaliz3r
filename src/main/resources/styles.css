@@ -352,3 +352,8 @@
 .status-chip.tone-warn { -fx-background-color: #5a4217; -fx-text-fill: #f5cf83; }
 .status-chip.tone-error { -fx-background-color: #6b2626; -fx-text-fill: #ffb3b3; }
 .status-message { -fx-text-fill: #cccccc; -fx-font-size: 11px; }
+
+/* Export to Shadertoy */
+.shadertoy-dialog .label { -fx-text-fill: #e0e0e0; }
+.shadertoy-dialog .status-message { -fx-text-fill: #a8a8b4; -fx-font-size: 12px; }
+.shadertoy-dialog .shadertoy-tab-name { -fx-font-weight: bold; }
