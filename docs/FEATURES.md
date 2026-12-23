@@ -122,14 +122,15 @@ stacked every step on the first), and checks the shipped file starts inside the 
 
 ### Presets & Chains browser (status bar button, View › Presets & Chains…, Ctrl+B)
 
-Every shipped scene as a picture. Two tabs: the `presets/*.frac` files, rendered as File › Load
-would show them, and the hybrid chain library (`HybridPresets`), each framed at its
+Every shipped scene as a picture. *Presets* holds the `presets/*.frac` files, rendered as File › Load
+would show them; *Films* those that carry an animation (`FILM_*`, docs/EXPORT.md § Animated
+Presets): click one, then Play in the timeline; *Hybrid chains* the chain library (`HybridPresets`), each framed at its
 `previewDist`. A click loads the preset (from the checkout's `presets/` folder when it is
 there, else from the copy bundled in the jar — the pom ships `presets/*.frac` as resources)
 or makes the chain the scene's node graph, camera placed as in its thumbnail, with the Node
 Graph editor showing its steps.
 
-The thumbnails are not rendered on open — thirty scenes with a shader compile each is not
+The thumbnails are not rendered on open — about a hundred scenes with a shader compile each is not
 something to wait for. `test/ThumbnailForge` renders them (320×180, 32 spp) under `out/thumbs`
 and, with `install` as its last argument, copies them into `src/main/resources/thumbs`
 together with `presets/index.txt`, the list the browser reads (a jar cannot list its own
@@ -138,11 +139,11 @@ its thumbnail, and the index must match the `presets/` folder — add a chain or
 the suite says "rerun ThumbnailForge … install" until you do. A missing picture degrades to a
 dark tile with the name on it, never to a broken browser.
 
-### Discoveries (third tab of Presets & Chains, *Discover…* status bar button)
+### Discoveries (last tab of Presets & Chains, *Discover…* status bar button)
 
 The prospector in the app. *Prospect* draws that many chain structures (ten by default, about
-two minutes), each a random composition of the 28 hybrid steps under one of four recipes, and
-for each: compiles it (about ten seconds on the dev machine, once per machine — the driver
+a minute), each a random composition of the 28 hybrid steps under one of four recipes, and
+for each: compiles it (about a second on the dev machine, once per machine — the driver
 caches shaders), sweeps eight parameter draws through it as uniforms at a few milliseconds a
 frame, frames each draw on the depth AOV, scores it, and hands it over. Each candidate
 wears its own look, drawn from the same seed as its parameters (`explore/Look`: one of
@@ -163,7 +164,7 @@ Julia seed and its look (same shader, milliseconds each), and three structural c
 each a compile: a *restructured* one (a shape step swapped within its family, a transform put
 in or taken out, a step's iteration gate toggled, an axis turned) or, with two parents, a
 *crossover* (the prefix of one chain and the suffix of the other, the estimator the result
-asks for, one seed kept at the end when it needs one). A generation takes about forty
+asks for, one seed kept at the end when it needs one). A generation takes a few
 seconds; the parents stay pinned at the top, the children come in best first, each judged
 by the same `evaluate` as a find, framed from the parent's distance. Click a child to make
 it the scene and the parent of the next generation, breed again, and so on: artificial
@@ -178,6 +179,19 @@ renders the user's scene before and after a search and requires the two frames i
 pixel for pixel. The algorithm is `explore/ChainProspector` (see docs/NODE_GRAPH.md,
 "Prospecting"); `test/HybridProspector` is its command line, with contact sheets, a ranking
 file and `FOUND_NN.frac` output, which is how it was tuned before it got a tab.
+
+### The TEST_ scenes
+
+Ten presets made to exercise the engine rather than to be looked at, written by
+`test/TestScenes`: the lens, tilt-shift, materials, shapes, combinations, transforms, surface
+effects, a spot light, water and mist, display effects. Open one after a change to what it covers.
+
+### DLSS while moving, and the status bar
+
+*DLSS while moving* (Quality panel, off by default, Windows and an NVIDIA RTX card) shows the
+final light during a move instead of the simplified preview. The bar at the bottom of the window
+says what the image on screen really is: size computed and shown, lighting, DLSS, deep precision,
+and why one of them is held back. Both are described in docs/INTERACTIVE_RENDER.md.
 
 ### Explore (status bar button, View › Explore…, Ctrl+E)
 

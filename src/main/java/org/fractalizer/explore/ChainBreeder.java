@@ -32,7 +32,7 @@ import java.util.function.BooleanSupplier;
  * an axis turned; that is a compile (~10 s). A <b>crossover</b>, when there are two parents,
  * is the prefix of one chain followed by the suffix of the other, with the estimator the
  * result asks for and the seed kept when it needs one; a compile too. A generation is
- * mostly mutants with a few structural children, so it arrives in half a minute.
+ * mostly mutants with a few structural children, so it arrives in seconds.
  *
  * <p>Every child is framed, rendered and scored by {@link ChainProspector#evaluate} exactly
  * as a find is, starting the framing from the parent's distance, and handed to the

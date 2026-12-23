@@ -72,13 +72,13 @@ mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.GalleryRender" -Dex
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.JuliaProspector" -Dexec.args="out/prospect 180 320x180 6 8"
 
 # Autonomous discovery in hybrid-chain space: random chains (28 step types, gating, estimator)
-# compiled one shader per structure (~12 s each), many parameter draws per structure as uniforms
+# compiled one shader per structure (~1 s each), many parameter draws per structure as uniforms
 # (milliseconds each), auto-framed on the depth AOV, scored, library chains marked, the best
-# written as FOUND_NN.frac with a labelled contact sheet. 20 x 8 = 160 candidates in ~5 min.
+# written as FOUND_NN.frac with a labelled contact sheet. 20 x 8 = 160 candidates in ~2 min.
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.HybridProspector" -Dexec.args="out/prospect_hybrid 20 8 320x180 6 8 1"
 #   (outDir structures drawsPerStructure WxH samples keep seed)
 # One generation of nine children from one or two saved chains, as the Breed button does it
-# (six parameter mutants on the parents' shaders, three structural children or crossovers, ~40 s):
+# (six parameter mutants on the parents' shaders, three structural children or crossovers, a few seconds):
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.HybridProspector" -Dexec.args="--breed out/breed out/prospect_hybrid/FOUND_01.frac out/prospect_hybrid/FOUND_02.frac"
 # The Discoveries tab runs the same search on a throw-away scene and puts the user's scene back:
 # render before, search, render after, require zero pixels different.
@@ -238,7 +238,8 @@ mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.FlightFilm" -Dexec.
 # How far ahead of the work an export progress bar runs: time of the first 100%% report
 # against the moment the export future actually completes.
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.ExportProgressProbe" -Dexec.args="presets/JULIA_BULB_OVERVIEW.frac 2600x1600 128"
-# How long each shader takes to compile, and which one never returns: the built-ins first (7-10 s
+# How long each shader takes to compile, and which one never returns: the built-ins first, each as the
+# one program with every feature that the app only falls back on (15-20 s
 # each on the dev machine), then any .frac given. Run it before blaming a hang or an NVIDIA C9999
 # on anything else; a shader that grows past the driver's budget shows up here by name.
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.ShaderCompileProbe" -Dexec.args="presets/ALBEDO_039.frac presets/LABYRINTH.frac"
@@ -336,16 +337,21 @@ org.fractalizer
 
 src/test/java/  (JUnit, no GPU — `mvn test`, run by CI)
 ├── config/ConfigRoundTripTest       # every setting a .frac carries, written and read back
+├── engine/ShaderSwitchesTest        # the switches written as constants: each listed name is a uniform of the shaders
 ├── engine/ShaderPreprocessorTest    # symbol prefixing for shader concatenation
 ├── engine/ShaderSwitchesTest        # every switch is a uniform of the shaders; sliders keep one program; the probe's own variant
 ├── engine/DeepSourceTest            # the double entry: what DE_simple reaches, typed in double, structs, shims, every built-in
 ├── engine/FloatFloatSourceTest      # the float-float entry: every built-in and chain translates, uniforms stay float, sincos shared, swizzle writes
 ├── engine/CameraTest                # quaternion camera: orthonormal, no drift, axes
+├── render/ReconstructionTest        # DLSS: which scenes it takes, and why not the others
 ├── render/CostModelTest             # strip planning: a latency-bound scene is not cut into latency-only strips
 ├── animation/AnimationTrackTest     # keyframes, easing, Catmull-Rom, timeline
 ├── graph/GraphCompilerTest          # GLSL + uniforms for leaves, CSG, transforms
 ├── graph/MaterialSSBOTest           # SSBO layout, matId propagation, serialization
 ├── graph/HybridNodeTest             # chain library, per-step uniforms, serialization
+├── ui/AnimatedPresetTest            # the FILM_ presets through the timeline and back
+├── ui/CreditsTest                   # NVIDIA is named where its library is present, only there
+├── ui/components/StatusBarTest      # the chips say what the frame was, not what is ticked
 ├── ui/DiveSpeedTest                 # auto speed against a late probe: never more than the gap left ahead, waits for a trusted measure, backs out of the solid
 └── ui/components/UiWiringTest       # is a control actually ON the built panel (stub controller)
 

@@ -5,7 +5,7 @@ node graph, compiled into a single GLSL shader and rendered on the GPU with prog
 raymarching, path tracing and a full post-processing chain.
 
 [![CI](https://github.com/warnotte/Fractaliz3r/actions/workflows/ci.yml/badge.svg)](https://github.com/warnotte/Fractaliz3r/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-3.2.2-blue)
+![Version](https://img.shields.io/badge/version-3.4.0-blue)
 ![Java](https://img.shields.io/badge/Java-21+-orange)
 ![OpenGL](https://img.shields.io/badge/OpenGL-4.3-5586A4)
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-red)](LICENSE)
@@ -27,6 +27,19 @@ scene, live. All were rendered by the app at 1280×720 with 256 samples per pixe
 | **Menger sponge**, cone tracing<br>[`MENGER_WALL.frac`](presets/MENGER_WALL.frac) | **Node graph**: primitives + materials + path tracing<br>[`NODE_CORNEL.frac`](presets/NODE_CORNEL.frac) | **Found by the prospector**, not by hand<br>[`JULIA_FOUND_CLUSTER.frac`](presets/JULIA_FOUND_CLUSTER.frac) |
 
 ### Worlds
+
+![An orange coral, a Benesi pine tree, standing on a calm sea at night with its reflection and the stars](docs/gallery/coral.jpg)
+
+| | | |
+|:---:|:---:|:---:|
+| ![A tree of bone in a storm, warm light on one side and blue on the other](docs/gallery/bones.jpg) | ![A striped shell on a dark sea, islands behind it](docs/gallery/nautilus.jpg) | ![Rings of green stone around a small planet, shattering into debris](docs/gallery/rings.jpg) |
+| **Bones** — Benesi Mag Bulb<br>[`BONES.frac`](presets/BONES.frac) | **Nautilus** — Quaternion Julia<br>[`NAUTILUS.frac`](presets/NAUTILUS.frac) | **Rings** — Kali Bulb<br>[`RINGS.frac`](presets/RINGS.frac) |
+| ![Green stone lace seen very close, light coming through it](docs/gallery/jade.jpg) | ![A shape half smooth and golden, half bursting into pink needles](docs/gallery/nova.jpg) | ![The inside of a golden Menger sponge around a bright star](docs/gallery/caged_star.jpg) |
+| **Jade** — Mandelbulb, very close<br>[`JADE.frac`](presets/JADE.frac) | **Nova** — Riemann Sphere<br>[`NOVA.frac`](presets/NOVA.frac) | **Caged star** — hollowed Menger sponge<br>[`CAGED_STAR.frac`](presets/CAGED_STAR.frac) |
+
+The coral is [`CORAL.frac`](presets/CORAL.frac). In these seven the sky, the sea and the haze are
+computed like the rest, with no photograph behind; they were rendered in 4K and reduced. The coral,
+the bones, the nautilus, the rings and the nova also move: see *Films* below.
 
 ![Albedo 0.39: a blue planet at dawn seen from orbit, green continents with fractal coastlines and turquoise shallows, polar ice, city lights on the night side, a blue atmospheric halo, a moon](docs/gallery/albedo_039.jpg)
 
@@ -106,6 +119,14 @@ plane, four materials.
 - **Cinematic quality in real time.** Monte Carlo path tracing with NEE + MIS and a GGX BRDF,
   HDRI or procedural environments, volumetric fog, depth of field with nine bokeh models, and a
   grading chain, all interactive on a single GPU.
+- **The final light while you move.** With an NVIDIA RTX card on Windows, *DLSS while moving* (Quality
+  panel, off by default) answers a move with a sample of the final render cleaned by DLSS Ray
+  Reconstruction, path traced light included, instead of a simplified preview. It works with depth
+  of field and with *Deep Precision*. At rest and in exports the ordinary render does the work, and
+  without such a card nothing changes.
+- **Scenes open in seconds.** Each scene gets a small program holding only the options it uses:
+  0.5 to 3 s to compile for most scenes where one program with everything took 12 to 23 s, and
+  samples 1.1 to 2.9 times faster, for the same image (measured on the development machine).
 - **The software explores for you.** An *Explore* button looks for detailed views from wherever
   the camera is and shows them as scored thumbnails; click one to fly there, explore again to go
   deeper. Its *Variations* tab nudges the scene's parameters instead and ranks the results.
@@ -141,7 +162,8 @@ plane, four materials.
 - **Per-node parameters** with their own animation tracks.
 - **Visual editor** with drag, zoom, context menus, undo/redo, and a chain library for hybrids.
 - **One shader.** `GraphCompiler` turns the tree into a single distance estimator; changing a value
-  updates a uniform and never recompiles.
+  updates a uniform and never recompiles. Turning an option on for the first time (glass, another
+  sky...) builds a small program in the background, then kept.
 
 ### Fractal library
 
@@ -164,13 +186,18 @@ primitive. Julia mode is available where the formula has a seed.
   modes (9 orbit-trap, 4 scale-invariant), adaptive sampling.
 - Lights: key light, an additional light with spot cone and area radius, HDRI maps, procedural
   environments (clouds, deep space, ocean, studio).
+- A status bar that describes the image on screen rather than the boxes ticked: images per second,
+  computed and displayed size, lighting, DLSS and deep precision, and why one of them is held back.
 - Volumetric fog and god rays (Henyey-Greenstein), depth of field with 9 bokeh presets, anamorphic
   flares, lens dirt, starbursts, bloom, tone mapping, colour grading LUTs, vignette, film grain.
 
 ### Animation and audio
 
 - Timeline with keyframe tracks, easing curves and Catmull-Rom camera splines.
-- `@Animatable` fields become tracks automatically, node graph parameters included.
+- `@Animatable` fields become tracks automatically, node graph parameters and the settings of
+  hybrid chains included. The camera is keyed in double precision, so a deep dive can be animated.
+- **Films.** A scene file carries its animation. The *Films* tab of *Presets & Chains* (Ctrl+B)
+  lists nineteen animated presets: load one, press Play, change its keyframes, export it.
 - Motion blur on export. Audio-reactive mappings in real time and in offline export.
 
 ### Export
@@ -192,6 +219,7 @@ primitive. Julia mode is available where the formula has a seed.
 | **OS** | Windows or Linux. macOS is not supported: Apple stopped OpenGL at 4.1 and the renderer needs 4.3 features (SSBOs). |
 | **To run a release** | Nothing else: the Windows and Linux builds ship their own Java runtime. |
 | **To build** | JDK 24 (JavaFX 26 ships Java 24 class files; the bytecode target stays 21), Maven. |
+| **For DLSS** | Windows and an NVIDIA RTX card. Optional; everything else runs without it. |
 | **Optional** | FFmpeg on the PATH for video export and audio pre-analysis; ExifTool for 360 metadata. |
 
 ### Install (Windows)
@@ -207,6 +235,12 @@ them. The `hdri/` and `presets/` folders travel with the app.
 git clone https://github.com/warnotte/Fractaliz3r.git
 cd Fractaliz3r
 mvn javafx:run
+```
+
+DLSS from source needs NVIDIA's library, which is not in this repository. Once, on Windows:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File native\dlss\fetch.ps1
 ```
 
 ### Test

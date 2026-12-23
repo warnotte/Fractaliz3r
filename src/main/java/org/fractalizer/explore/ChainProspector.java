@@ -36,7 +36,7 @@ import java.util.function.BooleanSupplier;
  * shape of the search ({@code GraphCompiler.generateHybridGLSL}): the step types, their
  * order, the gating, the estimator and the axes are compiled in, a <b>structure</b>; every
  * numeric parameter and the Julia seed are uniforms, a <b>draw</b>. A structure costs a
- * shader compile (~12 s on the dev machine, once per machine thanks to the driver's shader
+ * shader compile (~1 s on the dev machine, once per machine thanks to the driver's shader
  * cache), a draw costs a few milliseconds. So: few structures, many draws each.
  *
  * <p>Each candidate is framed on the depth AOV (closer while the frame is empty, farther

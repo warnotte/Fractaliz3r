@@ -440,7 +440,7 @@ estimator, axes) is a *structure*; what is a uniform (every numeric parameter, t
 seed) is a *draw*. The prospector draws structures from four recipes that follow the grammar
 above (escape-time map + seed under the log estimator, IFS folds under the linear one,
 Mandelbox-like fold + seed, power map and fold in one loop; every recipe at least two shape
-steps), compiles each once (~12 s), sweeps parameter draws through it at a few milliseconds
+steps), compiles each once (~1 s), sweeps parameter draws through it at a few milliseconds
 a frame via `NodeGraphParams.updateUniforms()`, auto-frames each on the depth AOV (closer
 while empty, farther while filled or cut by the frame), scores it as FractalNavigator scores
 a framing times a structure factor (`FrameScorer.structure`: the share of surface whose
@@ -744,6 +744,12 @@ record NodeAnimInfo(
 - REPETITION_1D: `period`
 
 Color varies by mode (e.g., orange for Standard, purple for Twist).
+
+**HybridNode:** `juliaCx`, `juliaCy`, `juliaCz`, and what each step reads, named by its place in the
+chain: `step1.power`, `step2.scale`, `step3.foldLimit`, `step3.minRadius`, `step4.offsetX`,
+`step4.rotY`... (`HybridNode.getAnimatableParameters`; the Variations tab turns the same list). All
+are uniforms, nothing recompiles. A step's type, its iteration gate and an integer symmetry order do
+not move.
 
 **CSGNode:** Single `blend` parameter. Color: orange (`#FF9800`).
 

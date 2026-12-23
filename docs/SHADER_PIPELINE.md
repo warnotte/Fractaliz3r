@@ -333,7 +333,7 @@ For **Node Graph** mode, `NodeGraphParams.getUniformValues()` returns the map fr
 
 ### Caching
 
-- **Normal fractals:** Cached by `kernelName` in `GLSLEngine.programs` map. Never recompiled unless the map is cleared.
+- **Normal fractals:** Cached by `kernelName` in `GLSLEngine.programs` map, one program per variant drawn (below). Kept until the map is cleared.
 - **Boolean shaders:** Cached by `"primary_secondary"` key (e.g., `"mandelbulb_menger"`). Recompiled only when the combination changes.
 - **Node graph:** Single key `"nodegraph"`, one program per variant drawn. All rebuilt when `NodeGraphParams.isDirty()` returns true (structural change sets dirty flag).
 - **Custom shaders:** Single program key per custom shader. Old program deleted before new one is compiled.
@@ -365,6 +365,24 @@ the rest. Measured on an RTX 5070 Ti: compile about 0.4 to 1.3 s, 1.6 to 3 times
 - **A new on/off or choice uniform in `common.glsl` or `raytracer.glsl` goes in
   `ShaderSwitches`**, or every scene pays for the feature. `ShaderSwitchesTest` checks that each
   listed name is a uniform of the shaders.
+
+**What it costs, and what it does not (measured 2026-12-23, 1280x720, shader cache defeated).**
+The price is the first time an option is turned on: a new variant to build, where one program
+with everything answered at once.
+
+| | 3.3.0 | with variants |
+|---|---|---|
+| opening HYBRID_BOXBULB / CATHEDRAL / PRISM_BEAM, to the first image | 11.7 / 8.8 / 18.6 s | 0.4 / 0.6 / 0.8 s |
+| moving a slider | 7-70 ms | 4-17 ms |
+| an option for the first time (metal, glass, a sky, a colouring mode, the ocean) | 6-120 ms | 0.35-0.9 s |
+| going back to one already drawn | the same | 5-135 ms |
+| from a first option to the final render, scene with a photon pass (PRISM_BEAM) | 0.5 s | 1.3-3.8 s |
+| path tracing toggled for the first time, same scene | 14 s | 0.6 s |
+
+The image does not change. The presets of 3.3.0 but the Labyrinth, and the owner's own scenes,
+32 in all, rendered by 3.3.0 and by this version (`GalleryRender`, 480x270, 32 spp): 31 are the
+same to one level in 255; `KIFS_DIVE` differs on 93 pixels, black in 3.3.0 (invalid samples, since
+dropped). The Labyrinth's erosion reacts to the last bit of a float, so its grain moves.
 
 `ShaderSwitches` is text in, text out and knows nothing of OpenGL.
 
@@ -412,10 +430,12 @@ currentParams instanceof NodeGraphParams?
 |------|------|
 | `engine/GLSLEngine.java` | Shader loading, compilation, program management, rendering |
 | `engine/ShaderPreprocessor.java` | Symbol renaming for multi-fractal coexistence |
+| `engine/ShaderSwitches.java` | Which uniforms are switches; a source with those of one render written as constants |
 | `ui/GLSLFractalizerController.java` | Program selection (`activateCurrentProgram`), uniform building (`buildUniforms`) |
 | `graph/GraphCompiler.java` | Node graph → composite GLSL compilation |
 | `shaders/common.glsl` | Global uniforms, utilities, materials |
 | `shaders/raytracer.glsl` | Raymarching, lighting, path tracing |
 | `shaders/postprocess.glsl` | Tone mapping, bloom, color grading |
+| `shaders/lens.glsl` | Depth of field applied to a finished image, after DLSS |
 | `shaders/evaluator.glsl` | Grid evaluation for mesh export |
 | `shaders/fractals/*.glsl` | Individual fractal distance estimators |

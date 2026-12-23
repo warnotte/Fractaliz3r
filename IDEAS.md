@@ -21,6 +21,10 @@ Creative feature ideas for Fractaliz3r. Status: IDEA (not started), IN PROGRESS,
 | 12 | IFS Base Primitive | 5 shapes (Sphere, Box, Octahedron, Torus, Rounded Box) |
 | 23 | Spectral dispersion through glass | One wavelength per path, Cauchy index, CIE tint; off by default and bit-exact when off. Presets PRISM_GEM and PRISM_LENS. See docs/RENDERING.md § Spectral dispersion |
 | 25 | Caustics from the sun | The scene compiled once more as a photon tracer, one photon pass per sample splatted into the accumulation, emission importance-sampled from a map of where the glass is; off by default and bit-exact when off. Presets CAUSTIC_BALL and CAUSTIC_LENS. See docs/RENDERING.md § Caustics |
+| 30 | One small program per variant | The raytracer's switches written as constants: scenes open in seconds, same image. See docs/SHADER_PIPELINE.md § Variants |
+| 31 | DLSS while moving | Optional, RTX and Windows: the final light during a move, with depth of field and deep precision. See docs/INTERACTIVE_RENDER.md |
+| 32 | A status bar about the image on screen | What was drawn, and why something is held back, rather than what is ticked |
+| 33 | Films as presets | Nineteen animated `FILM_*` scenes in their own tab, played and exported by the app. See docs/EXPORT.md § Animated Presets |
 
 ## Rejected
 
@@ -74,7 +78,8 @@ judged on large images, not thumbnails. Do not build before he has answered.
 
 ### 29. The README's pictures (the owner, 2026-11-13: "a bit rotten, we will redo them")
 
-To redo after the colouring (§ 27), since the pictures show it. They come from
+Seven new worlds were added on 2026-12-23 (coral, bones, nautilus, rings, jade, nova, caged star);
+the older pictures are still to redo, after the colouring (§ 27), since they show it. They come from
 `GalleryRender` (`docs/gallery/*.jpg`, 1280x720, 256 spp). Ask him which ones he finds poor
 before rendering: no showcase on the prism, and he does not want to be asked for an artistic
 direction, so propose a set and show it.
@@ -160,6 +165,12 @@ heaviest preset by far (6.9 s a sample at 1080p, 5.2 s without the crystal's emi
 sampling; 400 ray steps through a Menger maze with staircases and a crystal), and it is what
 exposed the viewport's two defects with heavy scenes (docs/INTERACTIVE_RENDER.md). If it is
 reworked, the brief comes first: a feeling, one visual reference, what the viewer does in it.
+
+Measured in December 2026 (one sample at 320x180): 117 ms as shipped, 31 ms without the erosion of
+the walls, 9 ms without the erosion and the three staircases. The erosion is also what makes its
+grain change with the last bit of a float. While moving it keeps the ordinary preview, being too
+heavy for DLSS. The owner asked to rework it or remove it; the proposal is no erosion and cheaper
+stairs with the same look, and to remove it if DLSS still cannot follow. Not started.
 
 ### 24. One Material Model (global material = the default material)
 **Status:** IDEA (parked 2026-09-11, raised by the user; a large reflection, not to be started on the side)

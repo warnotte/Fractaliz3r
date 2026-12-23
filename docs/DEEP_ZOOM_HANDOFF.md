@@ -2,7 +2,21 @@
 
 Read it before touching anything related to deep zoom, precision, DoF or navigation.
 
-## 0. Where the work is (updated 2026-11-13)
+## 0. Where the work is (updated 2026-12-23)
+
+**Since 3.3.0 (version 3.4.0):**
+
+- **One small program per variant** (docs/SHADER_PIPELINE.md § Variants). The deep programs are
+  built the same way, so the compile times quoted below are those of the single program of the time.
+- **DLSS while moving takes deep scenes** (docs/INTERACTIVE_RENDER.md): the motion of a point is
+  made of its distance from the camera, not of world positions, which are equal in float down
+  there. Seen to work to 1e-13 on the KIFS. Path traced at depth it is slow (about 7 images/s in
+  the Mandelbox), and it pauses by itself where a view is too heavy.
+- **Depth of field in a deep scene** goes through DLSS as well: `lens.glsl` blurs the image after
+  it. Checked on `KIFS_DIVE` with `EffectParityProbe`: 0.84 and 0.91 of the blur kept, focus on
+  the surface and behind it.
+- **A dive is a preset** (`FILM_KIFS_DIVE`): the timeline keys the camera in double.
+
 
 **State on 2026-11-13: everything is on `main`, pushed; no other branch exists.** The
 branches named below (`deep-zoom-wip`, `deep-zoom`) are merged or deleted; what follows them

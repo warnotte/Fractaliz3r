@@ -188,7 +188,7 @@ public class SceneBrowser {
 
     private Tab discoveriesTab() {
         Label hint = new Label("Let the app look for fractals nobody has made. It draws chains of the 28 hybrid steps, "
-                + "compiles and renders each on the GPU (about ten seconds a structure), keeps what is neither "
+                + "compiles and renders each on the GPU (a few seconds a structure), keeps what is neither "
                 + "empty nor a known family, and shows the rest here best first as it goes. Click one to make it "
                 + "the scene; File > Save keeps it. The scene you had is put back when the search ends. "
                 + "Breed makes a generation of children from the clicked one (Ctrl+click marks a second parent), "
@@ -206,7 +206,7 @@ public class SceneBrowser {
         stopBtn.setOnAction(e -> { cancelled = true; status.setText("Stopping after this draw…"); });
         structuresSpinner.setEditable(true);
         structuresSpinner.setPrefWidth(80);
-        structuresSpinner.setTooltip(new Tooltip("Structures to compile: ten is about two minutes"));
+        structuresSpinner.setTooltip(new Tooltip("Structures to compile: ten is about a minute"));
         progress.setPrefWidth(160);
         status.setWrapText(true);
         status.getStyleClass().add("small-label");

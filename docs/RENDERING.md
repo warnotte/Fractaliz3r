@@ -416,7 +416,7 @@ double one: 0.6° at 1e-2, 13° at 1e-3, **92° at 1e-4** (the image is other ge
   double march. NVIDIA's compiler dies (C9999) on some compound assignments in
   double, as it does on swizzled ones in float, so the copies write `a += b` out as
   `a = a + (b)`. The fifteen built-ins compile in double (`PrecisionLab compile`); a double
-  program takes 12-17 s to compile against 7-10 s. The Polyhedral IFS was the one that did
+  program took 12-17 s to compile against 7-10 s (before the variants of 3.4.0). The Polyhedral IFS was the one that did
   not (C9999 "assign+", inside the driver, on a program with no compound assignment left):
   its two rotations were written `w *= fractalRotation1`, a vector times a matrix, which
   the compiler turns back into the operation it cannot handle in double. Found by removing
@@ -1112,6 +1112,7 @@ AnimationTrack supports an opt-in `splineInterpolation` mode. When enabled, `get
 - **Formula**: Standard Catmull-Rom: `q(t) = 0.5 * ((2*P1) + (-P0+P2)*t + (2*P0-5*P1+4*P2-P3)*t^2 + (-P0+3*P1-3*P2+P3)*t^3)`
 - **Easing + Spline**: Easing modulates `t` before spline evaluation. LINEAR = constant speed along curve, EASE_IN_OUT = decelerate at keyframes.
 - **Boundary clamping**: P0 = P1 when no prior keyframe, P3 = P2 when no next keyframe.
+- **Camera position in double** (`double[]`): the last keyframes of a dive are closer to each other than two floats can be. Files that hold it in float load as before.
 - **Quaternion normalization**: float[] of length 4 are auto-normalized after spline to prevent drift.
 - **Serialization**: `splineInterpolation` boolean in `TrackConfig` (default false = backward compatible).
 - **UI**: Green "S" indicator on each track in TimelineWidget. Click to toggle. Dim gray when off.
@@ -1123,6 +1124,7 @@ AnimationTrack supports an opt-in `splineInterpolation` mode. When enabled, `get
 - **3D Orientation Compass**: Real-time 3D axes (X, Y, Z) in the top-right corner, showing camera world orientation via quaternion math.
 - **Dynamic Speed Meter**: A segmented thrust indicator on the right edge that appears when adjusting movement speed, then fades out.
 - **Telemetry Overlay**: Professional technical readout (FOV, Speed) in the bottom-left for monitoring.
+- **Status bar**: what the image on screen is, not what is ticked (docs/INTERACTIVE_RENDER.md § The status bar).
 - **Focus Ring**: Visual circular feedback (Cyan/Red) at the click position when setting Depth of Field focal distance.
 
 ---
@@ -1173,7 +1175,7 @@ reliable than re-reading the path it covers:
 | `ResizeProbe` | framebuffer cost of a preview↔full switch |
 | `ResponsivenessProbe` | worst tick = delay before a cancel can interrupt a render |
 | `ExportProgressProbe` | how far ahead of the work an export progress bar runs |
-| `ShaderCompileProbe` | how long each shader takes to compile, and which one never returns: the built-ins (7-10 s each here), then any `.frac`; `--render WxH spp outDir scene.frac` skips the built-ins and renders one scene in ~15 s, the quickest look at a preset change |
+| `ShaderCompileProbe` | how long each shader takes to compile, and which one never returns: the built-ins as the one program with every feature, the app's fallback (15-20 s each here), then any `.frac`; `--render WxH spp outDir scene.frac` skips the built-ins and renders one scene in ~15 s, the quickest look at a preset change |
 | `ExportAfterPreviewProbe` | the cheap preview must not leak into an export |
 | `CausticProbe` | caustics: the photons' energy against NEE (must be 1, with and without the emission map), the cost of a pass, pictures with and without |
 | `EmitterProbe` | emitters drawn directly against found by chance: the same converged image (the slab scene), the noise removed, the cost |
@@ -1183,6 +1185,9 @@ reliable than re-reading the path it covers:
 | `PresetFilm` | the film of an animated preset (`FILM_*.frac`): its own timeline, one export per frame as the Export tab does it; `every=N` one frame in N (to look at a film before paying for it), `from=N` to resume |
 | `MorphFilm` | a film in which the formula moves; writes the animated preset, then renders it. `key=a..b` there and back, `key=a:b` one way; camera moves `orbit`, `dolly`, `lift`, `roll`, `fov`, `target=x,y,z`; `cut` for a shot that does not loop |
 | `BackOutProbe` | the viewport while the camera backs away from the surface (a request per frame, the auto speed if asked): the image on screen at every frame and after each rest, to find where a surface goes missing |
+| `ReconstructionProbe` | DLSS while the camera or a slider moves, driven as the app does: each image against a still of the same view |
+| `EffectParityProbe` | does an effect survive DLSS: what each one changes in the image shown while moving against what it changes in the full render; `scenes` compares whole presets |
+| `TestScenes` | writes the ten `TEST_*.frac`, one per area of the engine |
 | `ProspectSwapProbe` | the Discoveries search runs on a throw-away scene; the user's scene must come back pixel-identical |
 | `ExploreProbe` | the app's Explore button, headless: scored views or parameter variations from any camera, time per view |
 | `ThumbnailForge` | the Presets & Chains browser's thumbnails, every chain and preset; `install` ships them as resources |
