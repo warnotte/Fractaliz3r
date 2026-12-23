@@ -42,6 +42,7 @@ import java.util.concurrent.CountDownLatch;
  * Usage:
  *   -Dexec.args="out/thumbs 320x180 16"           render only
  *   -Dexec.args="out/thumbs 320x180 16 install"   render and copy into the resources
+ *   ... only=FILM_,CORAL   renders only the presets whose name starts so (and no chain); the index is whole
  */
 public class ThumbnailForge {
 
@@ -53,6 +54,8 @@ public class ThumbnailForge {
         int W = Integer.parseInt(res[0]), H = Integer.parseInt(res[1]);
         int samples = args.length > 2 ? Integer.parseInt(args[2]) : 16;
         boolean install = args.length > 3 && args[3].equalsIgnoreCase("install");
+        List<String> only = new ArrayList<>();
+        for (String a : args) if (a.startsWith("only=")) only.addAll(List.of(a.substring(5).split(",")));
         File chainsDir = new File(outDir, "chains"), presetsDir = new File(outDir, "presets");
         chainsDir.mkdirs();
         presetsDir.mkdirs();
@@ -68,7 +71,7 @@ public class ThumbnailForge {
         // version of this rendered them on the cached Mandelbulb params and left a chain
         // as that cache's graph root, so every Julia preset rendered afterwards silently
         // lost its constant and showed the last chain under the preset's camera.
-        List<HybridPresets.Preset> chains = HybridPresets.all();
+        List<HybridPresets.Preset> chains = only.isEmpty() ? HybridPresets.all() : List.of();
         System.out.printf("=== thumbnails (%dx%d, %d spp): %d chains ===%n", W, H, samples, chains.size());
         for (HybridPresets.Preset p : chains) {
             NodeGraphParams ngp = HybridPresets.toFreshParams(p);
@@ -90,6 +93,9 @@ public class ThumbnailForge {
         for (File frac : files) {
             String name = frac.getName().replaceFirst("\\.frac$", "");
             FractalConfig cfg = FractalConfigManager.load(frac);
+            String desc = cfg.description == null ? "" : cfg.description.replace('\n', ' ').replace('|', '/');
+            index.add(name + "|" + cfg.getFractalTypeEnum().name() + "|" + desc);
+            if (!only.isEmpty() && only.stream().noneMatch(name::startsWith)) continue;
             AbstractFractalParams pp = cfg.toFreshParams();
             controller.replaceParams(pp);
             controller.updatePaletteTexture(pp.getCustomGradient());
@@ -99,8 +105,6 @@ public class ThumbnailForge {
             long t0 = System.nanoTime();
             BufferedImage img = controller.renderStill(W, H, samples, () -> false);
             writeJpeg(img, new File(presetsDir, name + ".jpg"));
-            String desc = cfg.description == null ? "" : cfg.description.replace('\n', ' ').replace('|', '/');
-            index.add(name + "|" + cfg.getFractalTypeEnum().name() + "|" + desc);
             System.out.printf(Locale.ROOT, "  preset %-28s %5d ms%n", name, (System.nanoTime() - t0) / 1_000_000);
         }
         Files.write(new File(presetsDir, "index.txt").toPath(), index, StandardCharsets.UTF_8);

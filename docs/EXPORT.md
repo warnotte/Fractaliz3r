@@ -55,6 +55,21 @@ Export fractal geometry as 3D meshes (OBJ, glTF/GLB, PLY) using GPU-accelerated 
 
 Automatic MP4 creation via FFmpeg (H.265 HEVC) with `+faststart` for web optimization.
 
+## Animated Presets (the Films tab)
+
+A film is a preset: a `.frac` whose `animation` block holds the timeline. The shipped ones are named
+`FILM_*` and have their own tab in Presets & Chains (Ctrl+B): click one, press Play in the timeline,
+export it from the Export tab. Loading a scene without an animation empties the timeline.
+
+- **No film without its preset.** The film harnesses (`DiveFilm`, `MorphFilm`, `FlightFilm`, `LaserSweep`)
+  write the preset first, then render from it; `PresetFilm` renders any animated `.frac` the way the
+  Export tab does. The application's export and the harness give the same pixels.
+- `FILM_REEL_*` are the shots of the social-network reel, `_V` the vertical ones: export those at
+  "1080x1920 (Vertical)", the others at 1920x1080. The field of view is vertical, which is why the two
+  formats need their own framing.
+- `tools/reel/montage.py framesDir outDir` cuts the exported shots together, with titles and a
+  soundtrack synthesised by `tools/reel/music.py`: French and English, with and without music.
+
 ---
 
 ## Export Steps (the driver's watchdog, and why a bar can lie)

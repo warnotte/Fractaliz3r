@@ -1040,6 +1040,9 @@ public class SceneBuilder {
         return this;
     }
 
+    /** What is being built, for a setting that has no method of its own here. */
+    FractalConfig config() { return config; }
+
     public FractalConfig build() {
         // Compile tracks into animation config
         if (!trackBuilders.isEmpty()) {

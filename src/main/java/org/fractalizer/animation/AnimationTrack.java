@@ -4,7 +4,7 @@ import java.util.*;
 
 /**
  * An animation track manages keyframes for a single parameter.
- * Supports float, int, and float[] (vector) values.
+ * Supports float, double, int, float[] and double[] (vector) values.
  *
  * @param <T> The type of value being animated
  */
@@ -165,7 +165,8 @@ public class AnimationTrack<T> {
         Easing easing = k2.getEasing();
 
         // Spline interpolation for supported types
-        if (splineInterpolation && (valueType == Float.class || valueType == Double.class || valueType == float[].class)) {
+        if (splineInterpolation && (valueType == Float.class || valueType == Double.class
+                || valueType == float[].class || valueType == double[].class)) {
             return interpolateSpline(time, floorEntry, ceilEntry);
         }
 
@@ -190,6 +191,8 @@ public class AnimationTrack<T> {
             float[] s = (float[]) start;
             float[] e = (float[]) end;
             return (T) easing.interpolate(s, e, t);
+        } else if (valueType == double[].class) {
+            return (T) easing.interpolate((double[]) start, (double[]) end, t);
         } else {
             // No interpolation possible, return start value
             return start;
@@ -248,6 +251,11 @@ public class AnimationTrack<T> {
                     for (int i = 0; i < 4; i++) result[i] /= len;
                 }
             }
+            return (T) result;
+        } else if (valueType == double[].class) {
+            double[] a0 = (double[]) p0, a1 = (double[]) p1, a2 = (double[]) p2, a3 = (double[]) p3;
+            double[] result = new double[a1.length];
+            for (int i = 0; i < a1.length; i++) result[i] = catmullRomDouble(a0[i], a1[i], a2[i], a3[i], t);
             return (T) result;
         }
 

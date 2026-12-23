@@ -118,6 +118,13 @@ mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.NavigationFluidityP
 # rests, then a slider is dragged; images/s, what was on screen written and compared with a still.
 # A 6th arg "off" measures the ordinary preview the same way.
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.ReconstructionProbe" -Dexec.args="presets/HYBRID_BOXBULB.frac out/dlss 1920x1080 3 128"
+# Does every effect survive DLSS? Each switched on over one scene, what it changes in the moving image against
+# what it changes in the full render ("kept" 1 = all of it); a sheet of both. "traced" or "classic" lighting.
+mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.EffectParityProbe" -Dexec.args="presets/HYBRID_BOXBULB.frac out/parity 960x540 64 traced"
+#   "scenes" instead of the light compares whole presets (a folder, then parts of names): the TEST_ presets
+#   (TestScenes) are one scene per side of the engine, made for this. Their colours beyond 64 samples differ:
+#   the display raises the saturation there.
+mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.EffectParityProbe" -Dexec.args="presets out/parity 960x540 32 scenes TEST_"
 # The other half: the app's own panels (node editor, Lighting, Material, Quality) built against the
 # real controller, one slider of each dragged at 30 ticks/s; JavaFX held per tick, worst stall,
 # images/s, request->image. "window" puts them in a real window so layout and CSS passes count.
@@ -208,6 +215,7 @@ mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.ExploreProbe" -Dexe
 # The Presets & Chains browser's thumbnails: every chain + every preset at 320x180. Rerun with
 # "install" whenever a chain or a preset is added — a JUnit test fails until the shipped set matches.
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.ThumbnailForge" -Dexec.args="out/thumbs 320x180 32 install"
+#   only=PREFIX,PREFIX renders just the presets whose name starts so (no chain), the index stays whole
 # The laser sweep: a mirror of the optical table turns a few degrees back and forth, one still export
 # per frame (the transform's rotation is a uniform, nothing recompiles), FFmpeg makes the MP4.
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.LaserSweep" -Dexec.args="presets/LASER_TABLE.frac out/sweep 1280x720 96 96 24 45 3.0"
@@ -216,6 +224,12 @@ mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.LaserSweep" -Dexec.
 # fractal leaves go from one value to another and back (uniforms, nothing recompiles); the film loops.
 #   (scene outDir WxH samples seconds fps swingDegrees key=from..to ...)
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.MorphFilm" -Dexec.args="presets/PRISM_GEM.frac out/morph 960x540 48 12 30 16 power=5..9"
+#   key=a..b goes and comes back, key=a:b goes one way ("cut": the shot does not loop); camera moves: orbit, dolly,
+#   lift, roll, fov, target=x,y,z; name=NAME. Every film harness writes the animated preset (FILM_*.frac) first.
+# The film of an animated preset, rendered from its own timeline as the app's Export tab does (same pixels):
+mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.PresetFilm" -Dexec.args="presets/FILM_CORAL.frac out/films/coral 960x540 32"
+# The social-network reel: the frames of the FILM_REEL_* presets (_V = 1080x1920) cut on the music, titled, encoded:
+python tools/reel/montage.py out/social/frames out/social/A_PUBLIER V H
 # A flight as a film: the camera follows a smooth curve through waypoints (a text file, "ex ey ez tx ty tz"
 # per line) at an even, eased pace; leaf parameters may go and come back as in MorphFilm. seconds = 0
 # renders one still per waypoint instead (to choose the path; parameters then sweep from first to last).
@@ -304,12 +318,13 @@ org.fractalizer
     ├── DiveSpeed.java                  # auto speed: a frame's step = a fraction of the distance to the surface in front, bounded by the free distance along the move (the probe)
     ├── AnimationManager.java           # Manages timeline and keyframe editing
     ├── components/
+    │   ├── StatusBar.java              # The viewport live: state, images/s, sizes, light, DLSS, deep precision, from each image's own Frame
     │   ├── EnhancedSlider.java         # Pro slider: mouse wheel, precision, lock, inline edit
     │   ├── GradientEditor.java         # Visual gradient editor with draggable color stops
     │   ├── CustomShaderEditor.java     # GLSL editor with @param parsing, dynamic sliders
     │   ├── NodeGraphEditor.java        # Visual node graph editor: canvas + detail panel + undo/redo
     │   ├── ExploreDialog.java          # "Explore": Views (scored framings, click to fly) + Variations (knobs nudged, click to apply)
-    │   └── SceneBrowser.java           # "Presets & Chains": every shipped .frac and hybrid chain as a thumbnail, click to load; Discoveries tab = the prospector live
+    │   └── SceneBrowser.java           # "Presets & Chains": every shipped .frac and hybrid chain as a thumbnail, click to load; Films tab = the animated presets (FILM_*); Discoveries tab = the prospector live
     └── panels/
         ├── FractalPanel.java           # Fractal type and parameters
         ├── MaterialPanel.java          # Material type, physical props, artistic palettes
@@ -358,6 +373,8 @@ test/  (GPU harnesses in src/main — run them instead of re-reading the render 
 ├── NavigationFluidityProbe.java # the viewport while the camera moves: FX held, images/s, latency, interrupt
 ├── ViewportDiveProbe.java       # the viewport down a dive to 1e-15: each rung's longest GPU step against its plan (the driver's 2 s)
 ├── BackOutProbe.java            # the viewport while the camera backs out, auto speed or not: every frame on screen kept (a surface cut away at a distance shows there)
+├── EffectParityProbe.java       # does an effect survive DLSS: its change while moving against its change in the full render; "scenes" = whole presets
+├── TestScenes.java              # the TEST_ presets: one scene per side of the engine (lens, tilt-shift, materials, primitives, CSG, transforms, effects, spotlight, water, display)
 ├── ReconstructionProbe.java     # DLSS in the viewport: moving, at rest, a slider; images/s and each image against a still
 ├── SliderFluidityProbe.java     # the viewport while a slider of each real panel moves; "window" for layout costs
 ├── BandedSampleProbe.java       # a sample drawn in strips is the same sample; an aborted one is cleared; a depth read or a probe between strips loses nothing
@@ -373,6 +390,8 @@ test/  (GPU harnesses in src/main — run them instead of re-reading the render 
 ├── ThumbnailForge.java          # the browser's thumbnails: every chain + every preset at 320x180, "install" ships them
 ├── LaserSweep.java              # the optical table's mirror turning: one still per frame, FFmpeg makes the MP4
 ├── MorphFilm.java               # a film in which the formula moves: the camera swings while leaf parameters go and come back (power=5..9), FFmpeg makes the MP4
+├── PresetFilm.java              # the film of an animated preset, from its own timeline, as the app's Export does
+├── FilmPreset.java              # what the film harnesses share: a move written as keyframes into a .frac
 ├── FlightFilm.java              # a flight as a film: the camera along a smooth curve through waypoints, leaf parameters moving; seconds = 0 = a still per waypoint
 └── GalleryRender.java           # every .frac in a dir rendered as the app shows it (README gallery)
 ```
@@ -383,6 +402,7 @@ test/  (GPU harnesses in src/main — run them instead of re-reading the render 
 shaders/
 ├── raytracer.glsl         # Main raymarcher (fractal-agnostic)
 ├── common.glsl            # Common utilities, materials, artistic palettes
+├── lens.glsl              # The depth of field of a DLSS image, applied after it from the depth guide
 ├── postprocess.glsl       # Bloom, tone mapping, color correction
 ├── lights.glsl            # The light list (LightList.java) and the photon pass's draws and densities, under HAS_EMITTERS / BIDIR
 ├── photon.glsl            # The photon pass: light tracing from every light, MIS-weighted; the scene compiled once more under PHOTON_PASS
@@ -429,7 +449,7 @@ it — several exist precisely because reading the code gave the wrong answer.
 | Shader pipeline | [docs/SHADER_PIPELINE.md](docs/SHADER_PIPELINE.md) | Assembly modes, ShaderPreprocessor, uniform lifecycle, recompilation triggers |
 | Node graph | [docs/NODE_GRAPH.md](docs/NODE_GRAPH.md) | All node types incl. **HybridNode** (formulas composed inside one iteration loop) and its chain library, GraphCompiler phases, uniforms, animation, serialization, UI |
 | Interactive viewport | [docs/INTERACTIVE_RENDER.md](docs/INTERACTIVE_RENDER.md) | The viewport scheduler: threads, snapshots, jobs and steps, the preemption policy, the cost model, what the app keeps |
-| Rendering | [docs/RENDERING.md](docs/RENDERING.md) | Blue noise, cone tracing, adaptive sampling, cinematic pipeline, effects, coloring, spline camera, HUD. Also: **why colour looked flat** (rim light, palette-tinted sky, which coloring modes carry more than one hue), **deep zoom** (view-relative scales, iteration LOD, what the formula limits), **interactive preview vs full quality**, **progressive batching and interruptibility**, and the eighteen test harnesses |
+| Rendering | [docs/RENDERING.md](docs/RENDERING.md) | Blue noise, cone tracing, adaptive sampling, cinematic pipeline, effects, coloring, spline camera, HUD. Also: **why colour looked flat** (rim light, palette-tinted sky, which coloring modes carry more than one hue), **deep zoom** (view-relative scales, iteration LOD, what the formula limits), **interactive preview vs full quality**, **progressive batching and interruptibility**, and the test harnesses |
 | Features | [docs/FEATURES.md](docs/FEATURES.md) | EnhancedSlider, dice randomizer, morph crossfade, custom shader editor, boolean ops, nesting |
 | Export | [docs/EXPORT.md](docs/EXPORT.md) | VR/360, tiled rendering, AOV export, mesh export, video encoding, jlink release, visual regression test, **why an export progress bar can lie** |
 | Audio-reactive | [docs/AUDIO_REACTIVE.md](docs/AUDIO_REACTIVE.md) | Spectrum analysis, beat/onset detection, mappings, offline export pipeline |

@@ -1,9 +1,5 @@
 package org.fractalizer.test;
 
-import org.fractalizer.engine.Camera;
-import org.fractalizer.fractals.AbstractFractalParams;
-import org.fractalizer.fractals.NodeGraphParams;
-import org.fractalizer.render.FFmpegExporter;
 import org.fractalizer.ui.GLSLFractalizerController;
 
 import javafx.application.Platform;
@@ -55,54 +51,39 @@ public class FlightFilm {
             way.add(p);
         }
         List<MorphFilm.Move> moves = new ArrayList<>();
+        double hold = 0;
         for (int k = 7; k < args.length; k++) {
             String[] kv = args[k].split("=", 2);
-            String[] ft = kv[1].split("\\.\\.");
-            moves.add(new MorphFilm.Move(kv[0], Double.parseDouble(ft[0]), Double.parseDouble(ft[1])));
+            if (kv[0].equals("hold")) { hold = Double.parseDouble(kv[1]); continue; }
+            moves.add(MorphFilm.Move.parse(args[k]));
         }
         outDir.mkdirs();
 
         GLSLFractalizerController controller = PrecisionLab.start(w, h);
         FocusPickProbe.loadScene(controller, spec);
-        AbstractFractalParams params = (AbstractFractalParams) controller.getParams();
-        List<AbstractFractalParams> leaves = new ArrayList<>();
-        if (params instanceof NodeGraphParams ngp) MorphFilm.collect(ngp.getGraphRoot(), leaves);
-        else leaves.add(params);
-        Camera cam = params.getCamera();
-        controller.renderStill(32, 18, 1, () -> false);   // compile once
-
         boolean stills = seconds <= 0;
-        int frames = stills ? way.size() : Math.max(2, (int) Math.round(seconds * fps));
+        if (stills) fps = 1;                       // one waypoint a second, one frame each
+        int flown = stills ? way.size() : Math.max(2, (int) Math.round(seconds * fps));
+        int frames = flown + (int) Math.round(hold * fps);
         double[] lengths = stills ? null : arcLengths(way);
-        System.out.printf(Locale.ROOT, "=== FlightFilm: %s, %dx%d, %d spp, %d %s, %d waypoints, %s ===%n",
-                spec, w, h, samples, frames, stills ? "stills" : "frames at " + fps + " fps", way.size(), moves);
-        long t0 = System.nanoTime();
-        for (int k = 0; k < frames; k++) {
-            double x = frames > 1 ? (double) k / (frames - 1) : 0;
-            double[] p = stills ? way.get(k) : at(way, lengths, x * x * (3 - 2 * x));
+        System.out.printf(Locale.ROOT, "=== FlightFilm: %s, %d %s, %d waypoints, %s ===%n",
+                spec, frames, stills ? "stills" : "frames at " + fps + " fps", way.size(), moves);
+        FilmPreset film = new FilmPreset(controller, frames, fps, false);
+        double share = (flown - 1.0) / (frames - 1.0);   // of the film, until the camera arrives
+        for (double t : stills ? film.keysPerFrame() : film.keys()) {
+            double x = Math.min(1, t / share);
+            double[] p = stills ? way.get((int) Math.round(t * (frames - 1))) : at(way, lengths, x * x * (3 - 2 * x));
             float[] eye = {(float) p[0], (float) p[1], (float) p[2]};
-            float[] q = CameraUtils.lookAt(eye, new float[]{(float) p[3], (float) p[4], (float) p[5]});
-            cam.setPosition(eye[0], eye[1], eye[2]);
-            cam.setQuaternion(q[0], q[1], q[2], q[3]);
-            double u = stills ? x : 0.5 - 0.5 * Math.cos(2 * Math.PI * x);   // a film: 0 -> 1 -> 0; stills: a sweep
-            for (MorphFilm.Move m : moves) MorphFilm.set(leaves, m.key(), m.from() + (m.to() - m.from()) * u);
-            if (params instanceof NodeGraphParams ngp) ngp.updateUniforms();
-            long f0 = System.nanoTime();
-            controller.exportAnimationFrame(new File(outDir, String.format(stills ? "way_%02d.png" : "frame_%05d.png", k)), w, h, samples);
-            if (stills || k % 10 == 0 || k == frames - 1) {
-                double el = (System.nanoTime() - t0) / 1e9;
-                System.out.printf(Locale.ROOT, "  %s %4d / %d  %5.1f s this one, %5.0f s so far, %.0f s left%n",
-                        stills ? "still" : "frame", k, frames, (System.nanoTime() - f0) / 1e9, el, el / (k + 1) * (frames - k - 1));
-            }
+            film.camera(t, new double[]{eye[0], eye[1], eye[2]},
+                    CameraUtils.lookAt(eye, new float[]{(float) p[3], (float) p[4], (float) p[5]}));
+            // a film: 0 -> 1 -> 0, along the flight or, with hold, once the camera has arrived; stills: a sweep
+            double m = hold > 0 ? Math.max(0, (t - share) / (1 - share)) : t;
+            film.move(t, moves, stills ? t : 0.5 - 0.5 * Math.cos(2 * Math.PI * m));
         }
-        if (!stills) {
-            File mp4 = new File(outDir, "flight.mp4");
-            FFmpegExporter.ExportResult r = FFmpegExporter.createMP4(outDir, mp4, fps);
-            System.out.println(r.success ? "video: " + mp4.getAbsolutePath() : "ffmpeg: " + r.message);
-        }
+        int code = PresetFilm.render(controller, film.save(outDir, spec), outDir, w, h, samples, 1, 0);
         controller.close();
         Platform.exit();
-        System.exit(0);
+        System.exit(code);
     }
 
     private static final int FINE = 64;   // samples per span of the curve, for its length

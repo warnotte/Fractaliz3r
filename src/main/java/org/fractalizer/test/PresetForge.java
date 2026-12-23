@@ -366,6 +366,7 @@ public class PresetForge {
                 .ambientColor(0.4f, 0.45f, 0.55f).ambientIntensity(0.25f)
                 .colorStrength(1.0f).metalness(0.0f));
 
+        p.putAll(TestScenes.all());       // one scene per side of the engine
         return p;
     }
 

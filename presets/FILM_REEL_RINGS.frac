@@ -1,0 +1,1349 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-23T00:45:17.237184400Z",
+  "name": "FILM_REEL_RINGS",
+  "description": "Shot of the reel: the machine opens and closes. 8 s, 24 fps, wide 1920x1080, 16 samples.",
+  "fractalType": "NODE_GRAPH",
+  "camera": {
+    "position": [
+      -0.70000005,
+      -1.1875,
+      -0.945
+    ],
+    "positionD": [
+      -0.7000000476837158,
+      -1.1875,
+      -0.9449999928474426
+    ],
+    "quaternion": [
+      0.86962044,
+      -0.41395554,
+      0.24295297,
+      0.11565015
+    ],
+    "fov": 80.0,
+    "moveSpeed": 0.02
+  },
+  "rendering": {
+    "maxRaySteps": 1500,
+    "epsilon": 0.0001,
+    "qualityMultiplier": 1.0,
+    "previewScale": 0.5,
+    "previewFastShading": true,
+    "renderMode": 0,
+    "shadowSoftness": 16.0,
+    "shadowSteps": 128,
+    "aoSteps": 5,
+    "aoIntensity": 0.5,
+    "glowIntensity": 0.15,
+    "rimIntensity": 0.0,
+    "specularIntensity": 0.5,
+    "specularPower": 32.0
+  },
+  "lighting": {
+    "direction": [
+      -0.9,
+      -0.5,
+      -0.35
+    ],
+    "color": [
+      1.0,
+      0.75,
+      0.5
+    ],
+    "intensity": 5.0,
+    "ambientColor": [
+      0.1,
+      0.15,
+      0.25
+    ],
+    "ambientIntensity": 0.3,
+    "extraType": 0,
+    "extraAttachToCamera": true,
+    "extraPosition": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "extraDirection": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "extraColor": [
+      1.0,
+      0.95,
+      0.9
+    ],
+    "extraIntensity": 1.5,
+    "extraRange": 2.0,
+    "extraAreaRadius": 0.03,
+    "extraConeAngle": 35.0,
+    "extraConeSoftness": 0.3
+  },
+  "material": {
+    "hue": [
+      0.0,
+      0.33,
+      0.67
+    ],
+    "paletteIndex": 0,
+    "coloringMode": 10,
+    "colorStrength": 1.0,
+    "paletteOffset": 0.0,
+    "trapMode": 0,
+    "type": 0,
+    "metalness": 0.5,
+    "ior": 1.5,
+    "dispersionEnabled": false,
+    "dispersion": 0.01,
+    "glassHaze": 0.0,
+    "gradientStops": [
+      {
+        "position": 0.0,
+        "r": 0.009999999776482582,
+        "g": 0.05000000074505806,
+        "b": 0.11999999731779099
+      },
+      {
+        "position": 0.30000001192092896,
+        "r": 0.019999999552965164,
+        "g": 0.3499999940395355,
+        "b": 0.44999998807907104
+      },
+      {
+        "position": 0.550000011920929,
+        "r": 0.15000000596046448,
+        "g": 0.800000011920929,
+        "b": 0.699999988079071
+      },
+      {
+        "position": 0.800000011920929,
+        "r": 0.949999988079071,
+        "g": 0.550000011920929,
+        "b": 0.25
+      },
+      {
+        "position": 1.0,
+        "r": 1.0,
+        "g": 0.8999999761581421,
+        "b": 0.699999988079071
+      }
+    ],
+    "reflectionIntensity": 0.0,
+    "emissiveIntensity": 0.0,
+    "sssIntensity": 0.0,
+    "sssRadius": 0.1,
+    "sssColor": [
+      1.0,
+      0.4,
+      0.2
+    ]
+  },
+  "effects": {
+    "dofEnabled": false,
+    "focalDistance": 2.5,
+    "aperture": 0.02,
+    "dofSamples": 16,
+    "anamorphicRatio": 1.0,
+    "bokehBlades": 0,
+    "bokehRotation": 0.0,
+    "opticalVignettingStrength": 0.0,
+    "tiltShiftEnabled": false,
+    "tiltAngleX": 0.0,
+    "tiltAngleY": 0.0,
+    "dofChromaticStrength": 0.0,
+    "pathTracingEnabled": true,
+    "maxBounces": 8,
+    "causticsEnabled": false,
+    "causticPhotons": 512,
+    "causticRadius": 3.0,
+    "causticCenter": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "roughness": 0.3,
+    "skyIntensity": 1.5,
+    "indirectMultiplier": 0.5,
+    "skyType": 5,
+    "envMap": null,
+    "cloudDensity": 0.5,
+    "nebulaColor": [
+      0.25,
+      0.35,
+      0.75
+    ],
+    "nebulaTint": 0.0,
+    "skySpeed": 1.0,
+    "skyTime": 0.0,
+    "skyParallax": 0.25,
+    "projectionMode": 0,
+    "lensEffectsEnabled": false,
+    "lensDirtIntensity": 0.0,
+    "starburstIntensity": 0.0,
+    "volumetricFogEnabled": false,
+    "fogDensity": 0.15,
+    "fogColor": [
+      0.5,
+      0.6,
+      0.7
+    ],
+    "fogScattering": 0.5,
+    "fogSteps": 32,
+    "fogHalo": false,
+    "shutterAngle": 180.0,
+    "neeEnabled": true,
+    "coneTracingEnabled": true,
+    "detailLOD": 0.0,
+    "detailLODMax": 24,
+    "deepPrecision": false,
+    "fudgeFactor": 0.2,
+    "refinementSteps": 4,
+    "stepRelaxation": 0.0,
+    "adaptiveSampling": false,
+    "varianceThreshold": 0.0005,
+    "minAdaptiveSamples": 16,
+    "erosionEnabled": false,
+    "erosionStrength": 0.5,
+    "erosionTime": 0.0,
+    "erosionScale": 1.0,
+    "erosionType": 0,
+    "crystalEnabled": false,
+    "crystalStrength": 0.5,
+    "crystalTime": 0.0,
+    "crystalScale": 1.0,
+    "crystalSharpness": 2.0,
+    "mossEnabled": false,
+    "mossStrength": 0.5,
+    "mossTime": 0.0,
+    "mossScale": 1.0,
+    "mossColorR": 0.15,
+    "mossColorG": 0.35,
+    "mossColorB": 0.08,
+    "mossNormalThreshold": 0.3,
+    "booleanEnabled": false,
+    "booleanOp": 1,
+    "boolSecondaryType": null,
+    "boolOffsetX": 0.5,
+    "boolOffsetY": 0.0,
+    "boolOffsetZ": 0.0,
+    "boolScale": 1.0,
+    "boolBlend": 0.0,
+    "boolRotX": 0.0,
+    "boolRotY": 0.0,
+    "boolRotZ": 0.0,
+    "nestThreshold": 0.1,
+    "nestRepeatScale": 5.0,
+    "nestRotation": 0.0,
+    "nestMix": 1.0,
+    "oceanEnabled": false,
+    "oceanHeight": -1.0,
+    "oceanColor": [
+      0.05,
+      0.15,
+      0.3
+    ],
+    "oceanWaveScale": 2.0,
+    "oceanWaveHeight": 0.1,
+    "oceanSpeed": 1.0,
+    "oceanTime": 0.0,
+    "oceanClarity": 0.0
+  },
+  "fractalParams": {
+    "graph": {
+      "name": "Hybrid",
+      "type": "hybrid",
+      "maxIterations": 12,
+      "bailout": 8.0,
+      "deMode": "LOG",
+      "juliaCx": 0.0,
+      "juliaCy": 0.0,
+      "juliaCz": 0.0,
+      "steps": [
+        {
+          "step": "BULB",
+          "power": 8.0,
+          "scale": 2.0,
+          "minRadius": 0.25,
+          "fixedRadius": 1.0,
+          "foldLimit": 1.0,
+          "offsetX": 1.0,
+          "offsetY": 1.0,
+          "offsetZ": 1.0,
+          "rotX": 0.0,
+          "rotY": 0.0,
+          "rotZ": 0.0,
+          "radius": 1.0,
+          "dist": 0.0,
+          "axis": 2,
+          "count": 5
+        },
+        {
+          "step": "KALI_FOLD",
+          "power": 8.0,
+          "scale": 2.0,
+          "minRadius": 0.25,
+          "fixedRadius": 1.0,
+          "foldLimit": 1.0,
+          "offsetX": 0.5,
+          "offsetY": 0.5,
+          "offsetZ": 0.5,
+          "rotX": 0.0,
+          "rotY": 0.0,
+          "rotZ": 0.0,
+          "radius": 1.0,
+          "dist": 0.0,
+          "axis": 2,
+          "count": 5
+        },
+        {
+          "step": "ADD_C",
+          "power": 8.0,
+          "scale": 2.0,
+          "minRadius": 0.25,
+          "fixedRadius": 1.0,
+          "foldLimit": 1.0,
+          "offsetX": 1.0,
+          "offsetY": 1.0,
+          "offsetZ": 1.0,
+          "rotX": 0.0,
+          "rotY": 0.0,
+          "rotZ": 0.0,
+          "radius": 1.0,
+          "dist": 0.0,
+          "axis": 2,
+          "count": 5
+        }
+      ]
+    }
+  },
+  "postProcess": {
+    "toneMapMode": 0,
+    "exposure": 1.0,
+    "bloomEnabled": false,
+    "bloomIntensity": 0.5,
+    "bloomThreshold": 1.0,
+    "bloomRadius": 3,
+    "chromaticAberrationEnabled": false,
+    "chromaticAberrationIntensity": 0.005,
+    "vignetteEnabled": false,
+    "vignetteIntensity": 0.3,
+    "vignetteSoftness": 0.5,
+    "filmGrainEnabled": false,
+    "filmGrainIntensity": 0.03,
+    "sharpenEnabled": false,
+    "sharpenIntensity": 0.3,
+    "saturation": 1.0,
+    "lensEffectsEnabled": false,
+    "lensDirtIntensity": 0.5,
+    "starburstIntensity": 0.3,
+    "colorGradingMode": 0,
+    "colorGradingIntensity": 1.0
+  },
+  "animation": {
+    "duration": 8.0,
+    "frameRate": 24.0,
+    "looping": false,
+    "tracks": [
+      {
+        "name": "camPos",
+        "valueType": "double[]",
+        "defaultValue": [
+          -0.7000000476837158,
+          -1.1875,
+          -0.9449999928474426
+        ],
+        "splineInterpolation": true,
+        "keyframes": [
+          {
+            "time": 0.0,
+            "value": [
+              -0.7000000476837158,
+              -1.1875,
+              -0.9449999928474426
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 0.24869791666666666,
+            "value": [
+              -0.7194305658340454,
+              -1.1710535287857056,
+              -0.9170054197311401
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 0.4973958333333333,
+            "value": [
+              -0.7376785278320312,
+              -1.1548347473144531,
+              -0.8887864351272583
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 0.74609375,
+            "value": [
+              -0.754753589630127,
+              -1.138840675354004,
+              -0.8603843450546265
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 0.9947916666666666,
+            "value": [
+              -0.7706667184829712,
+              -1.12306809425354,
+              -0.8318397402763367
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 1.2434895833333333,
+            "value": [
+              -0.7854300141334534,
+              -1.1075140237808228,
+              -0.8031920194625854
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 1.4921875,
+            "value": [
+              -0.7990567088127136,
+              -1.0921753644943237,
+              -0.774479866027832
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 1.7408854166666665,
+            "value": [
+              -0.811561107635498,
+              -1.0770490169525146,
+              -0.7457408905029297
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 1.9895833333333333,
+            "value": [
+              -0.8229584097862244,
+              -1.0621322393417358,
+              -0.717011570930481
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 2.23828125,
+            "value": [
+              -0.8332648277282715,
+              -1.0474220514297485,
+              -0.6883276104927063
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 2.4869791666666665,
+            "value": [
+              -0.8424975872039795,
+              -1.0329155921936035,
+              -0.6597235202789307
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 2.735677083333333,
+            "value": [
+              -0.8506746292114258,
+              -1.0186101198196411,
+              -0.631232738494873
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 2.984375,
+            "value": [
+              -0.8578148484230042,
+              -1.0045026540756226,
+              -0.6028878092765808
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 3.2330729166666665,
+            "value": [
+              -0.8639378547668457,
+              -0.9905906319618225,
+              -0.5747199654579163
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 3.481770833333333,
+            "value": [
+              -0.8690639138221741,
+              -0.9768713116645813,
+              -0.5467596054077148
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 3.73046875,
+            "value": [
+              -0.8732141256332397,
+              -0.9633419513702393,
+              -0.519035816192627
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 3.9791666666666665,
+            "value": [
+              -0.876410186290741,
+              -0.949999988079071,
+              -0.4915767312049866
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 4.227864583333333,
+            "value": [
+              -0.8786742091178894,
+              -0.9368427991867065,
+              -0.46440932154655457
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 4.4765625,
+            "value": [
+              -0.8800292015075684,
+              -0.9238678216934204,
+              -0.43755945563316345
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 4.725260416666666,
+            "value": [
+              -0.8804982900619507,
+              -0.9110725522041321,
+              -0.4110519289970398
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 4.973958333333333,
+            "value": [
+              -0.8801053762435913,
+              -0.8984545469284058,
+              -0.38491034507751465
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 5.22265625,
+            "value": [
+              -0.8788745999336243,
+              -0.8860112428665161,
+              -0.3591573238372803
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 5.471354166666666,
+            "value": [
+              -0.8768306374549866,
+              -0.8737402558326721,
+              -0.33381426334381104
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 5.720052083333333,
+            "value": [
+              -0.8739982843399048,
+              -0.8616392612457275,
+              -0.3089015483856201
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 5.96875,
+            "value": [
+              -0.8704028725624084,
+              -0.8497058153152466,
+              -0.2844384014606476
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 6.217447916666666,
+            "value": [
+              -0.8660697937011719,
+              -0.8379376530647278,
+              -0.2604430019855499
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 6.466145833333333,
+            "value": [
+              -0.861024796962738,
+              -0.8263325095176697,
+              -0.23693238198757172
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 6.71484375,
+            "value": [
+              -0.8552937507629395,
+              -0.814888060092926,
+              -0.21392259001731873
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 6.963541666666666,
+            "value": [
+              -0.8489026427268982,
+              -0.8036021590232849,
+              -0.1914285272359848
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 7.212239583333333,
+            "value": [
+              -0.8418776392936707,
+              -0.7924725413322449,
+              -0.169464111328125
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 7.4609375,
+            "value": [
+              -0.8342449069023132,
+              -0.781497061252594,
+              -0.14804214239120483
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 7.709635416666666,
+            "value": [
+              -0.8260307908058167,
+              -0.7706735730171204,
+              -0.1271744668483734
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 7.958333333333333,
+            "value": [
+              -0.8172613978385925,
+              -0.7599999904632568,
+              -0.1068718433380127
+            ],
+            "easing": "LINEAR"
+          }
+        ]
+      },
+      {
+        "name": "camQuat",
+        "valueType": "float[]",
+        "defaultValue": [
+          0.8696204423904419,
+          -0.41395553946495056,
+          0.24295297265052795,
+          0.11565014719963074
+        ],
+        "splineInterpolation": true,
+        "keyframes": [
+          {
+            "time": 0.0,
+            "value": [
+              0.8696204423904419,
+              -0.41395553946495056,
+              0.24295297265052795,
+              0.11565014719963074
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 0.24869791666666666,
+            "value": [
+              0.8668126463890076,
+              -0.4147883653640747,
+              0.25263941287994385,
+              0.11295915395021439
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 0.4973958333333333,
+            "value": [
+              0.8638177514076233,
+              -0.41577020287513733,
+              0.2622685134410858,
+              0.11031462252140045
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 0.74609375,
+            "value": [
+              0.8606371283531189,
+              -0.4168996810913086,
+              0.2718355655670166,
+              0.10772112011909485
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 0.9947916666666666,
+            "value": [
+              0.8572726249694824,
+              -0.41817501187324524,
+              0.2813359200954437,
+              0.10518292337656021
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 1.2434895833333333,
+            "value": [
+              0.853725790977478,
+              -0.41959473490715027,
+              0.29076504707336426,
+              0.1027044877409935
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 1.4921875,
+            "value": [
+              0.8499986529350281,
+              -0.42115700244903564,
+              0.30011847615242004,
+              0.10029017925262451
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 1.7408854166666665,
+            "value": [
+              0.8460931181907654,
+              -0.42285969853401184,
+              0.30939146876335144,
+              0.09794414788484573
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 1.9895833333333333,
+            "value": [
+              0.8420113921165466,
+              -0.42470088601112366,
+              0.31857988238334656,
+              0.09567069262266159
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 2.23828125,
+            "value": [
+              0.8377556204795837,
+              -0.4266784191131592,
+              0.32767927646636963,
+              0.09347399324178696
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 2.4869791666666665,
+            "value": [
+              0.8333281874656677,
+              -0.42879003286361694,
+              0.33668527007102966,
+              0.09135808050632477
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 2.735677083333333,
+            "value": [
+              0.8287315368652344,
+              -0.43103328347206116,
+              0.3455936908721924,
+              0.08932706713676453
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 2.984375,
+            "value": [
+              0.8239683508872986,
+              -0.43340563774108887,
+              0.3544003665447235,
+              0.08738477528095245
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 3.2330729166666665,
+            "value": [
+              0.8190411925315857,
+              -0.43590453267097473,
+              0.3631012439727783,
+              0.08553530275821686
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 3.481770833333333,
+            "value": [
+              0.8139529228210449,
+              -0.4385272264480591,
+              0.37169212102890015,
+              0.08378232270479202
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 3.73046875,
+            "value": [
+              0.8087064027786255,
+              -0.4412709176540375,
+              0.3801693022251129,
+              0.08212963491678238
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 3.9791666666666665,
+            "value": [
+              0.8033047318458557,
+              -0.44413256645202637,
+              0.3885287344455719,
+              0.08058082312345505
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 4.227864583333333,
+            "value": [
+              0.7977509498596191,
+              -0.44710925221443176,
+              0.3967666029930115,
+              0.0791395977139473
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 4.4765625,
+            "value": [
+              0.7920482158660889,
+              -0.45019781589508057,
+              0.40487948060035706,
+              0.0778093934059143
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 4.725260416666666,
+            "value": [
+              0.7861999273300171,
+              -0.45339494943618774,
+              0.4128634035587311,
+              0.07659360766410828
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 4.973958333333333,
+            "value": [
+              0.780209481716156,
+              -0.4566974341869354,
+              0.4207150340080261,
+              0.07549556344747543
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 5.22265625,
+            "value": [
+              0.7740802764892578,
+              -0.46010175347328186,
+              0.4284309446811676,
+              0.07451851665973663
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 5.471354166666666,
+            "value": [
+              0.7678160071372986,
+              -0.46360453963279724,
+              0.4360078275203705,
+              0.0736655667424202
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 5.720052083333333,
+            "value": [
+              0.7614203095436096,
+              -0.4672020673751831,
+              0.44344234466552734,
+              0.07293975353240967
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 5.96875,
+            "value": [
+              0.7548969388008118,
+              -0.47089076042175293,
+              0.45073145627975464,
+              0.0723440870642662
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 6.217447916666666,
+            "value": [
+              0.7482498288154602,
+              -0.4746668040752411,
+              0.45787206292152405,
+              0.0718812569975853
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 6.466145833333333,
+            "value": [
+              0.741482675075531,
+              -0.47852635383605957,
+              0.4648612439632416,
+              0.07155410200357437
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 6.71484375,
+            "value": [
+              0.7345996499061584,
+              -0.482465535402298,
+              0.47169625759124756,
+              0.07136522978544235
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 6.963541666666666,
+            "value": [
+              0.7276047468185425,
+              -0.48648038506507874,
+              0.47837433218955994,
+              0.07131710648536682
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 7.212239583333333,
+            "value": [
+              0.7205021977424622,
+              -0.49056681990623474,
+              0.4848928451538086,
+              0.07141216844320297
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 7.4609375,
+            "value": [
+              0.713296115398407,
+              -0.49472081661224365,
+              0.4912493824958801,
+              0.07165274024009705
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 7.709635416666666,
+            "value": [
+              0.705990731716156,
+              -0.49893802404403687,
+              0.49744147062301636,
+              0.0720408707857132
+            ],
+            "easing": "LINEAR"
+          },
+          {
+            "time": 7.958333333333333,
+            "value": [
+              0.6985905170440674,
+              -0.503214418888092,
+              0.5034670233726501,
+              0.07257874310016632
+            ],
+            "easing": "LINEAR"
+          }
+        ]
+      },
+      {
+        "name": "Hybrid.step1.power",
+        "valueType": "Float",
+        "defaultValue": 8.4,
+        "splineInterpolation": true,
+        "keyframes": [
+          {
+            "time": 0.0,
+            "value": 8.4,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 0.24869791666666666,
+            "value": 8.3,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 0.4973958333333333,
+            "value": 8.2,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 0.74609375,
+            "value": 8.1,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 0.9947916666666666,
+            "value": 8.0,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 1.2434895833333333,
+            "value": 7.9,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 1.4921875,
+            "value": 7.8,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 1.7408854166666665,
+            "value": 7.7,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 1.9895833333333333,
+            "value": 7.6,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 2.23828125,
+            "value": 7.5,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 2.4869791666666665,
+            "value": 7.4,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 2.735677083333333,
+            "value": 7.3,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 2.984375,
+            "value": 7.2,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 3.2330729166666665,
+            "value": 7.1,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 3.481770833333333,
+            "value": 7.0,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 3.73046875,
+            "value": 6.9,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 3.9791666666666665,
+            "value": 6.8,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 4.227864583333333,
+            "value": 6.7073,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 4.4765625,
+            "value": 6.6284,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 4.725260416666666,
+            "value": 6.5636,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 4.973958333333333,
+            "value": 6.5129,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 5.22265625,
+            "value": 6.4762,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 5.471354166666666,
+            "value": 6.4536,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 5.720052083333333,
+            "value": 6.4451,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 5.96875,
+            "value": 6.4506,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 6.217447916666666,
+            "value": 6.4702,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 6.466145833333333,
+            "value": 6.504,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 6.71484375,
+            "value": 6.5517,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 6.963541666666666,
+            "value": 6.6136,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 7.212239583333333,
+            "value": 6.6896,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 7.4609375,
+            "value": 6.7796,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 7.709635416666666,
+            "value": 6.8837,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 7.958333333333333,
+            "value": 7.0018,
+            "easing": "LINEAR"
+          }
+        ]
+      },
+      {
+        "name": "Hybrid.step2.offsetX",
+        "valueType": "Float",
+        "defaultValue": 0.5,
+        "splineInterpolation": true,
+        "keyframes": [
+          {
+            "time": 0.0,
+            "value": 0.5,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 0.24869791666666666,
+            "value": 0.5009607359798385,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 0.4973958333333333,
+            "value": 0.5038060233744357,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 0.74609375,
+            "value": 0.5084265193848727,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 0.9947916666666666,
+            "value": 0.5146446609406726,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 1.2434895833333333,
+            "value": 0.5222214883490199,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 1.4921875,
+            "value": 0.5308658283817455,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 1.7408854166666665,
+            "value": 0.5402454838991936,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 1.9895833333333333,
+            "value": 0.5499999999999999,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 2.23828125,
+            "value": 0.5597545161008064,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 2.4869791666666665,
+            "value": 0.5691341716182545,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 2.735677083333333,
+            "value": 0.57777851165098,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 2.984375,
+            "value": 0.5853553390593274,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 3.2330729166666665,
+            "value": 0.5915734806151273,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 3.481770833333333,
+            "value": 0.5961939766255643,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 3.73046875,
+            "value": 0.5990392640201615,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 3.9791666666666665,
+            "value": 0.6,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 4.227864583333333,
+            "value": 0.5990392640201615,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 4.4765625,
+            "value": 0.5961939766255643,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 4.725260416666666,
+            "value": 0.5915734806151273,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 4.973958333333333,
+            "value": 0.5853553390593274,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 5.22265625,
+            "value": 0.5777785116509802,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 5.471354166666666,
+            "value": 0.5691341716182545,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 5.720052083333333,
+            "value": 0.5597545161008064,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 5.96875,
+            "value": 0.55,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 6.217447916666666,
+            "value": 0.5402454838991936,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 6.466145833333333,
+            "value": 0.5308658283817455,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 6.71484375,
+            "value": 0.5222214883490199,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 6.963541666666666,
+            "value": 0.5146446609406726,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 7.212239583333333,
+            "value": 0.5084265193848727,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 7.4609375,
+            "value": 0.5038060233744357,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 7.709635416666666,
+            "value": 0.5009607359798385,
+            "easing": "LINEAR"
+          },
+          {
+            "time": 7.958333333333333,
+            "value": 0.5,
+            "easing": "LINEAR"
+          }
+        ]
+      }
+    ]
+  }
+}

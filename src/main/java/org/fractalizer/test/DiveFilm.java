@@ -4,7 +4,6 @@ import javafx.application.Platform;
 import org.fractalizer.engine.Camera;
 import org.fractalizer.engine.GLSLEngine;
 import org.fractalizer.fractals.AbstractFractalParams;
-import org.fractalizer.render.FFmpegExporter;
 import org.fractalizer.ui.GLSLFractalizerController;
 
 import java.io.File;
@@ -17,12 +16,12 @@ import java.util.concurrent.TimeUnit;
  * A dive as a film: the camera goes straight at the surface point under the centre of the
  * view, from as far back as the free space behind it allows down to a given distance, the
  * distance shrinking geometrically (the same number of frames per decade), eased in and out,
- * with a slow roll. Deep precision on. Every frame is an export (the scene's own shading and
- * post-processing); FFmpeg makes the MP4.
+ * with a slow roll. Deep precision on. The movement is written into the scene as keyframes
+ * ({@link FilmPreset}): the .frac beside the MP4 plays and exports the same film in the app.
  *
- * <p>The surface point is refined by the probe from each frame's camera, as PrecisionLab
+ * <p>The surface point is refined by the probe from each keyframe's camera, as PrecisionLab
  * places its ladder: from a distance c the probe is exact to c times a float step, so the
- * point is always as exact as the frame needs. A refinement that lands far from where the
+ * point is always as exact as the view needs. A refinement that lands far from where the
  * point was expected (the centre ray passing through a gap the closer view opens) is ignored.
  *
  * <p>Usage: scene outDir WxH samples seconds fps endDistance [rollDegrees]
@@ -71,14 +70,16 @@ public class DiveFilm {
 
         int frames = Math.max(2, (int) Math.round(seconds * fps));
         double[] ease = easedProgress(frames, 0.12);
-        System.out.printf(Locale.ROOT, "=== DiveFilm: %s, %dx%d, %d spp, %d frames at %d fps, %.3g -> %.3g (%.1f decades), roll %.0f deg ===%n",
-                spec, w, h, samples, frames, fps, start, end, Math.log10(start / end), rollDegrees);
+        FilmPreset film = new FilmPreset(controller, frames, fps, false);
+        System.out.printf(Locale.ROOT, "=== DiveFilm: %s, %d frames at %d fps, %.3g -> %.3g (%.1f decades), roll %.0f deg ===%n",
+                spec, frames, fps, start, end, Math.log10(start / end), rollDegrees);
 
-        float rollStep = (float) (Math.toRadians(rollDegrees) / (frames - 1) / (cam.getRotateSpeed() * 10));
-        long tStart = System.nanoTime();
+        double rollUnit = Math.toRadians(rollDegrees) / (cam.getRotateSpeed() * 10), rolled = 0;
         int refined = 0, ignored = 0;
-        for (int k = 0; k < frames; k++) {
-            double c = Math.exp(Math.log(start) + (Math.log(end) - Math.log(start)) * ease[k]);
+        for (double u : film.keys()) {
+            double x = u * (frames - 1);
+            int k = Math.min((int) x, frames - 2);
+            double c = Math.exp(Math.log(start) + (Math.log(end) - Math.log(start)) * (ease[k] + (ease[k + 1] - ease[k]) * (x - k)));
             double[] eye = PrecisionLab.along(S, fwd, -c);
             cam.setPosition(eye[0], eye[1], eye[2]);
             // Refine the point from here; keep it only where the surface was expected.
@@ -86,25 +87,14 @@ public class DiveFilm {
             if (t > 0 && Math.abs(t - c) < 0.25 * c) {
                 S = PrecisionLab.along(eye, fwd, t);
                 eye = PrecisionLab.along(S, fwd, -c);
-                cam.setPosition(eye[0], eye[1], eye[2]);
                 refined++;
             } else ignored++;
-            if (k > 0) cam.roll(rollStep);
-
-            controller.exportAnimationFrame(new File(outDir, String.format("frame_%05d.png", k)), w, h, samples);
-            if (k % 10 == 0 || k == frames - 1) {
-                double elapsed = (System.nanoTime() - tStart) / 1e9;
-                System.out.printf(Locale.ROOT, "  frame %4d / %d  distance %.3e  %5.0f s, %.0f s left%n",
-                        k, frames, c, elapsed, elapsed / (k + 1) * (frames - k - 1));
-            }
+            cam.roll((float) (rollUnit * u - rolled));
+            rolled = rollUnit * u;
+            film.camera(u, eye, cam.getQuaternion());
         }
-        System.out.printf("  point refined on %d frames, kept on %d (the centre ray found another surface)%n", refined, ignored);
-
-        File mp4 = new File(outDir, "dive.mp4");
-        FFmpegExporter.ExportResult r = FFmpegExporter.createMP4(outDir, mp4, fps);
-        System.out.println(r.success ? "video: " + mp4.getAbsolutePath() : "ffmpeg: " + r.message);
-        System.out.printf("done in %d s%n", (System.nanoTime() - tStart) / 1_000_000_000L);
-        exit(controller, r.success ? 0 : 1);
+        System.out.printf("  point refined at %d keyframes, kept at %d (the centre ray found another surface)%n", refined, ignored);
+        exit(controller, PresetFilm.render(controller, film.save(outDir, spec), outDir, w, h, samples, 1, 0));
     }
 
     /** Progress 0..1 over the frames at a constant pace, the first and last share of the film

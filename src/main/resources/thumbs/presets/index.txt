@@ -1,11 +1,34 @@
 ALBEDO_039|NODE_GRAPH|
 BEAM_FOG|NODE_GRAPH|
 BEAM_SLAB|NODE_GRAPH|
+BONES|NODE_GRAPH|Benesi Mag Bulb under a storm, a warm sun and a blue lamp
+CAGED_STAR|NODE_GRAPH|Inside a hollowed Menger Sponge, lit by the star at its centre
 CATHEDRAL|NODE_GRAPH|
 CAUSTIC_BALL|NODE_GRAPH|
 CAUSTIC_LENS|NODE_GRAPH|
+CORAL|NODE_GRAPH|Benesi Pine Tree on a calm sea at night
+FILM_CATHEDRAL|NODE_GRAPH|24 s, 24 fps, wide. A flight, then the formula itself opens. 96 samples.
+FILM_CORAL|NODE_GRAPH|14 s, loops, 24 fps, wide. The coral melts as its formula twists, then blooms again. 32 samples.
+FILM_HYBRID_BOXBULB|NODE_GRAPH|12 s, 30 fps, wide. A dive into the BoxBulb. 24 samples.
+FILM_KIFS_DIVE|NODE_GRAPH|32 s, 30 fps, wide. Down to a billionth from the surface, deep precision. 8 samples.
+FILM_LASER_TABLE|NODE_GRAPH|4 s, loops, 24 fps, wide. The mirror of the optical table sweeps the beam. 96 samples.
+FILM_NAUTILUS|NODE_GRAPH|14 s, loops, 24 fps, wide. The shell coils as its Julia constant moves. 32 samples.
+FILM_PRISM_GEM|NODE_GRAPH|12 s, loops, 30 fps, wide. A glass gem whose power goes from 5 to 9. 48 samples.
+FILM_REEL_BONES|NODE_GRAPH|Shot of the reel: the bones twist under the storm. 4 s, 24 fps, wide 1920x1080, 28 samples.
+FILM_REEL_BONES_V|NODE_GRAPH|Shot of the reel: the bones twist under the storm. 4 s, 24 fps, vertical 1080x1920, 28 samples.
+FILM_REEL_CORAL|NODE_GRAPH|Shot of the reel: the coral melts. 6 s, 24 fps, wide 1920x1080, 20 samples.
+FILM_REEL_CORAL_V|NODE_GRAPH|Shot of the reel: the coral melts. 6 s, 24 fps, vertical 1080x1920, 20 samples.
+FILM_REEL_NAUTILUS|NODE_GRAPH|Shot of the reel: the shell coils. 6 s, 24 fps, wide 1920x1080, 20 samples.
+FILM_REEL_NAUTILUS_V|NODE_GRAPH|Shot of the reel: the shell coils. 6 s, 24 fps, vertical 1080x1920, 20 samples.
+FILM_REEL_NOVA|NODE_GRAPH|Shot of the reel: the nova bursts and turns. 6 s, 24 fps, wide 1920x1080, 36 samples.
+FILM_REEL_NOVA_V|NODE_GRAPH|Shot of the reel: the nova bursts and turns. 6 s, 24 fps, vertical 1080x1920, 36 samples.
+FILM_REEL_PORTAL|NODE_GRAPH|Shot of the reel: a spin into the rings. 6 s, 24 fps, wide 1920x1080, 16 samples.
+FILM_REEL_PORTAL_V|NODE_GRAPH|Shot of the reel: a spin into the rings. 6 s, 24 fps, vertical 1080x1920, 16 samples.
+FILM_REEL_RINGS|NODE_GRAPH|Shot of the reel: the machine opens and closes. 8 s, 24 fps, wide 1920x1080, 16 samples.
+FILM_REEL_RINGS_V|NODE_GRAPH|Shot of the reel: the machine opens and closes. 8 s, 24 fps, vertical 1080x1920, 16 samples.
 HYBRID_BOXBULB|NODE_GRAPH|
 HYBRID_ROTOBOX|NODE_GRAPH|
+JADE|NODE_GRAPH|Mandelbulb seen very close, light through the matter
 JULIA_BULB_ABYSS|MANDELBULB|
 JULIA_BULB_CORAL|MANDELBULB|
 JULIA_BULB_OVERVIEW|MANDELBULB|
@@ -20,11 +43,25 @@ MANDELBOX_DEEP|MANDELBOX|
 MANDELBOX_LEDGE|MANDELBOX|
 MENGER_WALL|MENGER_SPONGE|
 MIRROR_GLASS|NODE_GRAPH|Test scene for reflection and refraction: a mirror ball and a glass ball on a slab, a Mandelbulb behind them. Path tracing on; in classic shading the mirror shows as a dark ball and the glass as an opaque one.
+NAUTILUS|NODE_GRAPH|Quaternion Julia before islands made of other formulas
 NODE_COOL1|NODE_GRAPH|
 NODE_COOL2|NODE_GRAPH|
 NODE_COOL3|NODE_GRAPH|
 NODE_COOL4|NODE_GRAPH|
 NODE_CORNEL|NODE_GRAPH|
+NOVA|NODE_GRAPH|Riemann Sphere, one half smooth, the other bursting
 PRISM_BEAM|NODE_GRAPH|
 PRISM_GEM|NODE_GRAPH|
 PRISM_LENS|NODE_GRAPH|
+REEF|NODE_GRAPH|Benesi Pine Tree seen under water
+RINGS|NODE_GRAPH|Kali Bulb and its debris, all of it the formula
+TEST_CSG|NODE_GRAPH|
+TEST_DISPLAY|NODE_GRAPH|
+TEST_EFFECTS|NODE_GRAPH|
+TEST_LENS|NODE_GRAPH|
+TEST_MATERIALS|NODE_GRAPH|
+TEST_PRIMITIVES|NODE_GRAPH|
+TEST_SPOTLIGHT|NODE_GRAPH|
+TEST_TILT_SHIFT|NODE_GRAPH|
+TEST_TRANSFORMS|NODE_GRAPH|
+TEST_WATER_FOG|NODE_GRAPH|

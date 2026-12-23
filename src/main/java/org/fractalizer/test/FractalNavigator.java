@@ -211,14 +211,16 @@ public class FractalNavigator {
         float[] origin = {0, 0, 0};
         float[] eyeSweet = sub(pl.S(), scale(pl.fwd(), (float) pl.sweetCamDist()));
         System.out.printf("  flight: %d frames global -> sweet spot (camDist %.3f)%n", frames, pl.sweetCamDist());
-        for (int f = 0; f < frames; f++) {
-            double t = (frames <= 1) ? 1.0 : (double) f / (frames - 1);
+        params.setFovDegrees(fov);
+        FilmPreset film = new FilmPreset(controller, frames, 24, false);
+        for (double t : film.keys()) {
             float e = (float) (t * t * (3 - 2 * t));                 // smoothstep ease
             float[] eye = CameraUtils.lerp(pl.eyeG(), eyeSweet, e);
             float[] tgt = CameraUtils.lerp(origin, pl.S(), e);
-            renderFrame(String.format(java.util.Locale.ROOT, "fly_%04d", f), eye, tgt, fov);
+            film.camera(t, new double[]{eye[0], eye[1], eye[2]}, CameraUtils.lookAt(eye, tgt));
         }
-        System.out.println("  flight frames done");
+        File dir = new File(outDir, "flight");
+        PresetFilm.render(controller, film.save(dir, params.getType().name()), dir, W, H, samples, 1, 0);
     }
 
     static void renderFrame(String name, float[] eye, float[] tgt, float fov) throws Exception {

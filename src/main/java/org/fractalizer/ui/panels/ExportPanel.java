@@ -187,6 +187,7 @@ public class ExportPanel extends ScrollPane {
         ComboBox<String> presetCombo = new ComboBox<>();
         presetCombo.getItems().addAll(
             "1920x1080 (Full HD)",
+            "1080x1920 (Vertical)",
             "3840x2160 (4K)",
             "7680x4320 (8K)",
             "15360x8640 (16K)",
@@ -202,6 +203,9 @@ public class ExportPanel extends ScrollPane {
             if (preset.startsWith("1920")) {
                 widthField.setText("1920");
                 heightField.setText("1080");
+            } else if (preset.startsWith("1080")) {
+                widthField.setText("1080");
+                heightField.setText("1920");
             } else if (preset.startsWith("3840")) {
                 widthField.setText("3840");
                 heightField.setText("2160");

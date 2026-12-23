@@ -85,6 +85,9 @@ public final class NodeGraphAnimationHelper {
                 // Reuse reflection-based discovery from @Animatable annotations
                 params.addAll(fp.getAnimatableParameters());
             }
+        } else if (node instanceof HybridNode hn) {
+            color = Color.web("#2196F3");
+            params.addAll(hn.getAnimatableParameters());
         } else if (node instanceof TransformNode tn) {
             color = getTransformColor(tn);
             params.addAll(discoverTransformParams(tn));

@@ -55,7 +55,7 @@ class SceneBrowserTest {
     void theDiscoveriesTabIsThereWithItsControls() throws Exception {
         HostStub host = new HostStub();
         SceneBrowser browser = UiWiringTest.onFxThread(() -> new SceneBrowser(null, null, host));
-        assertEquals(3, browser.tabCount(), "presets, chains, discoveries");
+        assertEquals(4, browser.tabCount(), "presets, films, chains, discoveries");
         assertNotNull(UiWiringTest.findButton(browser.root(), "Prospect"));
         assertNotNull(UiWiringTest.findButton(browser.root(), "Breed"));
         assertNotNull(UiWiringTest.findButton(browser.root(), "Stop"));
@@ -153,6 +153,24 @@ class SceneBrowserTest {
         assertEquals(names.size(), browser.tileCount(0));
         UiWiringTest.onFxThread(() -> { browser.clickTile(0, 0); return null; });
         assertEquals(List.of(names.get(0)), host.loadedPresets);
+    }
+
+    @Test
+    void animatedPresetsHaveTheirOwnTabAndEachCarriesItsAnimation() throws Exception {
+        HostStub host = new HostStub();
+        SceneBrowser browser = UiWiringTest.onFxThread(() -> new SceneBrowser(null, null, host));
+        List<String> films = browser.filmNames();
+
+        assertTrue(films.contains("FILM_KIFS_DIVE"), films.toString());
+        assertEquals(films.size(), browser.tileCount(3));
+        assertTrue(browser.presetNames().stream().noneMatch(films::contains), "a film is not listed twice");
+        UiWiringTest.onFxThread(() -> { browser.clickTile(3, 0); return null; });
+        assertEquals(List.of(films.get(0)), host.loadedPresets);
+        for (String f : films) {
+            var animation = org.fractalizer.config.FractalConfigManager.load(new java.io.File("presets/" + f + ".frac")).animation;
+            assertNotNull(animation, f + " carries no animation");
+            assertFalse(animation.tracks.isEmpty(), f + " moves nothing");
+        }
     }
 
     @Test

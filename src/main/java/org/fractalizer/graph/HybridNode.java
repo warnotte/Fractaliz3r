@@ -1,5 +1,7 @@
 package org.fractalizer.graph;
 
+import org.fractalizer.fractals.AnimatableParameter;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -285,6 +287,52 @@ public class HybridNode extends GraphNode {
     }
 
     public List<Step> getSteps() { return steps; }
+
+    /**
+     * The numbers of the chain that can move without a new shader: the Julia constant and
+     * the parameters each step actually reads, named "step1.scale", "step2.rotX"... The
+     * timeline makes a track of each, the Variations tab a knob.
+     */
+    public List<AnimatableParameter> getAnimatableParameters() {
+        List<AnimatableParameter> out = new ArrayList<>();
+        out.add(number("juliaCx", "Julia Cx", this::getJuliaCx, this::setJuliaCx));
+        out.add(number("juliaCy", "Julia Cy", this::getJuliaCy, this::setJuliaCy));
+        out.add(number("juliaCz", "Julia Cz", this::getJuliaCz, this::setJuliaCz));
+        for (int i = 0; i < steps.size(); i++) {
+            Step st = steps.get(i);
+            String n = "step" + (i + 1) + ".", d = "step " + (i + 1) + " " + st.getType().getDisplayName() + ": ";
+            for (String decl : GraphCompiler.stepUniforms(st.getType())) {
+                switch (decl.substring(decl.indexOf('$') + 1)) {
+                    case "power" -> out.add(number(n + "power", d + "power", st::getPower, st::setPower));
+                    case "scale" -> out.add(number(n + "scale", d + "scale", st::getScale, st::setScale));
+                    case "foldLimit" -> out.add(number(n + "foldLimit", d + "fold limit", st::getFoldLimit, st::setFoldLimit));
+                    case "minRadius" -> out.add(number(n + "minRadius", d + "min radius", st::getMinRadius, st::setMinRadius));
+                    case "fixedRadius" -> out.add(number(n + "fixedRadius", d + "fixed radius", st::getFixedRadius, st::setFixedRadius));
+                    case "radius" -> out.add(number(n + "radius", d + "radius", st::getRadius, st::setRadius));
+                    case "dist" -> out.add(number(n + "dist", d + "distance", st::getDist, st::setDist));
+                    case "offset", "normal" -> {
+                        out.add(number(n + "offsetX", d + "offset X", st::getOffsetX, st::setOffsetX));
+                        out.add(number(n + "offsetY", d + "offset Y", st::getOffsetY, st::setOffsetY));
+                        out.add(number(n + "offsetZ", d + "offset Z", st::getOffsetZ, st::setOffsetZ));
+                    }
+                    case "rot", "rotIter" -> {
+                        out.add(number(n + "rotX", d + "rotate X", st::getRotX, st::setRotX));
+                        out.add(number(n + "rotY", d + "rotate Y", st::getRotY, st::setRotY));
+                        out.add(number(n + "rotZ", d + "rotate Z", st::getRotZ, st::setRotZ));
+                    }
+                    case "twist" -> out.add(number(n + "rotX", d + "twist", st::getRotX, st::setRotX));
+                    default -> { }   // count: an integer symmetry order, it does not move smoothly
+                }
+            }
+        }
+        return out;
+    }
+
+    private interface FloatSetter { void set(float v); }
+
+    private static AnimatableParameter number(String name, String display, java.util.function.Supplier<Float> get, FloatSetter set) {
+        return new AnimatableParameter(name, display, Float.class, get::get, v -> set.set(((Number) v).floatValue()));
+    }
 
     public int getMaxIterations() { return maxIterations; }
     public void setMaxIterations(int v) { this.maxIterations = Math.max(1, Math.min(64, v)); }

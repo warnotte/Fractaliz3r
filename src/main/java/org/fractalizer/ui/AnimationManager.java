@@ -74,7 +74,8 @@ public class AnimationManager {
 
     private void initializeTimelineTracks() {
         // Camera tracks
-        timeline.createTrack("camPos", float[].class, new float[]{0, 0, -3});
+        // In double: a dive ends closer to its surface than a float position can tell apart.
+        timeline.createTrack("camPos", double[].class, new double[]{0, 0, -3});
         timeline.setTrackSplineInterpolation("camPos", true);
         timeline.createTrack("camQuat", float[].class, new float[]{0, 0, 0, 1});
         timeline.setTrackSplineInterpolation("camQuat", true);
@@ -111,6 +112,7 @@ public class AnimationManager {
 
         // Ocean
         timeline.createTrack("oceanTime", Float.class, 0.0f);
+        timeline.createTrack("skyTime", Float.class, 0.0f);
 
         // Boolean/Morph
         timeline.createTrack("boolBlend", Float.class, 0.0f);
@@ -300,6 +302,7 @@ public class AnimationManager {
         addKeyframeForTrack("mossStrength", time, easing, params);
         addKeyframeForTrack("mossScale", time, easing, params);
         addKeyframeForTrack("oceanTime", time, easing, params);
+        addKeyframeForTrack("skyTime", time, easing, params);
         addKeyframeForTrack("boolBlend", time, easing, params);
 
         // Add keyframes for fractal-specific or node graph tracks
@@ -362,8 +365,7 @@ public class AnimationManager {
 
         switch (trackName) {
             case "camPos" -> {
-                float[] pos = camera.getPosition();
-                timeline.setKeyframe("camPos", time, new float[]{pos[0], pos[1], pos[2]}, easing);
+                timeline.setKeyframe("camPos", time, camera.getPositionD().clone(), easing);
             }
             case "camQuat" -> {
                 float[] quat = camera.getQuaternion();
@@ -390,6 +392,7 @@ public class AnimationManager {
             case "mossStrength" -> timeline.setKeyframe("mossStrength", time, params.getMossStrength(), easing);
             case "mossScale" -> timeline.setKeyframe("mossScale", time, params.getMossScale(), easing);
             case "oceanTime" -> timeline.setKeyframe("oceanTime", time, params.getOceanTime(), easing);
+            case "skyTime" -> timeline.setKeyframe("skyTime", time, params.getSkyTime(), easing);
             case "boolBlend" -> timeline.setKeyframe("boolBlend", time, params.getBoolBlend(), easing);
             default -> {
                 // Check node graph tracks first, then fractal-specific
@@ -459,7 +462,7 @@ public class AnimationManager {
 
         // Apply camera position
         if (timeline.getTrack("camPos").hasKeyframes()) {
-            float[] pos = timeline.getValue("camPos");
+            double[] pos = timeline.getValue("camPos");
             camera.setPosition(pos[0], pos[1], pos[2]);
         }
 
@@ -537,6 +540,9 @@ public class AnimationManager {
         // Apply ocean
         if (timeline.getTrack("oceanTime").hasKeyframes()) {
             params.setOceanTime(timeline.getValue("oceanTime"));
+        }
+        if (timeline.getTrack("skyTime").hasKeyframes()) {
+            params.setSkyTime(timeline.getValue("skyTime"));
         }
 
         // Apply boolean/morph blend
@@ -736,7 +742,9 @@ public class AnimationManager {
      * Import animation from AnimationConfig.
      */
     public void importAnimation(FractalConfig.AnimationConfig config) {
-        if (config == null) return;
+        // A scene saved without an animation has none: the keyframes of the scene before it
+        // would otherwise stay, move this one on Play and be saved with it.
+        if (config == null) config = new FractalConfig.AnimationConfig();
 
         // Clear existing keyframes but keep track definitions
         for (var track : timeline.getTracks()) {
@@ -815,10 +823,16 @@ public class AnimationManager {
             }
             return list;
         }
+        if (value instanceof double[] arr) {
+            return java.util.Arrays.stream(arr).boxed().toList();
+        }
         return value;
     }
 
     private Object convertValueFromJson(Object value, Class<?> targetType) {
+        if (targetType == double[].class && value instanceof java.util.List<?> list) {
+            return list.stream().mapToDouble(v -> ((Number) v).doubleValue()).toArray();
+        }
         if (targetType == float[].class && value instanceof java.util.List<?> list) {
             float[] arr = new float[list.size()];
             for (int i = 0; i < list.size(); i++) {
@@ -841,6 +855,7 @@ public class AnimationManager {
             case "Double" -> Double.class;
             case "Integer" -> Integer.class;
             case "float[]" -> float[].class;
+            case "double[]" -> double[].class;
             default -> null;
         };
     }

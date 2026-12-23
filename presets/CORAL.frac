@@ -1,0 +1,319 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-22T23:56:44.230096500Z",
+  "name": "CORAL",
+  "description": "Benesi Pine Tree on a calm sea at night",
+  "fractalType": "NODE_GRAPH",
+  "camera": {
+    "position": [
+      -2.9,
+      0.1,
+      -2.7
+    ],
+    "positionD": null,
+    "quaternion": [
+      0.916447,
+      -0.028882576,
+      0.3989144,
+      0.012572114
+    ],
+    "fov": 50.0,
+    "moveSpeed": 0.02
+  },
+  "rendering": {
+    "maxRaySteps": 500,
+    "epsilon": 0.0001,
+    "qualityMultiplier": 1.0,
+    "previewScale": 0.5,
+    "previewFastShading": true,
+    "renderMode": 0,
+    "shadowSoftness": 16.0,
+    "shadowSteps": 128,
+    "aoSteps": 5,
+    "aoIntensity": 0.5,
+    "glowIntensity": 0.15,
+    "rimIntensity": 0.0,
+    "specularIntensity": 0.5,
+    "specularPower": 32.0
+  },
+  "lighting": {
+    "direction": [
+      -0.9,
+      0.22,
+      -0.1
+    ],
+    "color": [
+      1.0,
+      0.55,
+      0.25
+    ],
+    "intensity": 5.0,
+    "ambientColor": [
+      0.1,
+      0.15,
+      0.25
+    ],
+    "ambientIntensity": 0.2,
+    "extraType": 0,
+    "extraAttachToCamera": true,
+    "extraPosition": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "extraDirection": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "extraColor": [
+      1.0,
+      0.95,
+      0.9
+    ],
+    "extraIntensity": 1.5,
+    "extraRange": 2.0,
+    "extraAreaRadius": 0.03,
+    "extraConeAngle": 35.0,
+    "extraConeSoftness": 0.3
+  },
+  "material": {
+    "hue": [
+      0.0,
+      0.33,
+      0.67
+    ],
+    "paletteIndex": 0,
+    "coloringMode": 10,
+    "colorStrength": 1.0,
+    "paletteOffset": 0.0,
+    "trapMode": 0,
+    "type": 0,
+    "metalness": 0.3,
+    "ior": 1.5,
+    "dispersionEnabled": false,
+    "dispersion": 0.01,
+    "glassHaze": 0.0,
+    "gradientStops": [
+      {
+        "position": 0.0,
+        "r": 0.25,
+        "g": 0.03999999910593033,
+        "b": 0.05000000074505806
+      },
+      {
+        "position": 0.30000001192092896,
+        "r": 0.75,
+        "g": 0.15000000596046448,
+        "b": 0.05000000074505806
+      },
+      {
+        "position": 0.6000000238418579,
+        "r": 0.949999988079071,
+        "g": 0.5,
+        "b": 0.10000000149011612
+      },
+      {
+        "position": 0.8500000238418579,
+        "r": 0.949999988079071,
+        "g": 0.800000011920929,
+        "b": 0.3499999940395355
+      },
+      {
+        "position": 1.0,
+        "r": 0.5,
+        "g": 0.6499999761581421,
+        "b": 0.20000000298023224
+      }
+    ],
+    "reflectionIntensity": 0.0,
+    "emissiveIntensity": 0.0,
+    "sssIntensity": 0.0,
+    "sssRadius": 0.1,
+    "sssColor": [
+      1.0,
+      0.4,
+      0.2
+    ]
+  },
+  "effects": {
+    "dofEnabled": false,
+    "focalDistance": 2.5,
+    "aperture": 0.02,
+    "dofSamples": 16,
+    "anamorphicRatio": 1.0,
+    "bokehBlades": 0,
+    "bokehRotation": 0.0,
+    "opticalVignettingStrength": 0.0,
+    "tiltShiftEnabled": false,
+    "tiltAngleX": 0.0,
+    "tiltAngleY": 0.0,
+    "dofChromaticStrength": 0.0,
+    "pathTracingEnabled": true,
+    "maxBounces": 8,
+    "causticsEnabled": false,
+    "causticPhotons": 512,
+    "causticRadius": 3.0,
+    "causticCenter": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "roughness": 0.55,
+    "skyIntensity": 2.2,
+    "indirectMultiplier": 0.5,
+    "skyType": 1,
+    "envMap": null,
+    "cloudDensity": 0.5,
+    "nebulaColor": [
+      0.08,
+      0.38,
+      0.62
+    ],
+    "nebulaTint": 1.0,
+    "skySpeed": 1.0,
+    "skyTime": 0.0,
+    "skyParallax": 0.25,
+    "projectionMode": 0,
+    "lensEffectsEnabled": false,
+    "lensDirtIntensity": 0.0,
+    "starburstIntensity": 0.0,
+    "volumetricFogEnabled": false,
+    "fogDensity": 0.15,
+    "fogColor": [
+      0.5,
+      0.6,
+      0.7
+    ],
+    "fogScattering": 0.5,
+    "fogSteps": 32,
+    "fogHalo": false,
+    "shutterAngle": 180.0,
+    "neeEnabled": true,
+    "coneTracingEnabled": true,
+    "detailLOD": 0.0,
+    "detailLODMax": 24,
+    "deepPrecision": false,
+    "fudgeFactor": 1.0,
+    "refinementSteps": 4,
+    "stepRelaxation": 0.0,
+    "adaptiveSampling": false,
+    "varianceThreshold": 0.0005,
+    "minAdaptiveSamples": 16,
+    "erosionEnabled": false,
+    "erosionStrength": 0.5,
+    "erosionTime": 0.0,
+    "erosionScale": 1.0,
+    "erosionType": 0,
+    "crystalEnabled": false,
+    "crystalStrength": 0.5,
+    "crystalTime": 0.0,
+    "crystalScale": 1.0,
+    "crystalSharpness": 2.0,
+    "mossEnabled": false,
+    "mossStrength": 0.5,
+    "mossTime": 0.0,
+    "mossScale": 1.0,
+    "mossColorR": 0.15,
+    "mossColorG": 0.35,
+    "mossColorB": 0.08,
+    "mossNormalThreshold": 0.3,
+    "booleanEnabled": false,
+    "booleanOp": 1,
+    "boolSecondaryType": null,
+    "boolOffsetX": 0.5,
+    "boolOffsetY": 0.0,
+    "boolOffsetZ": 0.0,
+    "boolScale": 1.0,
+    "boolBlend": 0.0,
+    "boolRotX": 0.0,
+    "boolRotY": 0.0,
+    "boolRotZ": 0.0,
+    "nestThreshold": 0.1,
+    "nestRepeatScale": 5.0,
+    "nestRotation": 0.0,
+    "nestMix": 1.0,
+    "oceanEnabled": true,
+    "oceanHeight": -0.55,
+    "oceanColor": [
+      0.02,
+      0.07,
+      0.1
+    ],
+    "oceanWaveScale": 3.0,
+    "oceanWaveHeight": 0.02,
+    "oceanSpeed": 1.0,
+    "oceanTime": 0.0,
+    "oceanClarity": 0.0
+  },
+  "fractalParams": {
+    "graph": {
+      "name": "Hybrid",
+      "type": "hybrid",
+      "maxIterations": 12,
+      "bailout": 8.0,
+      "deMode": "LOG",
+      "juliaCx": 0.0,
+      "juliaCy": 0.0,
+      "juliaCz": 0.0,
+      "steps": [
+        {
+          "step": "BENESI_FOLD",
+          "power": 8.0,
+          "scale": 2.0,
+          "minRadius": 0.25,
+          "fixedRadius": 1.0,
+          "foldLimit": 1.0,
+          "offsetX": 2.0,
+          "offsetY": 0.0,
+          "offsetZ": 0.0,
+          "rotX": 0.0,
+          "rotY": 0.0,
+          "rotZ": 0.0,
+          "radius": 1.0,
+          "dist": 0.0,
+          "axis": 2,
+          "count": 5
+        },
+        {
+          "step": "BENESI_MAG",
+          "power": 8.0,
+          "scale": 2.0,
+          "minRadius": 0.25,
+          "fixedRadius": 1.0,
+          "foldLimit": 1.0,
+          "offsetX": 1.0,
+          "offsetY": 1.0,
+          "offsetZ": 1.0,
+          "rotX": 0.0,
+          "rotY": 0.0,
+          "rotZ": 0.0,
+          "radius": 1.0,
+          "dist": 0.0,
+          "axis": 2,
+          "count": 5
+        },
+        {
+          "step": "ADD_C",
+          "power": 8.0,
+          "scale": 2.0,
+          "minRadius": 0.25,
+          "fixedRadius": 1.0,
+          "foldLimit": 1.0,
+          "offsetX": 1.0,
+          "offsetY": 1.0,
+          "offsetZ": 1.0,
+          "rotX": 0.0,
+          "rotY": 0.0,
+          "rotZ": 0.0,
+          "radius": 1.0,
+          "dist": 0.0,
+          "axis": 2,
+          "count": 5
+        }
+      ]
+    }
+  },
+  "postProcess": null,
+  "animation": null
+}

@@ -79,6 +79,9 @@ public class TimelineWidget extends VBox {
         // Ocean group
         TrackInfo.groupHeader("Ocean", Color.rgb(60, 140, 200)),
         new TrackInfo("oceanTime", "Wave Time", Color.rgb(60, 140, 200)),
+        // Sky group
+        TrackInfo.groupHeader("Sky", Color.rgb(120, 170, 220)),
+        new TrackInfo("skyTime", "Cloud Time", Color.rgb(120, 170, 220)),
         // Boolean/Morph group
         TrackInfo.groupHeader("Boolean", Color.rgb(200, 160, 100)),
         new TrackInfo("boolBlend", "Blend", Color.rgb(200, 160, 100))

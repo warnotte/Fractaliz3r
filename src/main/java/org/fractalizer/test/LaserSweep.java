@@ -7,7 +7,6 @@ import org.fractalizer.fractals.AbstractFractalParams;
 import org.fractalizer.fractals.NodeGraphParams;
 import org.fractalizer.graph.GraphNode;
 import org.fractalizer.graph.TransformNode;
-import org.fractalizer.render.FFmpegExporter;
 import org.fractalizer.ui.GLSLFractalizerController;
 
 import java.io.File;
@@ -60,29 +59,17 @@ public class LaserSweep {
             if (Math.abs(t.getRotation()[1] - mirrorYaw) < 0.01f) { mirror = t; break; }
         }
         if (mirror == null) throw new IllegalArgumentException("no transform turned by " + mirrorYaw + " degrees about Y in the graph");
-        float[] rot = mirror.getRotation().clone();
 
-        System.out.printf("=== LaserSweep: %s at %dx%d, %d spp, %d frames at %d fps, the mirror at %.1f deg swinging %.1f deg ===%n",
-                spec, w, h, samples, frames, fps, mirrorYaw, amplitude);
-        long t0 = System.nanoTime();
-        for (int i = 0; i < frames; i++) {
-            double phase = 2.0 * Math.PI * i / frames;
-            float yaw = mirrorYaw + amplitude * (float) Math.sin(phase);
-            mirror.setRotation(new float[]{rot[0], yaw, rot[2]});
-            File frame = new File(outDir, String.format("frame_%05d.png", i));
-            controller.exportAnimationFrame(frame, w, h, samples);
-            if (i % 8 == 0) System.out.printf("  frame %3d / %d  yaw %6.2f  (%d s)%n", i, frames, yaw, (System.nanoTime() - t0) / 1_000_000_000L);
+        System.out.printf("=== LaserSweep: %s, %d frames at %d fps, the mirror at %.1f deg swinging %.1f deg ===%n",
+                spec, frames, fps, mirrorYaw, amplitude);
+        FilmPreset film = new FilmPreset(controller, frames, fps, true);
+        for (double t : film.keys()) {
+            film.key(mirror.getName() + ".rotationY", t, mirrorYaw + amplitude * (float) Math.sin(2 * Math.PI * t));
         }
-        mirror.setRotation(rot);
-
-        File mp4 = new File(outDir, "laser_sweep.mp4");
-        FFmpegExporter.ExportResult r = FFmpegExporter.createMP4(outDir, mp4, fps);
-        System.out.println(r.success ? "video: " + mp4 : "ffmpeg: " + r.message);
-        System.out.printf("done in %d s%n", (System.nanoTime() - t0) / 1_000_000_000L);
-
+        int code = PresetFilm.render(controller, film.save(outDir, spec), outDir, w, h, samples, 1, 0);
         controller.close();
         Platform.exit();
-        System.exit(r.success ? 0 : 1);
+        System.exit(code);
     }
 
     private static List<TransformNode> transforms(GraphNode node, List<TransformNode> out) {

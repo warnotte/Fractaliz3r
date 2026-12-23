@@ -1,0 +1,353 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-22T23:05:04.861045700Z",
+  "name": null,
+  "description": null,
+  "fractalType": "NODE_GRAPH",
+  "camera": {
+    "position": [
+      0.6,
+      1.15,
+      -4.2
+    ],
+    "positionD": null,
+    "quaternion": [
+      0.9880258,
+      0.13703987,
+      -0.07021683,
+      0.009739123
+    ],
+    "fov": 48.0,
+    "moveSpeed": 0.1
+  },
+  "rendering": {
+    "maxRaySteps": 200,
+    "epsilon": 1.0E-4,
+    "qualityMultiplier": 1.0,
+    "previewScale": 0.5,
+    "previewFastShading": true,
+    "renderMode": 0,
+    "shadowSoftness": 16.0,
+    "shadowSteps": 128,
+    "aoSteps": 5,
+    "aoIntensity": 0.5,
+    "glowIntensity": 0.15,
+    "rimIntensity": 0.0,
+    "specularIntensity": 0.5,
+    "specularPower": 32.0
+  },
+  "lighting": {
+    "direction": [
+      -1.2,
+      2.2,
+      -1.4
+    ],
+    "color": [
+      1.0,
+      0.96,
+      0.9
+    ],
+    "intensity": 1.6,
+    "ambientColor": [
+      0.55,
+      0.62,
+      0.75
+    ],
+    "ambientIntensity": 0.2,
+    "extraType": 0,
+    "extraAttachToCamera": true,
+    "extraPosition": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "extraDirection": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "extraColor": [
+      1.0,
+      0.95,
+      0.9
+    ],
+    "extraIntensity": 1.5,
+    "extraRange": 2.0,
+    "extraAreaRadius": 0.03,
+    "extraConeAngle": 35.0,
+    "extraConeSoftness": 0.3
+  },
+  "material": {
+    "hue": [
+      0.0,
+      0.33,
+      0.67
+    ],
+    "paletteIndex": 0,
+    "coloringMode": 9,
+    "colorStrength": 1.0,
+    "paletteOffset": 0.0,
+    "trapMode": 0,
+    "type": 0,
+    "metalness": 0.0,
+    "ior": 1.5,
+    "dispersionEnabled": false,
+    "dispersion": 0.01,
+    "glassHaze": 0.0,
+    "gradientStops": [
+      {
+        "position": 0.0,
+        "r": 0.8500000238418579,
+        "g": 0.1599999964237213,
+        "b": 0.14000000059604645
+      },
+      {
+        "position": 0.25,
+        "r": 0.949999988079071,
+        "g": 0.6200000047683716,
+        "b": 0.11999999731779099
+      },
+      {
+        "position": 0.5,
+        "r": 0.25,
+        "g": 0.6800000071525574,
+        "b": 0.3199999928474426
+      },
+      {
+        "position": 0.75,
+        "r": 0.11999999731779099,
+        "g": 0.46000000834465027,
+        "b": 0.8199999928474426
+      },
+      {
+        "position": 1.0,
+        "r": 0.550000011920929,
+        "g": 0.2199999988079071,
+        "b": 0.699999988079071
+      }
+    ],
+    "reflectionIntensity": 0.0,
+    "emissiveIntensity": 0.0,
+    "sssIntensity": 0.0,
+    "sssRadius": 0.1,
+    "sssColor": [
+      1.0,
+      0.4,
+      0.2
+    ]
+  },
+  "effects": {
+    "dofEnabled": false,
+    "focalDistance": 2.5,
+    "aperture": 0.02,
+    "dofSamples": 16,
+    "anamorphicRatio": 1.0,
+    "bokehBlades": 0,
+    "bokehRotation": 0.0,
+    "opticalVignettingStrength": 0.0,
+    "tiltShiftEnabled": false,
+    "tiltAngleX": 0.0,
+    "tiltAngleY": 0.0,
+    "dofChromaticStrength": 0.0,
+    "pathTracingEnabled": true,
+    "maxBounces": 8,
+    "causticsEnabled": false,
+    "causticPhotons": 512,
+    "causticRadius": 3.0,
+    "causticCenter": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "roughness": 0.6,
+    "skyIntensity": 1.0,
+    "indirectMultiplier": 0.5,
+    "skyType": 3,
+    "envMap": null,
+    "cloudDensity": 0.5,
+    "nebulaColor": [
+      0.25,
+      0.35,
+      0.75
+    ],
+    "nebulaTint": 0.0,
+    "skySpeed": 1.0,
+    "skyTime": 0.0,
+    "skyParallax": 0.25,
+    "projectionMode": 0,
+    "lensEffectsEnabled": false,
+    "lensDirtIntensity": 0.0,
+    "starburstIntensity": 0.0,
+    "volumetricFogEnabled": true,
+    "fogDensity": 0.05,
+    "fogColor": [
+      0.78,
+      0.86,
+      0.95
+    ],
+    "fogScattering": 0.5,
+    "fogSteps": 32,
+    "fogHalo": false,
+    "shutterAngle": 180.0,
+    "neeEnabled": true,
+    "coneTracingEnabled": true,
+    "detailLOD": 0.0,
+    "detailLODMax": 24,
+    "deepPrecision": false,
+    "fudgeFactor": 1.0,
+    "refinementSteps": 4,
+    "stepRelaxation": 0.0,
+    "adaptiveSampling": false,
+    "varianceThreshold": 5.0E-4,
+    "minAdaptiveSamples": 16,
+    "erosionEnabled": false,
+    "erosionStrength": 0.5,
+    "erosionTime": 0.0,
+    "erosionScale": 1.0,
+    "erosionType": 0,
+    "crystalEnabled": false,
+    "crystalStrength": 0.5,
+    "crystalTime": 0.0,
+    "crystalScale": 1.0,
+    "crystalSharpness": 2.0,
+    "mossEnabled": false,
+    "mossStrength": 0.5,
+    "mossTime": 0.0,
+    "mossScale": 1.0,
+    "mossColorR": 0.15,
+    "mossColorG": 0.35,
+    "mossColorB": 0.08,
+    "mossNormalThreshold": 0.3,
+    "booleanEnabled": false,
+    "booleanOp": 1,
+    "boolSecondaryType": null,
+    "boolOffsetX": 0.5,
+    "boolOffsetY": 0.0,
+    "boolOffsetZ": 0.0,
+    "boolScale": 1.0,
+    "boolBlend": 0.0,
+    "boolRotX": 0.0,
+    "boolRotY": 0.0,
+    "boolRotZ": 0.0,
+    "nestThreshold": 0.1,
+    "nestRepeatScale": 5.0,
+    "nestRotation": 0.0,
+    "nestMix": 1.0,
+    "oceanEnabled": true,
+    "oceanHeight": -0.25,
+    "oceanColor": [
+      0.05,
+      0.32,
+      0.38
+    ],
+    "oceanWaveScale": 2.0,
+    "oceanWaveHeight": 0.05,
+    "oceanSpeed": 1.0,
+    "oceanTime": 0.0,
+    "oceanClarity": 1.5
+  },
+  "fractalParams": {
+    "graph": {
+      "type": "csg",
+      "op": "UNION",
+      "blend": 0.0,
+      "left": {
+        "type": "material",
+        "materialType": 0,
+        "colorMode": 1,
+        "colorR": 0.800000011920929,
+        "colorG": 0.7400000095367432,
+        "colorB": 0.5799999833106995,
+        "roughness": 1.0,
+        "metallic": 0.0,
+        "ior": -1.0,
+        "emission": -1.0,
+        "child": {
+          "type": "transform",
+          "mode": "STANDARD",
+          "axis": 1,
+          "offset": [
+            0.0,
+            -1.5,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "frequency": 1.0,
+          "child": {
+            "type": "primitive",
+            "primitiveType": "BOX",
+            "sizeX": 10.0,
+            "sizeY": 0.10000000149011612,
+            "sizeZ": 10.0,
+            "rounding": 0.0,
+            "shell": 0.0
+          }
+        }
+      },
+      "right": {
+        "type": "material",
+        "materialType": 0,
+        "colorMode": 1,
+        "colorR": 0.8600000143051147,
+        "colorG": 0.699999988079071,
+        "colorB": 0.5199999809265137,
+        "roughness": 0.800000011920929,
+        "metallic": 0.0,
+        "ior": -1.0,
+        "emission": -1.0,
+        "child": {
+          "type": "transform",
+          "mode": "STANDARD",
+          "axis": 1,
+          "offset": [
+            0.0,
+            0.05000000074505806,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "frequency": 1.0,
+          "child": {
+            "type": "transform",
+            "mode": "STANDARD",
+            "axis": 1,
+            "offset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": 0.8999999761581421,
+            "frequency": 1.0,
+            "child": {
+              "type": "fractal",
+              "fractalType": "BRISTORBROT",
+              "params": {
+                "maxIterations": 15,
+                "bailout": 4.0,
+                "juliaCx": 0.0,
+                "juliaCy": 0.0,
+                "juliaCz": 0.0
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "postProcess": null,
+  "animation": null
+}

@@ -4,7 +4,6 @@ import org.fractalizer.fractals.AbstractFractalParams;
 import org.fractalizer.fractals.AnimatableParameter;
 import org.fractalizer.fractals.NodeGraphParams;
 import org.fractalizer.graph.FractalNode;
-import org.fractalizer.graph.GraphCompiler;
 import org.fractalizer.graph.GraphNode;
 import org.fractalizer.graph.HybridNode;
 
@@ -77,45 +76,14 @@ public final class ParamKnobs {
     }
 
     private static void addHybrid(String prefix, HybridNode hn, List<Knob> out) {
-        out.add(new Knob(prefix + "Julia Cx", hn::getJuliaCx, v -> hn.setJuliaCx((float) v), 0.5));
-        out.add(new Knob(prefix + "Julia Cy", hn::getJuliaCy, v -> hn.setJuliaCy((float) v), 0.5));
-        out.add(new Knob(prefix + "Julia Cz", hn::getJuliaCz, v -> hn.setJuliaCz((float) v), 0.5));
-        List<HybridNode.Step> steps = hn.getSteps();
-        for (int i = 0; i < steps.size(); i++) {
-            HybridNode.Step st = steps.get(i);
-            String sp = prefix + "step " + (i + 1) + " " + st.getType().getDisplayName() + ": ";
-            for (String decl : GraphCompiler.stepUniforms(st.getType())) {
-                String u = decl.substring(decl.indexOf('$') + 1);
-                switch (u) {
-                    case "power" -> out.add(knob(sp + "power", st::getPower, st::setPower));
-                    case "scale" -> out.add(knob(sp + "scale", st::getScale, st::setScale));
-                    case "foldLimit" -> out.add(knob(sp + "fold limit", st::getFoldLimit, st::setFoldLimit));
-                    case "minRadius" -> out.add(knob(sp + "min radius", st::getMinRadius, st::setMinRadius));
-                    case "fixedRadius" -> out.add(knob(sp + "fixed radius", st::getFixedRadius, st::setFixedRadius));
-                    case "radius" -> out.add(knob(sp + "radius", st::getRadius, st::setRadius));
-                    case "dist" -> out.add(knob(sp + "distance", st::getDist, st::setDist));
-                    case "offset", "normal" -> {
-                        out.add(knob(sp + "offset X", st::getOffsetX, st::setOffsetX));
-                        out.add(knob(sp + "offset Y", st::getOffsetY, st::setOffsetY));
-                        out.add(knob(sp + "offset Z", st::getOffsetZ, st::setOffsetZ));
-                    }
-                    case "rot", "rotIter" -> {
-                        out.add(new Knob(sp + "rotate X", st::getRotX, v -> st.setRotX((float) v), 20));
-                        out.add(new Knob(sp + "rotate Y", st::getRotY, v -> st.setRotY((float) v), 20));
-                        out.add(new Knob(sp + "rotate Z", st::getRotZ, v -> st.setRotZ((float) v), 20));
-                    }
-                    case "twist" -> out.add(new Knob(sp + "twist", st::getRotX, v -> st.setRotX((float) v), 20));
-                    default -> { }   // count: an integer symmetry order, not a knob
-                }
-            }
+        for (AnimatableParameter ap : hn.getAnimatableParameters()) {
+            double v0 = ((Number) ap.getter().get()).doubleValue();
+            boolean angle = ap.name().contains(".rot"), julia = ap.name().startsWith("julia");
+            out.add(new Knob(prefix + ap.displayName(),
+                    () -> ((Number) ap.getter().get()).doubleValue(),
+                    v -> ap.setter().accept((float) v),
+                    angle ? 20 : julia ? 0.5 : scaleFor(v0)));
         }
-    }
-
-    private interface FloatGetter { float get(); }
-    private interface FloatSetter { void set(float v); }
-
-    private static Knob knob(String name, FloatGetter g, FloatSetter s) {
-        return new Knob(name, () -> g.get(), v -> s.set((float) v), scaleFor(g.get()));
     }
 
     /** A change is noticeable at a fraction of the value; near zero, of half a unit. */

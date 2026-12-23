@@ -239,7 +239,12 @@ public class HeadlessRenderer {
         Camera camera = params.getCamera();
 
         // Camera position
-        applyFloat3Track(timeline, "camPos", (v) -> camera.setPosition(v[0], v[1], v[2]));
+        AnimationTrack<?> eye = timeline.getTrack("camPos");
+        if (eye != null && eye.hasKeyframes()) {
+            Object at = timeline.getValue("camPos");
+            if (at instanceof double[] v) camera.setPosition(v[0], v[1], v[2]);
+            else if (at instanceof float[] v) camera.setPosition(v[0], v[1], v[2]);
+        }
 
         // Camera rotation
         applyFloat3Track(timeline, "camQuat", (v) -> {
@@ -278,6 +283,7 @@ public class HeadlessRenderer {
 
         // Ocean
         applyFloatTrack(timeline, "oceanTime", params::setOceanTime);
+        applyFloatTrack(timeline, "skyTime", params::setSkyTime);
 
         // Boolean/Morph blend
         applyFloatTrack(timeline, "boolBlend", params::setBoolBlend);
@@ -360,6 +366,9 @@ public class HeadlessRenderer {
             if (value instanceof float[] arr) return arr;
             return new float[]{0, 0, 0};
         }
+        if (targetType == double[].class && value instanceof List<?> list) {
+            return list.stream().mapToDouble(v -> ((Number) v).doubleValue()).toArray();
+        }
         return value;
     }
 
@@ -369,6 +378,7 @@ public class HeadlessRenderer {
             case "Integer" -> Integer.class;
             case "Double" -> Double.class;
             case "float[]" -> float[].class;
+            case "double[]" -> double[].class;
             default -> null;
         };
     }

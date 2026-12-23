@@ -78,7 +78,13 @@ public class SceneBrowser {
     }
 
     /** One shipped preset, from {@code /thumbs/presets/index.txt}. */
-    public record PresetEntry(String name, String type, String description) {}
+    public record PresetEntry(String name, String type, String description) {
+        /** A preset that carries an animation: shown in the Films tab, not among the scenes. */
+        boolean isFilm() { return name.startsWith(FILM); }
+    }
+
+    /** What the name of an animated preset starts with. */
+    static final String FILM = "FILM_";
 
     static final int THUMB_W = 320, THUMB_H = 180;
     static final String THUMBS = "/thumbs/";
@@ -88,9 +94,11 @@ public class SceneBrowser {
     private final Stage stage;
     private final Host host;
     private final GLSLFractalizerController controller;
-    private final List<PresetEntry> presets;
+    private final List<PresetEntry> presets, films;
     private final TabPane tabs = new TabPane();
+    private final Tab discoveries;
     private final FlowPane presetGrid = new FlowPane(8, 8);
+    private final FlowPane filmGrid = new FlowPane(8, 8);
     private final FlowPane chainGrid = new FlowPane(8, 8);
 
     // Discoveries
@@ -115,11 +123,13 @@ public class SceneBrowser {
     public SceneBrowser(Window owner, GLSLFractalizerController controller, Host host) {
         this.host = host;
         this.controller = controller;
-        this.presets = shippedPresets();
-        for (PresetEntry p : presets) {
-            String caption = p.name().replace('_', ' ');
+        List<PresetEntry> shipped = shippedPresets();
+        this.presets = shipped.stream().filter(p -> !p.isFilm()).toList();
+        this.films = shipped.stream().filter(PresetEntry::isFilm).toList();
+        for (PresetEntry p : shipped) {
+            String caption = (p.isFilm() ? p.name().substring(FILM.length()) : p.name()).replaceFirst("_V$", " (vertical)").replace('_', ' ');
             String tip = p.description().isBlank() ? p.type() : p.type() + " — " + p.description();
-            presetGrid.getChildren().add(tile(THUMBS + "presets/" + p.name() + ".jpg", caption, tip,
+            (p.isFilm() ? filmGrid : presetGrid).getChildren().add(tile(THUMBS + "presets/" + p.name() + ".jpg", caption, tip,
                     () -> host.loadPreset(p.name())));
         }
         for (HybridPresets.Preset p : HybridPresets.all()) {
@@ -129,10 +139,14 @@ public class SceneBrowser {
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         tabs.getTabs().add(new Tab("Presets (" + presets.size() + ")", scroll(presetGrid,
                 "Scenes shipped with the app, as File > Load would open them. Click one to load it.")));
+        tabs.getTabs().add(new Tab("Films (" + films.size() + ")", scroll(filmGrid,
+                "Scenes with their animation. Click one to load it, then Play in the timeline; the Export tab makes the "
+                + "video. The tooltip gives the size it was framed for.")));
         tabs.getTabs().add(new Tab("Hybrid chains (" + HybridPresets.all().size() + ")", scroll(chainGrid,
                 "Formulas composed inside one iteration loop. Click one to load it as the scene's node graph, "
                 + "framed as in its thumbnail; the Node Graph editor then shows its steps.")));
-        tabs.getTabs().add(discoveriesTab());
+        discoveries = discoveriesTab();
+        tabs.getTabs().add(discoveries);
 
         Scene scene = new Scene(tabs, THUMB_W * 3 + 8 * 4 + 40, 720);
         if (owner != null && owner.getScene() != null) {
@@ -153,7 +167,7 @@ public class SceneBrowser {
 
     /** Open the browser on the Discoveries tab. */
     public void showDiscoveries() {
-        tabs.getSelectionModel().select(2);
+        tabs.getSelectionModel().select(discoveries);
         show();
     }
 
@@ -508,6 +522,9 @@ public class SceneBrowser {
 
     // ---------------------------------------------------------------- for tests
 
+    /** The animated presets shown in the Films tab, in order. */
+    public List<String> filmNames() { return films.stream().map(PresetEntry::name).toList(); }
+
     /** The preset names shown, in order. */
     public List<String> presetNames() {
         List<String> names = new ArrayList<>();
@@ -515,7 +532,7 @@ public class SceneBrowser {
         return names;
     }
 
-    /** Click the n-th tile of a tab (0 = presets, 1 = chains, 2 = discoveries). */
+    /** Click the n-th tile of a grid (0 = presets, 1 = chains, 2 = discoveries, 3 = films). */
     void clickTile(int tab, int index) {
         grid(tab).getChildren().get(index).getOnMouseClicked().handle(null);
     }
@@ -541,7 +558,7 @@ public class SceneBrowser {
     String secondLabel() { return second == null ? null : second.discovery.label(); }
 
     private FlowPane grid(int tab) {
-        return switch (tab) { case 0 -> presetGrid; case 1 -> chainGrid; default -> foundGrid; };
+        return switch (tab) { case 0 -> presetGrid; case 1 -> chainGrid; case 3 -> filmGrid; default -> foundGrid; };
     }
 
     javafx.scene.Parent root() { return stage.getScene().getRoot(); }

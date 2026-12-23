@@ -159,4 +159,17 @@ public enum Easing {
         }
         return result;
     }
+
+    /** The same in double: a camera position on its way to a surface point. */
+    public double[] interpolate(double[] start, double[] end, double t) {
+        if (start.length != end.length) {
+            throw new IllegalArgumentException("Arrays must have same length");
+        }
+        double[] result = new double[start.length];
+        double easedT = apply(t);
+        for (int i = 0; i < start.length; i++) {
+            result[i] = start[i] + (end[i] - start[i]) * easedT;
+        }
+        return result;
+    }
 }
