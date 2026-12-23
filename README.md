@@ -10,7 +10,7 @@ raymarching, path tracing and a full post-processing chain.
 ![OpenGL](https://img.shields.io/badge/OpenGL-4.3-5586A4)
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-red)](LICENSE)
 
-![Julia Mandelbulb cluster found by the autonomous prospector, rendered with path tracing over a procedural ocean](docs/gallery/hero.jpg)
+![An orange coral, a Benesi pine tree, standing on a calm sea at night with its reflection and the stars](docs/gallery/hero.jpg)
 
 ---
 
@@ -28,8 +28,6 @@ scene, live. All were rendered by the app at 1280×720 with 256 samples per pixe
 
 ### Worlds
 
-![An orange coral, a Benesi pine tree, standing on a calm sea at night with its reflection and the stars](docs/gallery/coral.jpg)
-
 | | | |
 |:---:|:---:|:---:|
 | ![A tree of bone in a storm, warm light on one side and blue on the other](docs/gallery/bones.jpg) | ![A striped shell on a dark sea, islands behind it](docs/gallery/nautilus.jpg) | ![Rings of green stone around a small planet, shattering into debris](docs/gallery/rings.jpg) |
@@ -37,7 +35,7 @@ scene, live. All were rendered by the app at 1280×720 with 256 samples per pixe
 | ![Green stone lace seen very close, light coming through it](docs/gallery/jade.jpg) | ![A shape half smooth and golden, half bursting into pink needles](docs/gallery/nova.jpg) | ![The inside of a golden Menger sponge around a bright star](docs/gallery/caged_star.jpg) |
 | **Jade** — Mandelbulb, very close<br>[`JADE.frac`](presets/JADE.frac) | **Nova** — Riemann Sphere<br>[`NOVA.frac`](presets/NOVA.frac) | **Caged star** — hollowed Menger sponge<br>[`CAGED_STAR.frac`](presets/CAGED_STAR.frac) |
 
-The coral is [`CORAL.frac`](presets/CORAL.frac). In these seven the sky, the sea and the haze are
+The coral at the top of this page is [`CORAL.frac`](presets/CORAL.frac). In these seven the sky, the sea and the haze are
 computed like the rest, with no photograph behind; they were rendered in 4K and reduced. The coral,
 the bones, the nautilus, the rings and the nova also move: see *Films* below.
 
