@@ -32,6 +32,7 @@ Creative feature ideas for Fractaliz3r. Status: IDEA (not started), IN PROGRESS,
 | 40 | A formula that says what it is made of | `surface()` in a custom formula: colour, light given off, roughness and metal point by point; `gRayKind`, `// @finest`. See docs/FEATURES.md § Custom Shader Editor |
 | 41 | The aurora | A sixth computed sky, animated. See docs/RENDERING.md § Cinematic Rendering Pipeline |
 | 42 | The sliders of a formula in the timeline | Each `float` a custom formula declares with `@param` is a track, and a number Variations may nudge. `FILM_NOEL_MAKING` grows its fir with one. See docs/FEATURES.md § Custom Shader Editor |
+| 43 | Branches | A step whose every branch is the whole shape again: firs, ferns, horns, ammonites, garlands, snow crystals, by its curl. Six chains. See docs/NODE_GRAPH.md § Branches |
 
 ## Rejected
 
@@ -107,7 +108,7 @@ kept when nothing is in front. Ctrl+click and the sliders stay as they are.
 
 ### 14. New Fractal Formulas
 **Status:** MOSTLY DONE — Mandelorus done; the rest of the list that could be written as a
-sequence of maps now lives in the hybrid step library (38 step types, HybridPresets), reachable
+sequence of maps now lives in the hybrid step library (39 step types, HybridPresets), reachable
 without writing a formula. Amazing Surf, Benesi (T1 fold and mag transform), Kaliset,
 Pseudo-Kleinian, Riemann Sphere, octahedral and icosahedral KIFS, the cosine bulb, per-iteration
 rotation, twist, plane and kaleidoscope folds, and per-step iteration gating came in the same

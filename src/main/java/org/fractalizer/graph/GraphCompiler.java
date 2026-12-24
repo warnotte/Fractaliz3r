@@ -1191,6 +1191,9 @@ public class GraphCompiler {
         boolean onlyShapes = shapes && hn.getDeMode() == HybridNode.DEMode.SHAPES;
         String shapeArgs = shapes ? ", sh, ac" : "";
         String shapeVars = shapes ? "    float sh = 1e10;\n    float ac = 0.0;\n" : "";
+        for (int i = 0; i < steps.size(); i++) {
+            if (steps.get(i).getType() == HybridNode.StepType.BRANCHES) sb.append(BRANCHES_FUNCTIONS.formatted(p + "_s" + i + "_"));
+        }
         sb.append("void ").append(p).append("_chain(inout vec3 z, inout float dr, vec3 c, int i")
           .append(shapes ? ", inout float sh, inout float ac" : "").append(") {\n");
         for (int i = 0; i < steps.size(); i++) {
@@ -1316,6 +1319,7 @@ public class GraphCompiler {
             case SHELL_FOLD -> List.of("float $radius", "float $scale");
             case TILE_FOLD -> List.of("vec3 $offset");
             case SMOOTH_FOLD -> List.of("float $foldLimit");
+            case BRANCHES -> List.of("vec4 $turn", "vec4 $stem", "vec4 $side", "vec4 $limb", "vec4 $whorl", "vec4 $hull", "vec4 $bend", "int $count");
             case ROTATE -> List.of("mat3 $rot");
             case ROTATE_ITER -> List.of("vec3 $rotIter");
             case TWIST -> List.of("float $twist");
@@ -1439,6 +1443,188 @@ public class GraphCompiler {
         double t = Math.sqrt((c - 1) / (c + 1));
         return new float[]{(float) ((t + 1 / t) / 2), (float) ((1 / t - t) / 2), -1f};
     }
+
+    /**
+     * What the Branches step calls, see {@link BranchShape}; everything here is seen from the tip,
+     * the root being at (0, -1, 0). A stem: its distance. Hull: how far a point is from what holds
+     * the whole shape, a flattened cone that bends with it. Limbs: the two branches nearest to a
+     * point by their hulls, the point in the frame of each, and the distance to the others.
+     */
+    private static final String BRANCHES_FUNCTIONS = """
+        float %1$sstemAt(vec3 p) {
+            const vec3 _P = vec3(0.0, -1.0, 0.0);
+            vec3 _u = %1$sturn.xyz;
+            float _w = %1$sturn.w;
+            vec3 _t = %1$sstem.xyz;
+            float _lq = %1$slimb.x;
+            float _r = max(length(p), 1e-9);
+            float _kr = log(_r) / _lq;
+            float _pu = dot(p, _u);
+            vec3 _pc = cross(_u, p);
+            bool _curled = %1$sside.w > 0.5;
+            float _k1 = 0.0;
+            if (_curled) {
+                vec3 _a0 = _P - _u * dot(_P, _u);
+                float _phi = atan(-dot(_pc, _a0), dot(p, _a0));
+                _k1 = (6.2831853 * floor((_kr * _w - _phi) / 6.2831853) + _phi) / _w;
+            }
+            float _d = _r;
+            float _reach = _curled ? 0.25 * _t.y : _t.y;     // how far the stem follows its tangent
+            int _arms = _curled ? 3 : 1;
+            for (int _j = 0; _j < _arms; _j++) {
+                float _k = _kr;
+                if (_j > 0) _k = _k1 + float(_j - 1) * 6.2831853 / _w;
+                _k = max(_k, 0.0);
+                float _e = exp(_k * _lq);
+                float _c = cos(_k * _w);
+                float _s = sin(_k * _w);
+                vec3 _v = (p * _c - _pc * _s + _u * (_pu * (1.0 - _c))) / _e - _P;
+                float _h = clamp(dot(_v, _t), -min(_reach, _k * %1$sstem.w), _reach);
+                _d = min(_d, (length(_v - _t * _h) - %1$swhorl.w) * _e);
+            }
+            return _d;
+        }
+
+        float %1$shullAt(vec3 b) {
+            float _h = clamp(b.y, 0.0, 1.0);
+            float _rx = mix(%1$shull.x, %1$shull.y, _h);
+            float _rz = mix(%1$shull.z, %1$shull.w, _h);
+            vec3 _v = vec3(b.x, b.y - _h, b.z - (%1$sbend.x + _h * (%1$sbend.y + _h * %1$sbend.z)));
+            vec3 _a = vec3(_v.x / _rx, _v.y / min(_rx, _rz), _v.z / _rz);
+            vec3 _b = vec3(_a.x / _rx, _a.y / min(_rx, _rz), _a.z / _rz);
+            float _k = length(_a);
+            return _k * (_k - 1.0) / max(length(_b), 1e-9);
+        }
+
+        float %1$slimbsAt(vec3 p, out vec3 q1, out float s1, out vec3 q2, out float s2, out float d2, out float rest) {
+            const vec3 _P = vec3(0.0, -1.0, 0.0);
+            vec3 _u = %1$sturn.xyz;
+            float _w = %1$sturn.w;
+            vec3 _t = %1$sstem.xyz;
+            float _lq = %1$slimb.x;
+            float _se = %1$slimb.y;
+            float _r = max(length(p), 1e-9);
+            float _kr = log(_r) / _lq;
+            float _pu = dot(p, _u);
+            vec3 _pc = cross(_u, p);
+            float _c0 = cos(_kr * _w);
+            float _s0 = sin(_kr * _w);
+            vec3 _v0 = (p * _c0 - _pc * _s0 + _u * (_pu * (1.0 - _c0))) / _r - _P;
+            float _h0 = dot(_v0, _t);
+            float _f = _h0 - length(_v0 - _t * _h0) * %1$slimb.z / max(%1$slimb.w, 0.1);
+            float _kb = _kr + log(max(1.0 - _f * _t.y, 0.05)) / _lq;
+            float _first = max(floor(_kb - 0.5 * %1$sbend.w + 1.0), %1$swhorl.z);
+            vec3 _e1 = %1$sside.xyz;
+            vec3 _e2 = cross(_e1, _t);
+            float d1 = 1e9;
+            d2 = 1e9;
+            rest = 1e9;
+            q1 = p;
+            q2 = p;
+            s1 = 1.0;
+            s2 = 1.0;
+            int _whorls = int(%1$sbend.w);
+            int _pair = (%1$scount == 1) ? 1 : 2;
+            for (int _j = 0; _j < _whorls; _j++) {
+                float _k = _first + float(_j);
+                float _e = exp(_k * _lq);
+                float _c = cos(_k * _w);
+                float _s = sin(_k * _w);
+                vec3 _v = (p * _c - _pc * _s + _u * (_pu * (1.0 - _c))) / _e - _P;
+                float _a = dot(_v, _t);
+                float _x = dot(_v, _e1);
+                float _y = dot(_v, _e2);
+                float _nx = -abs(_x);
+                float _ny = _y;
+                if (%1$scount == 2) {
+                    _x = abs(_x);
+                } else {
+                    float _sec = 6.2831853 / float(%1$scount);
+                    float _g = atan(_y, _x);
+                    _g = _g - _sec * floor(_g / _sec + 0.5);
+                    float _l = sqrt(_x * _x + _y * _y);
+                    _x = _l * cos(_g);
+                    _y = _l * sin(_g);
+                    float _m = (_y < 0.0) ? -1.0 : 1.0;
+                    _nx = _x * %1$swhorl.x + _m * _y * %1$swhorl.y;
+                    _ny = _y * %1$swhorl.x - _m * _x * %1$swhorl.y;
+                }
+                for (int _i = 0; _i < _pair; _i++) {
+                    float _xi = (_i == 0) ? _x : _nx;
+                    float _yi = (_i == 0) ? _y : _ny;
+                    vec3 _b = vec3(%1$slimb.z * _xi - %1$slimb.w * _a, %1$slimb.w * _xi + %1$slimb.z * _a, _yi) / _se;
+                    float _sb = _se * _e;
+                    float _n = %1$shullAt(_b) * _sb;
+                    if (_n < d1) {
+                        rest = min(rest, max(d2, 0.05 * s2));
+                        d2 = d1;
+                        q2 = q1;
+                        s2 = s1;
+                        d1 = _n;
+                        q1 = _b + _P;
+                        s1 = _sb;
+                    } else if (_n < d2) {
+                        rest = min(rest, max(d2, 0.05 * s2));
+                        d2 = _n;
+                        q2 = _b + _P;
+                        s2 = _sb;
+                    } else {
+                        rest = min(rest, max(_n, 0.05 * _sb));
+                    }
+                }
+            }
+            return d1;
+        }
+
+        float %1$sinside(vec3 q) {
+            vec3 _q1;
+            vec3 _q2;
+            float _s1;
+            float _s2;
+            float _d2;
+            float _rest;
+            float _d = %1$slimbsAt(q, _q1, _s1, _q2, _s2, _d2, _rest);
+            return min(%1$sstemAt(q), _d);
+        }
+
+        """;
+
+    /**
+     * The Branches step. A chain follows one point, so the step adds the stem, then hands the point
+     * to one branch; the others bound the distance. Where two branches reach for the point, the one
+     * whose own stem or branches come nearest has it: judged by their hulls alone, half of the
+     * leaflets of a fern were cut where its fronds overlap, against one in twenty-five.
+     */
+    private static final String BRANCHES_BODY = """
+        {
+            vec3 _p = (z - vec3(0.0, 1.0, 0.0)) * 0.5;
+            float _d = %1$sstemAt(_p) * 2.0;
+        """ + ADD_SHAPE + """
+            vec3 _q1;
+            vec3 _q2;
+            float _s1;
+            float _s2;
+            float _d2;
+            float _rest;
+            float _d1 = %1$slimbsAt(_p, _q1, _s1, _q2, _s2, _d2, _rest);
+            float _other = _d2;
+            if (_d2 < 0.25 * _s2) {
+                float _g1 = %1$sinside(_q1) * _s1;
+                float _g2 = %1$sinside(_q2) * _s2;
+                _other = max(_g1, _g2);
+                if (_g2 < _g1) {
+                    _q1 = _q2;
+                    float _swap = _s1;
+                    _s1 = _s2;
+                    _s2 = _swap;
+                }
+            }
+            _d = min(_rest, max(_other, 0.05 * _s2)) * 2.0;
+        """ + ADD_SHAPE + """
+            z = _q1 * 2.0 + vec3(0.0, 1.0, 0.0);
+            dr = dr / _s1;
+        }
+        """;
 
     /** Where the curved mirror cuts the edge that leaves the origin. */
     private static float honeycombHalfEdge(HybridNode.Step st) {
@@ -1829,6 +2015,7 @@ public class GraphCompiler {
                     z = z * (2.0 * _s - vec3(1.0));
                 }
                 """).formatted(u).indent(4);
+            case BRANCHES -> BRANCHES_BODY.formatted(u).indent(4);
             case SHAPE_BALL -> ("""
                 {
                     float _d = length(z - %1$soffset) - %1$sradius;
@@ -1859,9 +2046,10 @@ public class GraphCompiler {
         for (int i = 0; i < steps.size(); i++) {
             HybridNode.Step st = steps.get(i);
             String u = id + "_s" + i + "_";
+            BranchShape branches = st.getType() == HybridNode.StepType.BRANCHES ? new BranchShape(st) : null;
             for (String decl : stepUniforms(st.getType())) {
                 String name = decl.substring(decl.indexOf('$') + 1);
-                uniforms.put(u + name, stepUniformValue(st, name));
+                uniforms.put(u + name, branches != null && !name.equals("count") ? branches.value(name) : stepUniformValue(st, name));
             }
         }
     }

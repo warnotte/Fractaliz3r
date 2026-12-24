@@ -173,6 +173,15 @@ public final class HybridPresets {
         return s;
     }
 
+    /** Whorls of branches, each the whole shape: how many, their size, the ratio from a whorl to
+     *  the next, their lean; then the twist and the curl of the stem, and its thickness. */
+    private static Step branches(int count, float size, float spacing, float lean, float twist, float curl, float thickness) {
+        Step s = new Step(StepType.BRANCHES);
+        s.setCount(count); s.setScale(size); s.setFoldLimit(spacing); s.setRotZ(lean);
+        s.setRotY(twist); s.setRotX(curl); s.setMinRadius(thickness);
+        return s;
+    }
+
     /** On the first pass only. */
     private static Step once(Step s) { return gated(s, 0, 1, 1); }
 
@@ -428,6 +437,37 @@ public final class HybridPresets {
         p.add(new Preset("Smooth-folded bulb",
                 "BoxBulb without the cuts: a rounded box fold inside a power map.",
                 List.of(bulb(8f), smoothFold(1f), plain(StepType.ADD_C)), 12, 8f, DEMode.LOG, 3f));
+
+        // --- Branches: one step, from a fir to an ammonite, by its curl ---
+
+        p.add(new Preset("Fir of firs",
+                "Whorls of six branches, every branch a whole fir. The Branches step as it comes.",
+                List.of(branches(6, 0.4f, 0.78f, 75f, 30f, 0f, 0.05f)), 5, 1000f, DEMode.SHAPES, 3.2f));
+
+        p.add(new Preset("Fern",
+                "Branches in pairs on a stem that curls a little: a frond made of fronds.",
+                List.of(branches(2, 0.42f, 0.84f, 62f, 0f, 9f, 0.03f)), 5, 1000f, DEMode.SHAPES, 3.4f));
+
+        p.add(new Preset("Ammonite",
+                "The stem wound into a spiral, each branch another ammonite.",
+                List.of(once(rotate(0f, 90f, 0f)), once(folded(StepType.SCALE, 1f, 0f, 0f, -0.7f)),
+                        branches(2, 0.3f, 0.94f, 90f, 0f, 17f, 0.3f)), 4, 1000f, DEMode.SHAPES, 6.4f));
+
+        p.add(new Preset("Spiral garland",
+                "One branch to a whorl on a wound stem: spirals that carry spirals.",
+                List.of(once(rotate(0f, 90f, 0f)), once(folded(StepType.SCALE, 1f, 0f, 0f, -0.7f)),
+                        branches(1, 0.5f, 0.88f, 100f, 0f, 26f, 0.1f)), 4, 1000f, DEMode.SHAPES, 6.8f));
+
+        p.add(new Preset("Snow crystal",
+                "Six arms of branches in pairs, by a kaleidoscope on the first pass.",
+                List.of(once(kaleido(2, 6)), once(folded(StepType.SCALE, 1f, 0f, -1f, 0f)),
+                        branches(2, 0.45f, 0.72f, 60f, 0f, 0f, 0.06f)), 5, 1000f, DEMode.SHAPES, 3.6f));
+
+        p.add(new Preset("Coral star",
+                "Twelve firs from one centre, by the mirrors of an icosahedron on the first pass.",
+                List.of(once(folded(StepType.ICOSA_FOLD, 1f, 0f, 0f, 0f)), once(planeFold(-0.5f, 0.809017f, -0.309017f, 0f)),
+                        once(rotate(31.717f, 0f, 0f)), once(folded(StepType.SCALE, 1f, 0f, -1.1f, 0f)),
+                        branches(5, 0.42f, 0.72f, 60f, 36f, 0f, 0.05f)), 5, 1000f, DEMode.SHAPES, 5.6f));
 
         return p;
     }

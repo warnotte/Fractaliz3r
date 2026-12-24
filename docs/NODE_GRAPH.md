@@ -331,7 +331,7 @@ self-similarity all the way down. Cross-fading two photographs can only ever sho
 is present in one of them; running an image through two filters in alternation,
 repeatedly, cannot.
 
-**Steps.** Thirty-eight steps in five families, applied in order, once per iteration, the
+**Steps.** Thirty-nine steps in five families, applied in order, once per iteration, the
 sequence repeating. The step is the unit of the library: Mandelbulb3D's catalogue of
 formulas is, for the most part, these maps in different orders with different constants.
 
@@ -366,6 +366,7 @@ formulas is, for the most part, these maps in different orders with different co
 | Fold | `SHELL_FOLD` | concentric spherical mirrors, each a ratio larger | radius, scale (ratio) |
 | Fold | `TILE_FOLD` | an endless lattice of plane mirrors | offset (spacing per axis, 0 = none) |
 | Fold | `SMOOTH_FOLD` | the box fold with a rounded corner, `2z/sqrt(1+(z/L)²) - z` | foldLimit |
+| Fold | `BRANCHES` | a stem with whorls of branches, each the whole shape again; adds its own stem | count (branches to a whorl), scale (their size), foldLimit (spacing), rotZ (lean), rotY (twist), rotX (curl), minRadius (thickness), dist (bare stem) |
 | Transform | `ROTATE` | rigid rotation | rotX/Y/Z |
 | Transform | `ROTATE_ITER` | rotation by `angle × iteration index` | rotX/Y/Z per iteration |
 | Transform | `TWIST` | rotate the plane around an axis by `twist × height` | axis, rotX (degrees per unit) |
@@ -434,6 +435,26 @@ radius `0.8165`, `0.7071` and `0.5257` times the distance to the corner for the 
 octahedron and the icosahedron. `ICOSA_FOLD` is Knighty's, two golden planes, and leaves two kinds of
 corner: it takes two balls (*Sphere packing*); `HONEYCOMB` has its own complete fold.
 
+**Branches.** A stem two units high, from `(0,-1,0)` to its tip at `(0,1,0)`. One similarity carries a
+whorl to the next: a shrink by the spacing, a turn by the twist about the stem and by the curl across
+it. Repeated, it draws the stem itself, straight without curl and a logarithmic spiral with one, which
+is why the same step gives a fir, a fern, a horn and an ammonite. A whorl holds `count` branches, each
+the whole shape at `scale`, leaning by `rotZ`; two are mirror images of each other, as on a frond, any
+other number are turned copies. `graph/BranchShape` works the numbers out on the CPU, so every slider
+is a uniform and may move in a film.
+
+A chain follows one point, so at every pass one branch must be chosen, the one the point is nearest to.
+It is chosen by a hull around each candidate: a cone, flattened when the shape is flat, bent along the
+curl, measured on 2000 points of the shape itself. Where two branches compete, the choice looks one
+level further. A wrong choice leaves a small cut. Share of the surface missed at the third level, over
+points of the shape: under 1 % for the ammonite, the garland and the snow crystal, 4 % for the fern,
+about 9 % for the fir and the coral star, whose branches run into each other. More space between
+whorls or smaller branches make it go away.
+
+What suits it: an opening on the first pass (`ROTATIONAL_FOLD`, `TILE_FOLD`, `TWIST`, the mirrors of
+`ICOSA_FOLD`) and solids after it, which hang on every branch. What does not: a power map, a box fold or
+a Menger fold on every pass, which takes the point away from the branch it was chosen for.
+
 **Validation.** `test/HybridLab` renders a set of chains, and its first entries are
 controls: `BULB → ADD_C` must reproduce the plain Mandelbulb, `BOX_FOLD → ADD_C` the
 plain Mandelbox, `BRISTOR → ADD_C` the plain Bristorbrot, and `ABOX_MOD → ADD_C` with the
@@ -446,7 +467,7 @@ Emission follows `PrimitiveNode`: inline GLSL, no `.glsl` file, prefix `h0_`, `h
 and the same leaf contract (`_OrbitTrap`, `_DE`, `_DE_simple`, `_getFactors`), so a
 hybrid plugs into CSG, transforms, effects and materials like any other leaf.
 
-**Chain library.** `HybridPresets` ships forty-six named chains, offered as a "Load a
+**Chain library.** `HybridPresets` ships fifty-two named chains, offered as a "Load a
 chain…" dropdown in the hybrid detail panel, and every step type appears in at least one of
 them (a JUnit test insists on it: a step nobody can reach from the library is a step nobody
 has rendered). The first three entries are the HybridLab controls, reproducing the
@@ -457,8 +478,9 @@ JuliaMorph, the Tetrabrot's 3D section), the Mandelbulb3D / Mandelbulber catalog
 chains (Amazing Surf, Benesi Pine Tree, Kaliset, Pseudo-Kleinian, Riemann Sphere, Octa and
 Icosa KIFS, the cosine bulb, Quaternion Julia), the maps that only exist inside a loop
 (kaleidoscope, per-iteration rotation, twist, plane and sphere folds inside a power map),
-two iteration-gated chains, and fifteen made of mirrors and solids (120-cell, 600-cell,
-Hyperbolic honeycomb, Kleinian spirals, Sphere packing, Endless vault, Mandelbox pipes...).
+two iteration-gated chains, fifteen made of mirrors and solids (120-cell, 600-cell,
+Hyperbolic honeycomb, Kleinian spirals, Sphere packing, Endless vault, Mandelbox pipes...),
+and six made of branches (Fir of firs, Fern, Ammonite, Spiral garland, Snow crystal, Coral star).
 
 A preset carries its `previewDist`, because these live in worlds of very different sizes —
 a Mandelbox is several times a Mandelbulb — and, when it needs one, its Julia constant;

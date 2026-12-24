@@ -1437,6 +1437,16 @@ public class NodeGraphEditor extends VBox {
                 addHybridSlider("Spacing Y", 0, 4, st.getOffsetY(), st::setOffsetY);
                 addHybridSlider("Spacing Z", 0, 4, st.getOffsetZ(), st::setOffsetZ);
             }
+            case BRANCHES -> {
+                addHybridIntSlider("Branches Around", 1, 24, st.getCount(), st::setCount);
+                addHybridSlider("Branch Size", 0.05, 0.9, st.getScale(), st::setScale);
+                addHybridSlider("Spacing", 0.3, 0.96, st.getFoldLimit(), st::setFoldLimit);
+                addHybridSlider("Lean", 0, 170, st.getRotZ(), st::setRotZ);
+                addHybridSlider("Twist", -180, 180, st.getRotY(), st::setRotY);
+                addHybridSlider("Curl", -90, 90, st.getRotX(), st::setRotX);
+                addHybridSlider("Thickness", 0.01, 0.5, st.getMinRadius(), st::setMinRadius);
+                addHybridSlider("Bare Stem", 0, 0.9, st.getDist(), st::setDist);
+            }
             case SMOOTH_FOLD -> addHybridSlider("Fold Limit", 0.1, 4, st.getFoldLimit(), st::setFoldLimit);
             case SHAPE_PIPE -> {
                 addHybridSlider("Thickness", 0.01, 2, st.getMinRadius(), st::setMinRadius);

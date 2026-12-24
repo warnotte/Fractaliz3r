@@ -104,6 +104,9 @@ public class HybridNode extends GraphNode {
         SMOOTH_FOLD(Family.FOLD, "Smooth Fold",
                 "A box fold with a rounded corner: straight in the middle, folded back outside, no edge between."),
 
+        BRANCHES(Family.FOLD, "Branches",
+                "A stem that shrinks towards its tip, with whorls of branches, each one the whole shape again: firs, corals; with a curl, ferns, horns, spirals. Draws its own stem; what the other steps make hangs on every branch."),
+
         // --- Transforms ---
         ROTATE(Family.TRANSFORM, "Rotate",
                 "Rigid rotation between steps."),
@@ -140,7 +143,7 @@ public class HybridNode extends GraphNode {
 
         public Family getFamily() { return family; }
         /** True when the step adds a solid of its own to the set, whatever the estimator. */
-        public boolean addsShape() { return family == Family.SHAPE || this == HONEYCOMB || this == KLEIN_GROUP; }
+        public boolean addsShape() { return family == Family.SHAPE || this == HONEYCOMB || this == KLEIN_GROUP || this == BRANCHES; }
         public String getDisplayName() { return displayName; }
         /** One line on what the step does and which of its parameters matter. */
         public String getHint() { return hint; }
@@ -203,6 +206,7 @@ public class HybridNode extends GraphNode {
                 case SHELL_FOLD -> { radius = 1f; scale = 2f; }
                 case TILE_FOLD -> { offsetX = 1f; offsetY = 0f; offsetZ = 1f; }
                 case SMOOTH_FOLD -> { foldLimit = 1f; }
+                case BRANCHES -> { count = 6; scale = 0.4f; foldLimit = 0.78f; minRadius = 0.05f; rotX = 0f; rotY = 30f; rotZ = 75f; }
                 case INVERT_AT -> { offsetX = 0f; offsetY = 0f; offsetZ = 1f; radius = 1f; iterStart = 0; iterEnd = 1; }
                 case SHAPE_BALL -> { offsetX = 0f; offsetY = 0f; offsetZ = 0f; radius = 0.3f; }
                 case SHAPE_PIPE -> { offsetX = 1f; offsetY = 1f; offsetZ = 0f; minRadius = 0.1f; }
@@ -362,6 +366,15 @@ public class HybridNode extends GraphNode {
                         out.add(number(n + "rotZ", d + "rotate Z", st::getRotZ, st::setRotZ));
                     }
                     case "twist" -> out.add(number(n + "rotX", d + "twist", st::getRotX, st::setRotX));
+                    case "limb" -> {
+                        out.add(number(n + "scale", d + "branch size", st::getScale, st::setScale));
+                        out.add(number(n + "foldLimit", d + "spacing", st::getFoldLimit, st::setFoldLimit));
+                        out.add(number(n + "minRadius", d + "thickness", st::getMinRadius, st::setMinRadius));
+                        out.add(number(n + "rotZ", d + "lean", st::getRotZ, st::setRotZ));
+                        out.add(number(n + "rotY", d + "twist", st::getRotY, st::setRotY));
+                        out.add(number(n + "rotX", d + "curl", st::getRotX, st::setRotX));
+                        out.add(number(n + "dist", d + "bare stem", st::getDist, st::setDist));
+                    }
                     default -> { }   // count: an integer symmetry order, it does not move smoothly
                 }
             }
