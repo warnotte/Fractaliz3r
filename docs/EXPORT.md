@@ -277,7 +277,7 @@ powershell -ExecutionPolicy Bypass -File native/dlss/fetch.ps1 && cp -r dlss tar
 
 # Windows, portable folder: target/portable/Fractaliz3r/Fractaliz3r.exe — no extra tools needed
 jpackage --type app-image --dest target/portable \
-  --name Fractaliz3r --app-version 4.0.1 --vendor "Renaud Warnotte" \
+  --name Fractaliz3r --app-version 4.1.0 --vendor "Renaud Warnotte" \
   --description "Real-time cinematic 3D fractal renderer" \
   --runtime-image target/image --module Fractaliz3r/org.fractalizer.Launcher \
   --icon src/main/resources/icons/fractaliz3r.ico --input target/extras \
@@ -291,7 +291,7 @@ jpackage --type app-image --dest target/portable \
 # Linux, portable folder: target/portable/Fractaliz3r/bin/Fractaliz3r (the image was built on Linux,
 # so the release profile copied the .so files instead of the DLLs)
 jpackage --type app-image --dest target/portable \
-  --name Fractaliz3r --app-version 4.0.1 --vendor "Renaud Warnotte" \
+  --name Fractaliz3r --app-version 4.1.0 --vendor "Renaud Warnotte" \
   --description "Real-time cinematic 3D fractal renderer" \
   --runtime-image target/image --module Fractaliz3r/org.fractalizer.Launcher \
   --icon src/main/resources/icons/fractaliz3r_512.png --input target/extras \
@@ -321,8 +321,8 @@ when a `v*` tag is pushed (WiX is installed with Chocolatey on Windows), then a 
 `Fractaliz3r-<version>-linux.tar.gz` to the release for that tag:
 
 ```bash
-git tag v4.0.1
-git push origin v4.0.1
+git tag v4.1.0
+git push origin v4.1.0
 ```
 
 Before the tag, the version goes in `pom.xml` and in the README's badge.

@@ -10,8 +10,8 @@ class CreditsTest {
     @Test
     void nvidiaIsNamedWhenItsLibraryIsThere() {
         assertTrue(Credits.splashLine(true).contains("NVIDIA GeForce RTX\u2122"));
-        String about = Credits.about("4.0.1", true);
-        assertTrue(about.startsWith("Fractaliz3r 4.0.1\n"));
+        String about = Credits.about("4.1.0", true);
+        assertTrue(about.startsWith("Fractaliz3r 4.1.0\n"));
         assertTrue(about.contains("This software contains source code provided by NVIDIA Corporation."));
     }
 
