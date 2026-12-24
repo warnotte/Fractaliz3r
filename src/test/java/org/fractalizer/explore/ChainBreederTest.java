@@ -64,6 +64,53 @@ class ChainBreederTest {
         assertTrue(changed >= 36, "a mutation should nearly always move something: " + changed + "/40");
     }
 
+    /** The uniforms of a Branches step are worked out from its sliders: a mutation has to move the sliders. */
+    @Test
+    void aMutationMovesTheSlidersOfBranches() {
+        HybridPresets.Preset fir = HybridPresets.all().stream().filter(p -> p.name().equals("Fir of firs")).findFirst().orElseThrow();
+        Random rnd = new Random(4);
+        int moved = 0;
+        for (int i = 0; i < 20; i++) {
+            HybridNode child = new HybridNode();
+            HybridPresets.apply(child, fir);
+            Step before = child.getSteps().get(0).copy();
+            ChainBreeder.mutateParams(child, rnd, 0.25f);
+            Step s = child.getSteps().get(0);
+            assertEquals(StepType.BRANCHES, s.getType());
+            assertTrue(s.getScale() >= 0.15f && s.getScale() <= 0.6f, "branch size " + s.getScale());
+            assertTrue(s.getFoldLimit() >= 0.5f && s.getFoldLimit() <= 0.94f, "spacing " + s.getFoldLimit());
+            assertTrue(s.getRotZ() >= 20f && s.getRotZ() <= 150f, "lean " + s.getRotZ());
+            assertTrue(Math.abs(s.getRotX()) <= 60f, "curl " + s.getRotX());
+            assertTrue(s.getMinRadius() >= 0.01f && s.getMinRadius() <= 0.4f, "thickness " + s.getMinRadius());
+            int changes = 0;
+            if (s.getScale() != before.getScale()) changes++;
+            if (s.getFoldLimit() != before.getFoldLimit()) changes++;
+            if (s.getRotZ() != before.getRotZ()) changes++;
+            if (s.getRotY() != before.getRotY()) changes++;
+            if (s.getMinRadius() != before.getMinRadius()) changes++;
+            if (changes >= 4) moved++;
+        }
+        assertTrue(moved >= 18, "size, spacing, lean, twist and thickness move: " + moved + "/20");
+    }
+
+    /** Under an estimator other than its solids', Branches close into a lump: a swap must not bring them in. */
+    @Test
+    void aSwapBringsBranchesOnlyWhereSolidsAreTheMeasure() {
+        Random rnd = new Random(11);
+        int brought = 0;
+        for (int i = 0; i < 600; i++) {
+            HybridNode parent = randomChain(rnd);
+            boolean had = parent.getSteps().stream().anyMatch(s -> s.getType() == StepType.BRANCHES);
+            HybridNode child = ChainBreeder.mutateStructure(parent, rnd);
+            boolean has = child.getSteps().stream().anyMatch(s -> s.getType() == StepType.BRANCHES);
+            if (has && !had) {
+                brought++;
+                assertEquals(DEMode.SHAPES, child.getDeMode(), child.describeChain());
+            }
+        }
+        assertTrue(brought > 0, "the case was met");
+    }
+
     @Test
     void structuralMutationKeepsAHybridThatCompiles() {
         Random rnd = new Random(5);

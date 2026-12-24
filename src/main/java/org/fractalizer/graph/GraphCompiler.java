@@ -1463,18 +1463,24 @@ public class GraphCompiler {
             vec3 _pc = cross(_u, p);
             bool _curled = %1$sside.w > 0.5;
             float _k1 = 0.0;
+            float _k2 = 0.0;
             if (_curled) {
                 vec3 _a0 = _P - _u * dot(_P, _u);
                 float _phi = atan(-dot(_pc, _a0), dot(p, _a0));
                 _k1 = (6.2831853 * floor((_kr * _w - _phi) / 6.2831853) + _phi) / _w;
+                // The turn inside that one; from far outside the stem, the first turn it has at this bearing
+                // (both would be before the root, and the root alone is further than the stem is).
+                _k2 = _k1 + 6.2831853 / _w;
+                if (_k2 < 0.0) _k2 -= 6.2831853 / _w * floor(_k2 * _w / 6.2831853);
             }
             float _d = _r;
             float _reach = _curled ? 0.25 * _t.y : _t.y;     // how far the stem follows its tangent
             int _arms = _curled ? 3 : 1;
             for (int _j = 0; _j < _arms; _j++) {
                 float _k = _kr;
-                if (_j > 0) _k = _k1 + float(_j - 1) * 6.2831853 / _w;
-                _k = max(_k, 0.0);
+                if (_j == 1) _k = _k1;
+                if (_j == 2) _k = _k2;
+                _k = clamp(_k, 0.0, -30.0 / _lq);       // past that a whorl is 1e-13 of the shape, its size underflows
                 float _e = exp(_k * _lq);
                 float _c = cos(_k * _w);
                 float _s = sin(_k * _w);

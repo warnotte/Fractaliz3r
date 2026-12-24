@@ -124,6 +124,16 @@ public final class ChainBreeder {
                     case "beam" -> st.setMinRadius(st.getMinRadius() * (1f + g(rnd) * a));
                     case "joint" -> st.setFixedRadius(st.getFixedRadius() * (1f + g(rnd) * a));
                     case "twist" -> st.setRotX(st.getRotX() + g(rnd) * a * 20f);
+                    // Branches: what its shader reads is worked out from the sliders, so the sliders are what moves.
+                    // A straight stem stays straight most of the time: a curl makes another plant of it.
+                    case "limb" -> {
+                        st.setScale(near(st.getScale(), st.getScale() * (1f + g(rnd) * a * 0.6f), 0.15f, 0.6f));
+                        st.setFoldLimit(near(st.getFoldLimit(), st.getFoldLimit() + g(rnd) * a * 0.12f, 0.5f, 0.94f));
+                        st.setRotZ(near(st.getRotZ(), st.getRotZ() + g(rnd) * a * 40f, 20f, 150f));
+                        st.setRotY(near(st.getRotY(), st.getRotY() + g(rnd) * a * 40f, -180f, 180f));
+                        if (st.getRotX() != 0f || rnd.nextFloat() < a) st.setRotX(near(st.getRotX(), st.getRotX() + g(rnd) * a * 25f, -60f, 60f));
+                        st.setMinRadius(near(st.getMinRadius(), st.getMinRadius() * (1f + g(rnd) * a), 0.01f, 0.4f));
+                    }
                     default -> { }
                 }
             }
@@ -141,10 +151,19 @@ public final class ChainBreeder {
         return ChainProspector.makesShape(s);
     }
 
-    private static StepType randomOfFamily(Random rnd, Family f, StepType not) {
+    /** Branches stand only in a chain measured by its solids: under another estimator the stretch they
+     *  add at every pass, on a point that stays where it is, closes the shape into a lump. */
+    private static StepType randomOfFamily(Random rnd, Family f, StepType not, boolean bySolids) {
         List<StepType> pool = new ArrayList<>();
-        for (StepType t : StepType.values()) if (t.getFamily() == f && t != not) pool.add(t);
+        for (StepType t : StepType.values()) {
+            if (t.getFamily() == f && t != not && (bySolids || t != StepType.BRANCHES)) pool.add(t);
+        }
         return pool.get(rnd.nextInt(pool.size()));
+    }
+
+    /** A value moved, kept where such shapes hold together; a parent already past that is not pulled back. */
+    private static float near(float from, float v, float lo, float hi) {
+        return Math.max(Math.min(lo, from), Math.min(Math.max(hi, from), v));
     }
 
     private static Step freshStep(Random rnd, StepType t) {
@@ -194,14 +213,16 @@ public final class ChainBreeder {
             case 0 -> {   // swap a shape step for another of its family
                 int i = shapes.get(rnd.nextInt(shapes.size()));
                 Step old = steps.get(i);
-                Step swapped = freshStep(rnd, randomOfFamily(rnd, old.getType().getFamily(), old.getType()));
+                Step swapped = freshStep(rnd, randomOfFamily(rnd, old.getType().getFamily(), old.getType(),
+                        parent.getDeMode() == DEMode.SHAPES));
                 swapped.setIterStart(old.getIterStart()); swapped.setIterEnd(old.getIterEnd()); swapped.setIterEvery(old.getIterEvery());
                 steps.set(i, swapped);
             }
             case 1 -> {   // a transform, before the seed if there is one
                 int last = steps.size();
                 if (last > 0 && steps.get(last - 1).getType() == StepType.ADD_C) last--;
-                steps.add(rnd.nextInt(last + 1), freshStep(rnd, randomOfFamily(rnd, Family.TRANSFORM, null)));
+                steps.add(rnd.nextInt(last + 1), freshStep(rnd, randomOfFamily(rnd, Family.TRANSFORM, null,
+                        parent.getDeMode() == DEMode.SHAPES)));
             }
             case 2 -> steps.remove((int) transforms.get(rnd.nextInt(transforms.size())));
             case 3 -> {   // toggle a gate

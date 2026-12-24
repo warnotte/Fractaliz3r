@@ -441,7 +441,7 @@ it. Repeated, it draws the stem itself, straight without curl and a logarithmic 
 is why the same step gives a fir, a fern, a horn and an ammonite. A whorl holds `count` branches, each
 the whole shape at `scale`, leaning by `rotZ`; two are mirror images of each other, as on a frond, any
 other number are turned copies. `graph/BranchShape` works the numbers out on the CPU, so every slider
-is a uniform and may move in a film.
+is a uniform. All may move in a film but the number of branches around, which is a whole number.
 
 A chain follows one point, so at every pass one branch must be chosen, the one the point is nearest to.
 It is chosen by a hull around each candidate: a cone, flattened when the shape is flat, bent along the
