@@ -80,6 +80,7 @@ public class EffectParityProbe {
             "colour grading=post.colorGradingMode:1", "vignette=post.vignetteEnabled:true;post.vignetteIntensity:0.8",
             "chromatic aberration=post.chromaticAberrationEnabled:true;post.chromaticAberrationIntensity:0.02",
             "sharpening=post.sharpenEnabled:true;post.sharpenIntensity:1",
+            "engraving=post.engraveEnabled:true",
             "lens dirt=post.bloomEnabled:true;post.bloomThreshold:0.4;post.lensEffectsEnabled:true;post.lensDirtIntensity:1",
             "360 projection=projectionMode:1", "normals view=renderMode:1",
     };

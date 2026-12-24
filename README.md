@@ -215,6 +215,10 @@ primitive. Julia mode is available where the formula has a seed.
   computed and displayed size, lighting, DLSS and deep precision, and why one of them is held back.
 - Volumetric fog and god rays (Henyey-Greenstein), depth of field with 9 bokeh presets, anamorphic
   flares, lens dirt, starbursts, bloom, tone mapping, colour grading LUTs, vignette, film grain.
+- Engraving: any scene drawn as ink on paper, with hatching that follows the light and the relief,
+  contours from the depth, the sky left as bare paper and an optional wash of the scene's colours.
+  Nine styles one click away (copperplate, hand-coloured, banknote, sanguine, woodcut, pencil,
+  blueprint, scratchboard, neon), or any ink on any paper.
 
 ### Animation and audio
 

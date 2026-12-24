@@ -2,8 +2,11 @@ package org.fractalizer.ui.panels;
 
 import javafx.geometry.Insets;
 import javafx.scene.control.*;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import org.fractalizer.engine.EngravingStyle;
 import org.fractalizer.engine.GLSLEngine.PostProcessParams;
 import org.fractalizer.fractals.AbstractFractalParams;
 import org.fractalizer.ui.components.EnhancedSlider;
@@ -60,6 +63,11 @@ public class PostProcessingPanel extends ScrollPane implements Refreshable {
     private CheckBox sharpenCheck;
     private EnhancedSlider sharpenIntensitySlider;
 
+    // Engraving
+    private CheckBox engraveCheck;
+    private ColorPicker engraveInkPicker, engravePaperPicker;
+    private EnhancedSlider engraveSpacingSlider, engraveInkSlider, engraveContrastSlider, engraveOutlineSlider, engraveReliefSlider, engraveTintSlider, engraveSkySlider;
+
     public PostProcessingPanel(PostProcessParams params, Supplier<AbstractFractalParams> fractalParamsSupplier, Runnable onUpdate) {
         this.params = params;
         this.fractalParamsSupplier = fractalParamsSupplier;
@@ -100,8 +108,11 @@ public class PostProcessingPanel extends ScrollPane implements Refreshable {
         TitledPane sharpenPane = new TitledPane("Sharpening", createSharpeningSection());
         sharpenPane.setExpanded(false);
 
+        TitledPane engravePane = new TitledPane("Engraving", createEngravingSection());
+        engravePane.setExpanded(false);
+
         panel.getChildren().addAll(presetsPane, tonePane, gradingPane, bloomPane,
-            lensPane, chromaticPane, vignettePane, grainPane, sharpenPane);
+            lensPane, chromaticPane, vignettePane, grainPane, sharpenPane, engravePane);
 
         return panel;
     }
@@ -368,6 +379,80 @@ public class PostProcessingPanel extends ScrollPane implements Refreshable {
         return section;
     }
 
+    private VBox createEngravingSection() {
+        VBox section = new VBox(5);
+
+        engraveCheck = new CheckBox("Engraving");
+        engraveCheck.setSelected(params.engraveEnabled);
+        engraveCheck.setOnAction(e -> {
+            params.engraveEnabled = engraveCheck.isSelected();
+            onUpdate.run();
+        });
+
+        // Ready-made engravings: a button sets every setting below, ink and paper included.
+        FlowPane styles = new FlowPane(5, 5);
+        for (EngravingStyle style : EngravingStyle.values()) {
+            Button button = new Button(style.label);
+            button.setOnAction(e -> {
+                style.apply(params);
+                refreshUI();
+                onUpdate.run();
+            });
+            styles.getChildren().add(button);
+        }
+
+        engraveInkPicker = new ColorPicker(color(params.engraveInkColor));
+        engraveInkPicker.getStyleClass().add(ColorPicker.STYLE_CLASS_BUTTON);
+        engraveInkPicker.setOnAction(e -> { params.engraveInkColor = rgb(engraveInkPicker.getValue()); onUpdate.run(); });
+        engravePaperPicker = new ColorPicker(color(params.engravePaperColor));
+        engravePaperPicker.getStyleClass().add(ColorPicker.STYLE_CLASS_BUTTON);
+        engravePaperPicker.setOnAction(e -> { params.engravePaperColor = rgb(engravePaperPicker.getValue()); onUpdate.run(); });
+        HBox colours = new HBox(8, new Label("Ink Colour"), engraveInkPicker, new Label("Paper"), engravePaperPicker);
+        colours.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+
+        engraveSpacingSlider = new EnhancedSlider("Line Spacing", 2.0, 16.0, params.engraveSpacing, false);
+        engraveSpacingSlider.setPrecision(1);
+        engraveSpacingSlider.setOnAction(v -> { params.engraveSpacing = v.floatValue(); onUpdate.run(); });
+
+        engraveInkSlider = new EnhancedSlider("Ink", 0.2, 2.0, params.engraveInk, false);
+        engraveInkSlider.setPrecision(2);
+        engraveInkSlider.setOnAction(v -> { params.engraveInk = v.floatValue(); onUpdate.run(); });
+
+        engraveContrastSlider = new EnhancedSlider("Contrast", 0.0, 1.5, params.engraveContrast, false);
+        engraveContrastSlider.setPrecision(2);
+        engraveContrastSlider.setOnAction(v -> { params.engraveContrast = v.floatValue(); onUpdate.run(); });
+
+        engraveOutlineSlider = new EnhancedSlider("Outline", 0.0, 1.0, params.engraveOutline, false);
+        engraveOutlineSlider.setPrecision(2);
+        engraveOutlineSlider.setOnAction(v -> { params.engraveOutline = v.floatValue(); onUpdate.run(); });
+
+        engraveReliefSlider = new EnhancedSlider("Follow Relief", 0.0, 2.0, params.engraveRelief, false);
+        engraveReliefSlider.setPrecision(2);
+        engraveReliefSlider.setOnAction(v -> { params.engraveRelief = v.floatValue(); onUpdate.run(); });
+
+        engraveTintSlider = new EnhancedSlider("Colour Wash", 0.0, 1.0, params.engraveTint, false);
+        engraveTintSlider.setPrecision(2);
+        engraveTintSlider.setOnAction(v -> { params.engraveTint = v.floatValue(); onUpdate.run(); });
+
+        engraveSkySlider = new EnhancedSlider("Background", 0.0, 1.0, params.engraveSky, false);
+        engraveSkySlider.setPrecision(2);
+        engraveSkySlider.setOnAction(v -> { params.engraveSky = v.floatValue(); onUpdate.run(); });
+
+        section.getChildren().addAll(engraveCheck, styles, engraveSpacingSlider, engraveInkSlider, engraveContrastSlider, engraveOutlineSlider,
+            engraveReliefSlider, engraveTintSlider, engraveSkySlider, colours);
+        return section;
+    }
+
+    private static Color color(float[] c) {
+        return c != null && c.length == 3 ? Color.color(clamp01(c[0]), clamp01(c[1]), clamp01(c[2])) : Color.BLACK;
+    }
+
+    private static double clamp01(float v) { return Math.max(0.0, Math.min(1.0, v)); }
+
+    private static float[] rgb(Color c) {
+        return new float[]{(float) c.getRed(), (float) c.getGreen(), (float) c.getBlue()};
+    }
+
     private String getToneMapName(int mode) {
         return switch (mode) {
             case 0 -> "ACES";
@@ -429,6 +514,17 @@ public class PostProcessingPanel extends ScrollPane implements Refreshable {
 
         sharpenCheck.setSelected(params.sharpenEnabled);
         sharpenIntensitySlider.setValue(params.sharpenIntensity);
+
+        engraveCheck.setSelected(params.engraveEnabled);
+        engraveSpacingSlider.setValue(params.engraveSpacing);
+        engraveInkSlider.setValue(params.engraveInk);
+        engraveContrastSlider.setValue(params.engraveContrast);
+        engraveOutlineSlider.setValue(params.engraveOutline);
+        engraveReliefSlider.setValue(params.engraveRelief);
+        engraveTintSlider.setValue(params.engraveTint);
+        engraveSkySlider.setValue(params.engraveSky);
+        engraveInkPicker.setValue(color(params.engraveInkColor));
+        engravePaperPicker.setValue(color(params.engravePaperColor));
     }
 
     /**

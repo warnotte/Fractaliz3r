@@ -75,6 +75,10 @@ class ConfigRoundTripTest {
         ppWritten.filmGrainEnabled = true;
         ppWritten.sharpenEnabled = true;
         ppWritten.sharpenIntensity = 0.23f;
+        ppWritten.engraveEnabled = true;
+        ppWritten.engraveSpacing = 7.5f; ppWritten.engraveInk = 1.3f; ppWritten.engraveContrast = 0.9f; ppWritten.engraveOutline = 0.4f;
+        ppWritten.engraveRelief = 1.2f; ppWritten.engraveTint = 0.6f; ppWritten.engraveSky = 0.3f;
+        ppWritten.engraveInkColor = new float[]{0.1f, 0.25f, 0.4f}; ppWritten.engravePaperColor = new float[]{0.9f, 0.8f, 0.7f};
         ppWritten.colorGradingMode = 4;
         ppWritten.colorGradingIntensity = 0.66f;
         ppWritten.audioDeltaExposure = 999f;   // transient: must NOT reach the file
@@ -175,6 +179,16 @@ class ConfigRoundTripTest {
         assertEquals(ppWritten.filmGrainEnabled, ppReloaded.filmGrainEnabled, "filmGrainEnabled");
         assertEquals(ppWritten.sharpenEnabled, ppReloaded.sharpenEnabled, "sharpenEnabled");
         assertEquals(ppWritten.sharpenIntensity, ppReloaded.sharpenIntensity, "sharpenIntensity");
+        assertEquals(ppWritten.engraveEnabled, ppReloaded.engraveEnabled, "engraveEnabled");
+        assertEquals(ppWritten.engraveSpacing, ppReloaded.engraveSpacing, "engraveSpacing");
+        assertEquals(ppWritten.engraveInk, ppReloaded.engraveInk, "engraveInk");
+        assertEquals(ppWritten.engraveContrast, ppReloaded.engraveContrast, "engraveContrast");
+        assertEquals(ppWritten.engraveOutline, ppReloaded.engraveOutline, "engraveOutline");
+        assertEquals(ppWritten.engraveRelief, ppReloaded.engraveRelief, "engraveRelief");
+        assertEquals(ppWritten.engraveTint, ppReloaded.engraveTint, "engraveTint");
+        assertEquals(ppWritten.engraveSky, ppReloaded.engraveSky, "engraveSky");
+        assertArrayEquals(ppWritten.engraveInkColor, ppReloaded.engraveInkColor, "engraveInkColor");
+        assertArrayEquals(ppWritten.engravePaperColor, ppReloaded.engravePaperColor, "engravePaperColor");
         assertEquals(ppWritten.colorGradingMode, ppReloaded.colorGradingMode, "colorGradingMode");
         assertEquals(ppWritten.colorGradingIntensity, ppReloaded.colorGradingIntensity, "colorGradingIntensity");
     }

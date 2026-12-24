@@ -51,6 +51,23 @@ uniform float filmGrainTime;       // For animation
 uniform int sharpenEnabled;
 uniform float sharpenIntensity;    // 0.0 - 1.0
 
+// Engraving: the finished picture drawn as ink on paper
+uniform int engraveEnabled;
+uniform float engraveSpacing;      // between two lines, in pixels of an image 1080 high
+uniform float engraveInk;          // how dark the picture prints (1 = as it is)
+uniform float engraveContrast;     // each tone against that of its surroundings, 0 = the picture's own
+uniform float engraveOutline;      // the contour drawn where the depth breaks, 0 - 1
+uniform float engraveRelief;       // how far the lines bend with the relief, 0 = straight
+uniform float engraveTint;         // 0 = ink and paper alone, 1 = the picture's colours washed under the ink
+uniform float engraveSky;          // how much of the background is drawn, 0 = bare paper
+uniform vec3 engraveInkColor;      // the ink; lighter than the paper, it draws the lights (chalk on a board)
+uniform vec3 engravePaperColor;    // the paper
+uniform vec2 imageOrigin;          // where this framebuffer sits in the whole image, pixels (a tile of an export)
+uniform float imageHeight;         // the whole image's height, pixels (0 = this framebuffer's)
+uniform sampler2D guideDepthTex;   // a denoised image's depth guide: along the view axis, the sky far beyond 100
+uniform int guidedDepth;           // 1 = the accumulation holds a denoised image, its depth is in the guide
+uniform float guideTanHalfFov;     // to turn the guide's depth along the axis into a distance
+
 uniform float saturation;          // 0.0 - 2.0 (default 1.0)
 
 // Adaptive Sampling
@@ -291,6 +308,126 @@ float bayerDither(vec2 fragCoord) {
 }
 
 // ============================================================================
+// Engraving
+// ============================================================================
+
+// How many samples a pixel of the accumulation holds.
+float samplesAt(vec2 at) {
+    return adaptiveSampling != 0 ? max(texture(varianceTex, at).b, 1.0) : float(max(sampleCount, 1));
+}
+
+// How far the scene is under a pixel: the accumulation's alpha sums the depth of its samples,
+// 100 for one that met nothing. An image without background counts there the samples that met
+// the scene instead; the relief is then unknown, covered or not is all that is left.
+float engraveDepth(vec2 at) {
+    if (guidedDepth != 0) {
+        vec2 side = (at * 2.0 - 1.0) * vec2(resolution.x / resolution.y, 1.0) * guideTanHalfFov;
+        return clamp(texture(guideDepthTex, at).r * sqrt(1.0 + dot(side, side)), 1e-30, 100.0);
+    }
+    float a = texture(accumTexture, at).a / samplesAt(at);
+    return transparentBackground != 0 ? mix(100.0, 1.0, clamp(a, 0.0, 1.0)) : clamp(a, 1e-30, 100.0);
+}
+
+// Whether a point is on the image (the framebuffer: a tile, for a large export).
+bool engraveInside(vec2 p) { return all(greaterThanEqual(p, vec2(0.0))) && all(lessThanEqual(p, vec2(1.0))); }
+
+// The picture as an engraving. Three families of parallel lines, each wider as the picture gets
+// darker and the second and third starting only in the shadows; the lines shift with the
+// logarithm of the depth, so they turn around the relief and break where one surface passes in
+// front of another, at any scale of scene; a contour where the depth has a crease. Lengths are in
+// pixels of an image 1080 high: the drawing keeps its proportions whatever the size, and its
+// place in the whole image when it is drawn tile by tile.
+vec3 engrave(vec3 color, vec2 at) {
+    float unit = (imageHeight > 0.0 ? imageHeight : resolution.y) / 1080.0;
+    vec2 px = gl_FragCoord.xy + imageOrigin;
+    float pitch = max(engraveSpacing, 2.0) * unit;
+    vec2 step1 = max(unit, 1.0) / resolution;
+
+    // Everything read around the pixel is read as two opposite points. Where one falls off the
+    // image, which is also the edge of a tile in a large export, it is taken as the other's
+    // reflection through the pixel: a slope then stays a slope, and neither the frame nor a tile
+    // gets a line or a band of its own.
+    float depth = engraveDepth(at), nearest = depth;
+    // A crease: where the depth breaks. Along a flat surface and across an edge the lens has blurred
+    // it is a slope, which the difference of the two slopes around the pixel does not see.
+    float crease = 0.0;
+    for (int axis = 0; axis < 2; axis++) {
+        vec2 way = axis == 0 ? vec2(step1.x, 0.0) : vec2(0.0, step1.y);
+        if (!engraveInside(at - way) || !engraveInside(at + way)) continue;
+        float a = engraveDepth(at - way), b = engraveDepth(at + way);
+        crease = max(crease, abs(a + b - 2.0 * depth) / min(depth, min(a, b)));
+        nearest = min(nearest, min(a, b));
+    }
+    float outline = smoothstep(0.02, 0.07, crease) * engraveOutline;
+
+    // The depth the lines follow: that of the pixel's own surface, evened over its neighbours. And the
+    // nearest depth around: a pixel at an edge holds the mean of the scene's depth and the sky's, so
+    // that depth says what part of the pixel is the scene. Only that part is drawn.
+    float d0 = log(depth), sum = d0, weight = 1.0;
+    for (int i = 0; i < 4; i++) {
+        float angle = 0.7853982 * float(i);
+        vec2 way = vec2(cos(angle), sin(angle)) * step1;
+        bool inA = engraveInside(at + way * 3.0), inB = engraveInside(at - way * 3.0);
+        float a = inA ? engraveDepth(at + way * 3.0) : depth, b = inB ? engraveDepth(at - way * 3.0) : depth;
+        nearest = min(nearest, min(a, b));
+        if ((i & 1) == 0) nearest = min(nearest, min(engraveDepth(at + way * 12.0), engraveDepth(at - way * 12.0)));
+        float la = log(a), lb = log(b);
+        if (!inA) la = 2.0 * d0 - lb;
+        if (!inB) lb = 2.0 * d0 - la;
+        float sameA = step(abs(la - d0), 0.2), sameB = step(abs(lb - d0), 0.2);
+        sum += la * sameA + lb * sameB; weight += sameA + sameB;
+    }
+    float bend = engraveRelief * pitch * 6.0 * (sum / weight);
+    float cover = clamp((100.0 - depth) / (100.0 - min(nearest, 99.0)), 0.0, 1.0);
+    float drawn = mix(engraveSky, 1.0, cover);
+    float lum = clamp(dot(color, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+    if (engraveContrast > 0.0) {
+        // What makes a relief read once the colour is gone: each tone against that around it.
+        const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+        float here = dot(toDisplayReferred(at, samplesAt(at)), LUMA), around = 0.0;
+        for (int i = 0; i < 4; i++) {
+            float angle = 0.7853982 * float(i) + 0.39;
+            vec2 way = vec2(cos(angle), sin(angle)) * step1 * ((i & 1) == 0 ? 20.0 : 10.0);
+            bool inA = engraveInside(at + way), inB = engraveInside(at - way);
+            float a = inA ? dot(toDisplayReferred(at + way, samplesAt(at + way)), LUMA) : here;
+            float b = inB ? dot(toDisplayReferred(at - way, samplesAt(at - way)), LUMA) : here;
+            if (!inA) a = 2.0 * here - b;
+            if (!inB) b = 2.0 * here - a;
+            around += a + b;
+        }
+        lum = clamp(lum + engraveContrast * (here - around / 8.0), 0.0, 1.0);
+    }
+    // An ink lighter than its paper (chalk on a board, a blueprint) draws the lights: its lines widen
+    // as the picture gets brighter, and the shadows are left to the paper.
+    bool chalk = dot(engraveInkColor - engravePaperColor, vec3(0.2126, 0.7152, 0.0722)) > 0.0;
+    float inked = clamp((chalk ? pow(lum, 0.8) : 1.0 - pow(lum, 0.6)) * engraveInk, 0.0, 1.0) * drawn;
+
+    const vec3 ANGLE = vec3(0.489, 2.059, 1.274);
+    const vec3 START = vec3(0.06, 0.55, 0.82);
+    const vec3 GAIN  = vec3(0.80, 0.70, 0.70);
+    float ink = 0.0;
+    for (int i = 0; i < 3; i++) {
+        vec2 dir = vec2(cos(ANGLE[i]), sin(ANGLE[i]));
+        float sway = sin(dot(px, vec2(-dir.y, dir.x)) / (pitch * 9.0) + float(i) * 2.1) * pitch * 0.18;
+        float across = abs(fract((dot(px, dir) + bend + sway) / pitch) - 0.5) * pitch;
+        float width = clamp((inked - START[i]) / (1.0 - START[i]), 0.0, 1.0) * GAIN[i] * pitch * 0.5;
+        ink = max(ink, clamp(width - across + 0.6 * unit, 0.0, 1.0) * smoothstep(0.0, 0.5 * unit, width));
+    }
+    ink = max(ink, outline * mix(max(engraveSky, 0.35), 1.0, cover));
+
+    vec3 paper = engravePaperColor * (1.0 + (hash(floor(px / max(unit, 1.0))) - 0.5) * 0.035);
+    vec3 inkColor = engraveInkColor;
+    if (engraveTint > 0.0) {
+        // The picture's colours: washed over the paper under a dark ink, taken by the ink itself
+        // when it is the light one.
+        vec3 hue = color / (max(max(color.r, color.g), color.b) + 1e-4);
+        if (chalk) inkColor *= 1.0 - engraveTint * (1.0 - hue);
+        else paper *= 1.0 - engraveTint * (1.0 - hue) * clamp(inked * 1.4, 0.15, 1.0) * drawn;
+    }
+    return mix(paper, inkColor, ink * 0.93);
+}
+
+// ============================================================================
 // Main
 // ============================================================================
 
@@ -370,6 +507,11 @@ void main() {
                       + toDisplayReferred(uv + vec2(0.0, -texelSize.y), sampleDivisor)
                       + toDisplayReferred(uv + vec2(0.0,  texelSize.y), sampleDivisor);
             color += (cC - blur * 0.25) * sharpenIntensity * 0.5;
+        }
+
+        // Engraving: after the picture is the one the screen shows, before the grain and the vignette
+        if (engraveEnabled != 0) {
+            color = engrave(clamp(color, 0.0, 1.0), uv);
         }
 
         // Film grain

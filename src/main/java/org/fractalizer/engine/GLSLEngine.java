@@ -491,7 +491,19 @@ public class GLSLEngine implements AutoCloseable {
             program.setUniform("cellMask", MERGE_CELLS - 1);
         }
         for (Map.Entry<String, Object> entry : uniforms.entrySet()) { setUniformValue(program, entry.getKey(), entry.getValue()); }
+        if (uniforms.get("tileOffset") instanceof float[] at && uniforms.get("tileScale") instanceof float[] part
+                && at.length == 2 && part.length == 2 && part[0] > 0f && part[1] > 0f) {
+            tileAt = at; tilePart = part;
+        }
+        if (uniforms.get("tanHalfFov") instanceof Float t) sceneTanHalfFov = t;
     }
+
+    // What the display pass needs of the scene last drawn: the part of the whole image this framebuffer
+    // is (a tile of a large export; a drawing made of lines must not start again at each tile) and its
+    // field of view; and the depth guide of the denoised image the accumulation holds, 0 for none.
+    private float[] tileAt = {0f, 0f}, tilePart = {1f, 1f};
+    private float sceneTanHalfFov = 0.5f;
+    private int guidedDepthTexture;
 
     // Draws one accumulation sample; only the per-sample uniforms change. Must run on
     // the GL thread after bindAccumPass().
@@ -1005,6 +1017,7 @@ public class GLSLEngine implements AutoCloseable {
         addFor(weight);
         glBindVertexArray(quadVAO); glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
         endAccumPass();
+        guidedDepthTexture = b.textures[4];
         guidedInAccumulation();
     }
     private ShaderProgram copyProgram;
@@ -1013,6 +1026,7 @@ public class GLSLEngine implements AutoCloseable {
     public void addGuidedThroughLens(GuidedBuffers b, Map<String, Object> uniforms, float jitterX, float jitterY, float weight) {
         checkGuidedSize(b);
         applyLens(b, uniforms, jitterX, jitterY, weight);
+        guidedDepthTexture = b.textures[4];
         guidedInAccumulation();
     }
 
@@ -1053,6 +1067,7 @@ public class GLSLEngine implements AutoCloseable {
         glBindFramebuffer(GL_READ_FRAMEBUFFER, b.outFbo); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, accumFBO);
         glBlitFramebuffer(0, 0, currentWidth, currentHeight, 0, 0, currentWidth, currentHeight, GL_COLOR_BUFFER_BIT, GL_NEAREST);
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        guidedDepthTexture = b.textures[4];
         guidedInAccumulation();
     }
     private boolean guidedShown;              // the accumulation holds showGuided's image: no per-pixel sample counts
@@ -1369,6 +1384,13 @@ public class GLSLEngine implements AutoCloseable {
             postProcessProgram.setUniform("resolution", (float) currentWidth, (float) currentHeight);
             displayUniforms(postProcessParams).forEach((name, value) -> setUniformValue(postProcessProgram, name, value));
             postProcessProgram.setUniform("transparentBackground", transparent ? 1 : 0);
+            float wholeW = currentWidth / tilePart[0], wholeH = currentHeight / tilePart[1];
+            postProcessProgram.setUniform("imageOrigin", (float) Math.round(tileAt[0] * wholeW), (float) Math.round(tileAt[1] * wholeH));
+            postProcessProgram.setUniform("imageHeight", wholeH);
+            boolean guideDepth = guidedShown && guidedDepthTexture != 0;
+            glActiveTexture(GL_TEXTURE6); glBindTexture(GL_TEXTURE_2D, guideDepth ? guidedDepthTexture : 0); postProcessProgram.setUniform("guideDepthTex", 6);
+            postProcessProgram.setUniform("guidedDepth", guideDepth ? 1 : 0);
+            postProcessProgram.setUniform("guideTanHalfFov", sceneTanHalfFov);
             postProcessProgram.setUniform("deepColour", deep ? 1 : 0);
             postProcessProgram.setUniform("filmGrainTime", (float) glfwGetTime());
             glBindVertexArray(quadVAO); glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
@@ -1378,6 +1400,11 @@ public class GLSLEngine implements AutoCloseable {
 
     /** The display pass's settings, as postprocess.glsl names them; the film grain's time,
      *  which is the clock's, is not among them. */
+    /** A colour of the settings as the three numbers a shader takes; a file that holds anything else gets the given one. */
+    private static float[] rgb(float[] c, float r, float g, float b) {
+        return c != null && c.length == 3 ? c.clone() : new float[]{r, g, b};
+    }
+
     static Map<String, Object> displayUniforms(PostProcessParams pp) {
         Map<String, Object> u = new HashMap<>();
         u.put("toneMapMode", pp.toneMapMode);
@@ -1394,6 +1421,16 @@ public class GLSLEngine implements AutoCloseable {
         u.put("filmGrainIntensity", pp.filmGrainIntensity);
         u.put("sharpenEnabled", pp.sharpenEnabled ? 1 : 0);
         u.put("sharpenIntensity", pp.sharpenIntensity);
+        u.put("engraveEnabled", pp.engraveEnabled ? 1 : 0);
+        u.put("engraveSpacing", pp.engraveSpacing);
+        u.put("engraveInk", pp.engraveInk);
+        u.put("engraveContrast", pp.engraveContrast);
+        u.put("engraveOutline", pp.engraveOutline);
+        u.put("engraveRelief", pp.engraveRelief);
+        u.put("engraveTint", pp.engraveTint);
+        u.put("engraveSky", pp.engraveSky);
+        u.put("engraveInkColor", rgb(pp.engraveInkColor, 0.16f, 0.11f, 0.08f));
+        u.put("engravePaperColor", rgb(pp.engravePaperColor, 0.955f, 0.925f, 0.845f));
         u.put("saturation", pp.saturation + pp.audioDeltaSaturation);
         u.put("lensEffectsEnabled", pp.lensEffectsEnabled ? 1 : 0);
         u.put("lensDirtIntensity", pp.lensDirtIntensity);
@@ -2009,6 +2046,11 @@ public class GLSLEngine implements AutoCloseable {
         public boolean vignetteEnabled = false; public float vignetteIntensity = 0.3f, vignetteSoftness = 0.5f;
         public boolean filmGrainEnabled = false; public float filmGrainIntensity = 0.03f;
         public boolean sharpenEnabled = false; public float sharpenIntensity = 0.3f;
+        /** Engraving: the picture as ink on paper. Spacing in pixels of an image 1080 high. */
+        public boolean engraveEnabled = false;
+        public float engraveSpacing = 5.0f, engraveInk = 1.0f, engraveContrast = 0.8f, engraveOutline = 0.7f, engraveRelief = 0.3f, engraveTint = 0.0f, engraveSky = 0.0f;
+        /** Ink and paper, red green blue. An ink lighter than its paper draws the lights. Styles: {@link EngravingStyle}. */
+        public float[] engraveInkColor = {0.16f, 0.11f, 0.08f}, engravePaperColor = {0.955f, 0.925f, 0.845f};
         public float saturation = 1.0f;
         public boolean lensEffectsEnabled = false; public float lensDirtIntensity = 0.5f, starburstIntensity = 0.3f;
         public int colorGradingMode = 0; public float colorGradingIntensity = 1.0f;
@@ -2022,6 +2064,7 @@ public class GLSLEngine implements AutoCloseable {
             c.chromaticAberrationIntensity = this.chromaticAberrationIntensity; c.vignetteEnabled = this.vignetteEnabled; c.vignetteIntensity = this.vignetteIntensity;
             c.vignetteSoftness = this.vignetteSoftness; c.filmGrainEnabled = this.filmGrainEnabled; c.filmGrainIntensity = this.filmGrainIntensity;
             c.sharpenEnabled = this.sharpenEnabled; c.sharpenIntensity = this.sharpenIntensity; c.saturation = this.saturation;
+            c.copyEngraving(this);
             c.lensEffectsEnabled = this.lensEffectsEnabled; c.lensDirtIntensity = this.lensDirtIntensity; c.starburstIntensity = this.starburstIntensity;
             c.colorGradingMode = this.colorGradingMode; c.colorGradingIntensity = this.colorGradingIntensity;
             c.audioDeltaExposure = this.audioDeltaExposure; c.audioDeltaSaturation = this.audioDeltaSaturation;
@@ -2044,9 +2087,16 @@ public class GLSLEngine implements AutoCloseable {
             filmGrainEnabled = o.filmGrainEnabled; filmGrainIntensity = o.filmGrainIntensity;
             sharpenEnabled = o.sharpenEnabled; sharpenIntensity = o.sharpenIntensity;
             saturation = o.saturation;
+            copyEngraving(o);
             lensEffectsEnabled = o.lensEffectsEnabled; lensDirtIntensity = o.lensDirtIntensity;
             starburstIntensity = o.starburstIntensity;
             colorGradingMode = o.colorGradingMode; colorGradingIntensity = o.colorGradingIntensity;
+        }
+
+        private void copyEngraving(PostProcessParams o) {
+            engraveEnabled = o.engraveEnabled; engraveSpacing = o.engraveSpacing; engraveInk = o.engraveInk; engraveContrast = o.engraveContrast;
+            engraveOutline = o.engraveOutline; engraveRelief = o.engraveRelief; engraveTint = o.engraveTint; engraveSky = o.engraveSky;
+            engraveInkColor = rgb(o.engraveInkColor, 0.16f, 0.11f, 0.08f); engravePaperColor = rgb(o.engravePaperColor, 0.955f, 0.925f, 0.845f);
         }
 
         public void applyCinematicPreset() {
@@ -2071,6 +2121,7 @@ public class GLSLEngine implements AutoCloseable {
             chromaticAberrationEnabled = false; chromaticAberrationIntensity = 0.005f; vignetteEnabled = false; vignetteIntensity = 0.3f; vignetteSoftness = 0.5f;
             filmGrainEnabled = false; filmGrainIntensity = 0.03f; sharpenEnabled = false; sharpenIntensity = 0.3f; saturation = 1.0f;
             lensEffectsEnabled = false; lensDirtIntensity = 0.0f; starburstIntensity = 0.0f; colorGradingMode = 0; colorGradingIntensity = 1.0f;
+            copyEngraving(new PostProcessParams());
             audioDeltaExposure = 0f; audioDeltaSaturation = 0f; audioDeltaVignette = 0f; audioDeltaCA = 0f; audioForceVignette = false; audioForceCA = false;
         }
     }

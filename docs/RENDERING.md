@@ -1145,6 +1145,58 @@ Display-output and shading refinements (`postprocess.glsl`, `raytracer.glsl`):
 - **Ambient floor**: `ambient = getAmbientLighting(normal) * baseColor * mix(0.2, 1.0, ao)` — deep crevices keep 20% ambient instead of crushing to black (multi-bounce fill approximation).
 - **NEE soft-shadow consistency**: in all four path-trace blocks (modern/classic × metallic/lambertian) the jittered sun-disc sample drives **both** the shadow ray and the BRDF (`NdotL`/`H`/`NdotH`), so visibility and shading agree. Hard-shadow output is unchanged (RNG consumption preserved).
 
+## Engraving
+
+Post-Processing > Engraving draws the finished picture as ink on paper (`engrave()` in
+`postprocess.glsl`, after tone map, gamma and sharpening; the grain and the vignette go over it).
+It is a display effect: nothing of the scene is recomputed, a slider never recompiles, and any
+scene takes it.
+
+- **Lines.** Three families of parallel lines (28°, 118°, 73°). Each line is wider where the
+  picture is darker; the second and third families start only in the shadows (darkness 0.55 and
+  0.82), which is what cross-hatching is. Widths and spacing are in pixels of an image 1080 high,
+  so a preview, a 4K export and a tile of a larger one carry the same drawing.
+- **Depth, without a depth buffer of its own.** The accumulation's alpha already sums the depth of
+  every sample (100 for one that met nothing, kept for the focus pick). Divided by the sample
+  count it is the mean depth under the pixel, and the engraving reads three things from it:
+  - *Follow Relief*: the lines are shifted by the logarithm of the depth, so they turn around a
+    form, break where one surface passes before another, and behave the same at 1e-9 as at 1.
+    On a surface rough at pixel scale (a Mandelbox wall) the shift shatters the lines into a grey
+    texture: there a low value reads better, hence 0.3 by default.
+  - *Outline*: the second difference of the depth across the pixel, over the nearest of the three
+    depths. A first difference would ink every surface seen at a grazing angle, and every edge the
+    depth of field has blurred into a slope.
+  - *Background*: a pixel at an edge holds the mean of the scene's depth and the sky's 100, so
+    with the nearest depth found around it (up to 12 pixels) that mean gives the part of the pixel
+    the scene covers. Only that part is drawn; the sky stays bare paper unless Background raises
+    it. Without it a blurred silhouette against a dark sky carried a wide dark band.
+- **Contrast** sets each tone against the mean of eight points around it (10 and 20 pixels):
+  what makes a relief read once the colour is gone.
+- **Colour Wash** lays the picture's own hues under the ink, stronger in the shadows.
+- **Ink and paper** are two colours of the settings (`engraveInkColor`, `engravePaperColor`). An
+  ink lighter than its paper turns the drawing over: the lines are the lights then and widen as
+  the picture gets brighter, the shadows and the sky are left to the paper (chalk on a board, a
+  blueprint), and Colour Wash gives the hues to the ink itself instead of the paper.
+- **Styles.** `EngravingStyle` holds nine ready-made engravings (Copperplate, Hand-coloured,
+  Banknote, Sanguine, Woodcut, Pencil, Blueprint, Scratchboard, Neon), each a button of the
+  section: a click sets the seven sliders, the ink and the paper, and switches the engraving on;
+  the sliders stay free afterwards. The first is the engraving of a new scene. Their values stay
+  within the sliders' ranges and precision, so the panel shows a style exactly
+  (`PostProcessingPanelTest`).
+- **Where the depth is not in the alpha.** An image without background keeps the scene's coverage
+  there instead: the outline and the bare paper still work, the lines do not follow the relief. A
+  DLSS image keeps nothing there: the display pass then reads the frame's depth guide
+  (`guideDepthTex`), turned from a depth along the axis into a distance. The Shadertoy export has
+  neither and says it leaves the engraving out.
+- **Tiles and the frame's edge.** `gl_FragCoord` starts again at each tile of an export over 4096
+  pixels; the engine passes the tile's place in the whole image (`imageOrigin`, `imageHeight`, from
+  the scene's own `tileOffset` / `tileScale`), so the lines join. What the engraving reads around a
+  pixel (the two slopes of the outline, the ring that evens the depth, the ring of the contrast) is
+  read as pairs of opposite points, and a point that falls off the framebuffer is taken as the
+  other's reflection through the pixel. Clamped reads made the second difference a first one
+  there: a line along every tile seam and along the frame wherever a slanted surface met it, and a
+  band of thinner lines 80 pixels deep at the seam of a 4352-pixel export.
+
 ## Sample Accumulation Batching
 
 `GLSLEngine.renderSamples(uniforms, count)` renders a whole batch in one GL-thread pass: constant pass state (FBO, blend, textures, SSBO, user uniforms) is bound **once** instead of per sample, with **no per-sample `glFinish`** — the GPU pipelines all samples and synchronises only at readback. Exports call it through `render/ExportSampler`, which sizes each call (or cuts a sample into strips) to ~300 ms of GPU work and waits for it, so the driver's two-second watchdog is never reached (docs/EXPORT.md, Export Steps). Note: export wall-clock is GPU-bound (the raymarch dominates 93–99%; readback / pixel conversion / PNG encode are negligible), so this is mainly a CPU-overhead and sync cleanup, not a large export speedup.

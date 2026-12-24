@@ -172,13 +172,25 @@ class ShadertoyExportTest {
         assertEquals(List.of("The bloom is left out."), on.notes());
     }
 
+    /** The engraving needs the depth beside the image: the export says it leaves it out, and none of it is in the tabs. */
+    @Test
+    void theEngravingIsLeftOutAndSaidSo() {
+        GLSLEngine.PostProcessParams pp = new GLSLEngine.PostProcessParams();
+        pp.engraveEnabled = true;
+        Result on = export(new NodeGraphParams(FractalType.MANDELBULB).recompile(), settings(), 0, pp);
+        sound(on, "with the engraving ticked");
+        assertEquals(List.of("The engraving is left out."), on.notes());
+        assertFalse(on.image().contains("engrave"), "nothing of it in the image tab");
+    }
+
     /** A setting postprocess.glsl reads and displayUniforms forgets would be zero there. */
     @Test
     void everyDisplaySettingIsListed() {
         Set<String> read = new TreeSet<>();
         Matcher m = Pattern.compile("(?m)^uniform \\w+ (\\w+)").matcher(GLSLEngine.loadResource("/shaders/postprocess.glsl"));
         while (m.find()) read.add(m.group(1));
-        read.removeAll(Set.of("accumTexture", "bloomTexture", "varianceTex", "lensDirtTexture", "sampleCount", "renderMode", "resolution", "filmGrainTime", "adaptiveSampling"));
+        read.removeAll(Set.of("accumTexture", "bloomTexture", "varianceTex", "lensDirtTexture", "sampleCount", "renderMode", "resolution", "filmGrainTime", "adaptiveSampling",
+                "imageOrigin", "imageHeight", "guideDepthTex", "guidedDepth", "guideTanHalfFov"));   // the pass's own, as the others here
         assertEquals(read, new TreeSet<>(GLSLEngine.displayUniforms(new GLSLEngine.PostProcessParams()).keySet()));
     }
 

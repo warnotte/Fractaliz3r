@@ -93,6 +93,8 @@ public final class ShadertoyExport {
                 notes.add("It uses Erosion, Crystal or Moss: the browser may need a minute or more to compile them, and its tab can crash.");
             Map<String, Object> d = new HashMap<>(show);
             if (on(d, "bloomEnabled")) { d.put("bloomEnabled", 0); notes.add("The bloom is left out."); }
+            // the engraving reads the depth beside the image, which the buffer here does not keep
+            if (on(d, "engraveEnabled")) { d.put("engraveEnabled", 0); notes.add("The engraving is left out."); }
             if (on(d, "lensEffectsEnabled")) { d.put("lensEffectsEnabled", 0); notes.add("The lens dirt and the starburst are left out."); }
             d.put("adaptiveSampling", 0);
             d.put("renderMode", 0);

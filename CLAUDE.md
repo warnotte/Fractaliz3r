@@ -271,6 +271,7 @@ org.fractalizer
 │   ├── ShadertoyExport.java         # a scene as Shadertoy's three tabs: the engine's own text reduced, the gradient as a table, split under the limit per tab; CAMERA = the viewer's camera, kept in three pixels of Buffer A
 │   ├── ShaderReducer.java           # a whole program parsed, its uniforms as constants, closed branches and unreached code cut, names kept
 │   ├── EsslWriter.java              # a reduced program written as GLSL ES 3.00 (WebGL 2), conversions included
+│   ├── EngravingStyle.java          # the engraving's nine ready-made styles (sliders, ink, paper): one button each on the Post-Processing panel
 │   ├── RayReconstruction.java       # DLSS Ray Reconstruction through dlss/fzdlss.dll (native/dlss): OpenGL textures -> CUDA -> DLSS
 │   ├── BlueNoiseGenerator.java      # 64x64 blue noise texture (Mitchell's best-candidate)
 │   └── Camera.java                  # Quaternion-based FPS camera (no gimbal lock)
@@ -365,6 +366,7 @@ src/test/java/  (JUnit, no GPU — `mvn test`, run by CI)
 ├── engine/DeepSourceTest            # the double entry: what DE_simple reaches, typed in double, structs, shims, every built-in
 ├── engine/FloatFloatSourceTest      # the float-float entry: every built-in and chain translates, uniforms stay float, sincos shared, swizzle writes
 ├── engine/ShaderReducerTest         # what a program loses when its settings are constants, and what it must keep
+├── engine/EngravingTest             # the engraving's settings reach the shader under names it declares, follow a copy, Reset takes it away; each style is one of its own
 ├── engine/ShadertoyExportTest       # every built-in and chain as three tabs under the limit, each calling only what it can see; the functions it rewrites are still the raytracer's
 ├── engine/CameraTest                # quaternion camera: orthonormal, no drift, axes
 ├── render/ReconstructionTest        # DLSS: which scenes it takes, and why not the others
@@ -379,6 +381,7 @@ src/test/java/  (JUnit, no GPU — `mvn test`, run by CI)
 ├── ui/components/StatusBarTest      # the chips say what the frame was, not what is ticked
 ├── ui/DiveSpeedTest                 # auto speed against a late probe: never more than the gap left ahead, waits for a trusted measure, backs out of the solid
 ├── ui/panels/ExportPanelTest        # the image export's boxes are on the panel and decide the image
+├── ui/panels/PostProcessingPanelTest # the engraving's box, sliders, colours and style buttons are on the panel and decide the settings
 ├── ui/components/ShadertoyDialogTest # each Copy button copies its tab; over the limit is red; a refusal says why
 └── ui/components/UiWiringTest       # is a control actually ON the built panel (stub controller)
 
@@ -437,7 +440,7 @@ shaders/
 ├── raytracer.glsl         # Main raymarcher (fractal-agnostic)
 ├── common.glsl            # Common utilities, materials, artistic palettes
 ├── lens.glsl              # The depth of field of a DLSS image, applied after it from the depth guide
-├── postprocess.glsl       # Bloom, tone mapping, color correction
+├── postprocess.glsl       # Bloom, tone mapping, color correction; the engraving (any scene as ink on paper, any ink on any paper, from the depth kept in the accumulation's alpha)
 ├── lights.glsl            # The light list (LightList.java) and the photon pass's draws and densities, under HAS_EMITTERS / BIDIR
 ├── photon.glsl            # The photon pass: light tracing from every light, MIS-weighted; the scene compiled once more under PHOTON_PASS
 ├── grid_count/scan/scatter.comp  # the hash grid over the pass's photon vertices, for the gather behind glass
