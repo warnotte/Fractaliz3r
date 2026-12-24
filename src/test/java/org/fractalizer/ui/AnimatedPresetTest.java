@@ -80,6 +80,39 @@ class AnimatedPresetTest {
         return a instanceof float[] x && b instanceof float[] y ? java.util.Arrays.equals(x, y) : a.equals(b);
     }
 
+    /** A float a custom formula declares with @param is a track too, from the value it starts at. */
+    @Test
+    void theSlidersOfACustomFormulaMoveWithTheTimeline() throws Exception {
+        NodeGraphParams ngp = new NodeGraphParams(org.fractalizer.fractals.FractalType.CUSTOM_SHADER);
+        GraphNodeNamer.ensureAllNamed(ngp.getGraphRoot());
+        var formula = (org.fractalizer.fractals.CustomShaderParams) ngp.getRootFractalParams();
+        formula.setShaderSource("uniform float girth; // @param min:0 max:3 default:2\nuniform float plain;\n"
+                + "uniform int count; // @param min:1 max:9 default:4\n" + formula.getShaderSource());
+        List<AnimatableParameter> found = formula.getAnimatableParameters();
+        assertTrue(found.stream().anyMatch(a -> a.name().equals("girth")), "the @param is found");
+        assertTrue(found.stream().noneMatch(a -> a.name().equals("plain") || a.name().equals("count")), "and nothing else");
+        AnimatableParameter girth = found.stream().filter(a -> a.name().equals("girth")).findFirst().orElseThrow();
+        assertEquals(2f, girth.getter().get());
+        ngp.recompile();
+
+        FractalConfig.AnimationConfig film = new FractalConfig.AnimationConfig();
+        film.duration = 4; film.frameRate = 24;
+        film.tracks.add(track(ngp.getGraphRoot().getName() + ".girth", 1, 3));
+        java.util.concurrent.CompletableFuture<Object> at = new java.util.concurrent.CompletableFuture<>();
+        Platform.runLater(() -> {
+            try {
+                AnimationManager m = new AnimationManager(() -> ngp, () -> { }, null, s -> { });
+                m.onNodeGraphChanged(ngp);
+                m.importAnimation(film);
+                m.getTimeline().setCurrentTime(1);
+                m.applyTimelineToParams();
+                at.complete(ngp.getUniformValues().entrySet().stream().filter(e -> e.getKey().endsWith("girth"))
+                        .findFirst().orElseThrow().getValue());
+            } catch (Throwable t) { at.completeExceptionally(t); }
+        });
+        assertEquals(1.5f, ((Number) at.get(30, java.util.concurrent.TimeUnit.SECONDS)).floatValue(), 1e-5);
+    }
+
     @Test
     void aPresetsAnimationPlaysAsSavedAndTheNextSceneDoesNotInheritIt() throws Exception {
         NodeGraphParams ngp = twistedChain();

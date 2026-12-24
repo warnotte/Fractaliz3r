@@ -31,6 +31,7 @@ Creative feature ideas for Fractaliz3r. Status: IDEA (not started), IN PROGRESS,
 | 39 | Films cleaned by DLSS | Every frame of an exported animation cleaned with what the frames before it saw, at its size or drawn at half of it. See docs/EXPORT.md § Films Cleaned by DLSS |
 | 40 | A formula that says what it is made of | `surface()` in a custom formula: colour, light given off, roughness and metal point by point; `gRayKind`, `// @finest`. See docs/FEATURES.md § Custom Shader Editor |
 | 41 | The aurora | A sixth computed sky, animated. See docs/RENDERING.md § Cinematic Rendering Pipeline |
+| 42 | The sliders of a formula in the timeline | Each `float` a custom formula declares with `@param` is a track, and a number Variations may nudge. `FILM_NOEL_MAKING` grows its fir with one. See docs/FEATURES.md § Custom Shader Editor |
 
 ## Rejected
 

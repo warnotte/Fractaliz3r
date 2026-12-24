@@ -1,7 +1,11 @@
 package org.fractalizer.fractals;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Parameters for the Custom Shader fractal type.
@@ -80,4 +84,24 @@ public class CustomShaderParams extends AbstractFractalParams {
     public void setUniformValue(String name, Object value) { uniformValues.put(name, value); }
 
     public void clearUniformValues() { uniformValues.clear(); }
+
+    private static final Pattern FLOAT_PARAM = Pattern.compile(
+        "(?m)^\\s*uniform\\s+float\\s+(\\w+)\\s*;\\s*//\\s*@param(?:[^\\n]*?\\bdefault:([-+0-9.eE]+))?");
+
+    /** Each {@code float} the formula declares with {@code @param}, under the name it has there: the timeline
+     *  keys it and Variations nudges it, as they do the numbers of a built-in fractal. */
+    @Override
+    public List<AnimatableParameter> getAnimatableParameters() {
+        List<AnimatableParameter> out = new ArrayList<>(super.getAnimatableParameters());
+        if (shaderSource == null) return out;
+        Matcher m = FLOAT_PARAM.matcher(shaderSource);
+        while (m.find()) {
+            String name = m.group(1);
+            float start = m.group(2) == null ? 0f : Float.parseFloat(m.group(2));
+            out.add(new AnimatableParameter(name, name, Float.class,
+                () -> uniformValues.get(name) instanceof Number n ? n.floatValue() : start,
+                v -> uniformValues.put(name, ((Number) v).floatValue())));
+        }
+        return out;
+    }
 }

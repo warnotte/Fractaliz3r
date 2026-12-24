@@ -200,7 +200,7 @@ primitive. Julia mode is available where the formula has a seed.
 - `@Animatable` fields become tracks automatically, node graph parameters and the settings of
   hybrid chains included. The camera is keyed in double precision, so a deep dive can be animated.
 - **Films.** A scene file carries its animation. The *Films* tab of *Presets & Chains* (Ctrl+B)
-  lists twenty-one animated presets: load one, press Play, change its keyframes, export it.
+  lists twenty-two animated presets: load one, press Play, change its keyframes, export it.
 - **DLSS on export** (RTX card, optional): every frame of a film cleaned with what the frames before it
   saw. A path-traced 4K film from four samples a pixel.
 - Motion blur on export. Audio-reactive mappings in real time and in offline export.

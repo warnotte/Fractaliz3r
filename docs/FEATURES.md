@@ -280,6 +280,7 @@ Write custom fractal DE shaders and compile them on the fly. Built on the same r
   uniform vec3 offset;       // @param min:-2 max:2 default:0,0,0
   ```
   Supported types: `float`, `int`, `vec2`, `vec3`, `vec4`. Uniforms without `@param` get no slider (hardcoded in GLSL).
+  Each `float` among them is also a track of the timeline, named after its node (`Custom Shader.power`).
 - **What it is made of** (optional): a formula may say it itself, point by point, by defining
   ```glsl
   void surface(vec3 pos, vec3 normal, inout vec3 color, inout vec3 glow, inout float roughness, inout float metallic)
@@ -296,7 +297,7 @@ Write custom fractal DE shaders and compile them on the fly. Built on the same r
 - **Dynamic sliders**: `CustomShaderEditor` (in `ui/components/`) parses `@param` annotations on successful compile and generates `EnhancedSlider` controls. Values stored in `CustomShaderParams.uniformValues` map, emitted via `buildUniforms()`.
 - **Async compilation**: Runs on a daemon thread to avoid blocking the FX thread. UI shows "Compiling..." state with disabled controls.
 - **6 templates**: Sphere, Torus, Gyroid, Infinite Spheres, Menger Sponge, Mandelbulb (Simple) — each demonstrates a different SDF technique.
-- **Auto-compile on load**: When loading a `.frac` file with a custom shader, `loadParams()` triggers compilation via `Platform.runLater` so saved shaders render immediately.
+- **On load**: the graph compiles the saved source with the rest of the scene; the editor of the node only shows it, and compiles on *Compile & Run*.
 - **Serialization**: `shaderSource` (String) + `uniformValues` (Map) in `FractalConfig`. Gson `List<Double>` → `float[]` conversion handled in `applyFractalParams()`.
 - **Not usable as boolean secondary** — excluded from the boolean ops combo alongside `TEST_SCENE`, `CORNELL_BOX`, `FRACTAL_TERRAIN`.
 - **Files**: `CustomShaderParams.java` (model), `CustomShaderEditor.java` (UI component in `ui/components/`), `FractalType.CUSTOM_SHADER` enum value.

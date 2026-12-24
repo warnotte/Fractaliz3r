@@ -15,6 +15,7 @@ FILM_KIFS_DIVE|NODE_GRAPH|32 s, 30 fps, wide. Down to a billionth from the surfa
 FILM_LASER_TABLE|NODE_GRAPH|4 s, loops, 24 fps, wide. The mirror of the optical table sweeps the beam. 96 samples.
 FILM_NAUTILUS|NODE_GRAPH|14 s, loops, 24 fps, wide. The shell coils as its Julia constant moves. 32 samples.
 FILM_NOEL|CUSTOM_SHADER|32 s, loops, 60 fps, wide. A forest under the aurora, its great fir, the firs that are its branches, and a ball that holds the same forest. 4 samples with DLSS cleaning, 64 without.
+FILM_NOEL_MAKING|CUSTOM_SHADER|18.5 s, 60 fps, wide. How the fir of FILM_NOEL is made: a trunk, its branches, theirs, the firs at their ends, then the snow, the balls and the lights. The sliders grow and dress of its formula do it. 4 samples with DLSS cleaning, 64 without.
 FILM_NOEL_V|CUSTOM_SHADER|32 s, loops, 60 fps, vertical 1080x1920. A forest under the aurora, its great fir, the firs that are its branches, and a ball that holds the same forest. 4 samples with DLSS cleaning, 64 without.
 FILM_PRISM_GEM|NODE_GRAPH|12 s, loops, 30 fps, wide. A glass gem whose power goes from 5 to 9. 48 samples.
 FILM_REEL_BONES|NODE_GRAPH|Shot of the reel: the bones twist under the storm. 4 s, 24 fps, wide 1920x1080, 28 samples.
