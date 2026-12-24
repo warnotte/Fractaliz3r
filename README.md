@@ -10,7 +10,7 @@ raymarching, path tracing and a full post-processing chain.
 ![OpenGL](https://img.shields.io/badge/OpenGL-4.3-5586A4)
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-red)](LICENSE)
 
-[![A golden fir in a clearing under green northern lights, in a forest of firs under snow; each of its branches is a small fir with its own baubles and star](docs/gallery/hero.jpg)](https://www.youtube.com/watch?v=0pHJqAxTUvQ)
+[![A golden fir in a clearing under green northern lights, in a forest of firs under snow; each of its branches is a small fir with its own baubles and star](docs/gallery/noel.jpg)](https://www.youtube.com/watch?v=0pHJqAxTUvQ)
 
 A frame of the Christmas film: every branch of this fir is a fir, and a bauble deep inside holds the forest
 the film started from. No 3D model, no texture: one formula. **[Watch it on YouTube](https://www.youtube.com/watch?v=0pHJqAxTUvQ)**
