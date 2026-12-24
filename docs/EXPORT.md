@@ -18,6 +18,46 @@ Detailed documentation of all export capabilities in Fractaliz3r.
 
 ---
 
+## What a PNG Can Hold
+
+Three boxes under *Export Image…*, for the image export only (an animation's frames are plain
+images). `ImageOptions` carries them to `RenderController.exportImage`; `exportToPNG` is the same
+export with none of them. A JPEG can hold none, and the end of the export says so when
+transparency or 16 bits had been asked for.
+
+**Keep the scene in the image** (ticked at the start). The PNG carries the text File > Save writes,
+animation included, compressed in an `iTXt` chunk of its own (`SceneInImage`, keyword
+`Fractaliz3r scene`), a few kilobytes that no image program shows. File > Load takes such a PNG, and
+a `.frac` or a PNG dropped on the window loads the same way (`FractalConfigManager.load` looks at
+the file's first bytes, not at its name).
+
+- Sites and messengers often write the pictures they are sent again, and the scene is lost: the file
+  itself has to be given. An image without a scene is refused with that explanation.
+- The image gives its scene to whoever has the file. Untick the box to give the picture alone.
+- An environment map is named, without its folder, both when writing (a path tells whose machine it
+  was) and when reading (an image from a stranger must not choose a place on this machine or on a
+  network). If the file is not in the `hdri` folder, the status bar names it.
+- The chunks are read by `SceneInImage`, not by ImageIO, which cuts a long text short.
+
+**Transparent background.** A sample whose camera ray meets nothing adds nothing, and alpha is the
+part of the pixel's samples that met the scene, so an edge, a thin branch or a blur of the lens is
+as soft as in the ordinary image. The colour is the scene's alone (straight alpha, what PNG
+expects): no trace of the sky on the edges, on any new background.
+
+- `ShaderSwitches.COVERAGE` in the render's uniforms adds `#define COVERAGE` to the program;
+  `postprocess.glsl` divides by the samples that met the scene (`transparentBackground`). Ordinary
+  programs do not change.
+- What is a surface stays: the sea, a floor. The sky, and the light in the empty air (fog, beams,
+  the glow of bloom outside the object) go. Glass stays opaque, with the sky seen through it.
+- Where the scene covers the whole pixel, the colour is the ordinary image's.
+
+**16 bits per channel.** 65536 levels in place of 256, for retouching without bands; the file is two
+to five times larger. The dither follows (1/65535 in place of 1/255).
+
+`ImageOptionsProbe` checks all of it on the GPU, on any scene, tiles and panoramas included.
+
+---
+
 ## Tiled Rendering
 
 Automatic tile-based rendering for exports exceeding 4096px in any dimension. The image is split into MAX_TILE_SIZE (4096px) tiles, each rendered independently with proper UV remapping via `tileOffset`, `tileScale`, and `fullResolution` shader uniforms, then assembled CPU-side. Transparent to the user — same export UI, progress bar spans all tiles linearly. Presets up to 16K (15360x8640) and 360 8K (8192x4096). Bloom may have minor seams at tile boundaries (invisible at 4096px tiles).

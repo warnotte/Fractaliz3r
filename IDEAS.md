@@ -25,6 +25,8 @@ Creative feature ideas for Fractaliz3r. Status: IDEA (not started), IN PROGRESS,
 | 31 | DLSS while moving | Optional, RTX and Windows: the final light during a move, with depth of field and deep precision. See docs/INTERACTIVE_RENDER.md |
 | 32 | A status bar about the image on screen | What was drawn, and why something is held back, rather than what is ticked |
 | 33 | Films as presets | Nineteen animated `FILM_*` scenes in their own tab, played and exported by the app. See docs/EXPORT.md § Animated Presets |
+| 36 | Export to Shadertoy | Any scene but caustics, HDRI and deep precision, as three tabs to paste, with a camera the viewer moves. See docs/EXPORT.md § Shadertoy |
+| 37 | What a PNG can hold | Its own scene (drop the image on the window to get it back), a transparent background, 16 bits per channel. See docs/EXPORT.md § What a PNG Can Hold |
 
 ## Rejected
 

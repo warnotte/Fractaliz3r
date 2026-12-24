@@ -360,6 +360,10 @@ the rest. Measured on an RTX 5070 Ti: compile about 0.4 to 1.3 s, 1.6 to 3 times
 - **In the background.** With `KHR_parallel_shader_compile` a build is started, then asked
   whether it is done (`GLSLEngine.prepare`). The scheduler shows the preview as soon as its
   program is there, while the refinement's and the probe's are built.
+- **More outputs, asked for the same way.** Two names in the uniform map are not uniforms but add a
+  `#define` to the variant: `GUIDE_JITTER` (`GUIDES`, what DLSS reads) and `COVERAGE` (alpha counts
+  the samples that met the scene, for an image without background). The program with every feature
+  has neither, so it never stands in for these.
 - **If the driver refuses a variant**, the program with every feature is built instead.
   `-Dfractalizer.freeze=false` uses that one everywhere, to compare.
 - **A new on/off or choice uniform in `common.glsl` or `raytracer.glsl` goes in

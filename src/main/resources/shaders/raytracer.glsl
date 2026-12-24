@@ -3167,6 +3167,9 @@ void main() {
 
     vec3 color;
     float depth = 100.0; // Default far distance
+#ifdef COVERAGE
+    bool met = false;    // whether this sample's camera ray lands on the scene
+#endif
 
     // Choose rendering mode: Path Tracing or Raytracing (the probe takes the second: it
     // wants the primary march and nothing after it)
@@ -3185,6 +3188,9 @@ void main() {
         if (surfHit) {
             depth = surfDepth;
         }
+#ifdef COVERAGE
+        met = surfHit;
+#endif
 #ifdef GUIDES
         writeGuides(ray, surfHit, surfPos, surfDepth, surfMatType);
 #endif
@@ -3205,6 +3211,10 @@ void main() {
 
 #ifdef GUIDES
         writeGuides(ray, hit.hit, hit.pos, hit.dist, hit.matType);
+#endif
+
+#ifdef COVERAGE
+        met = hit.hit;
 #endif
 
         if (hit.hit) {
@@ -3236,6 +3246,13 @@ void main() {
     // A sample that is not a number would hold its pixel black for the whole render, and the
     // bloom or the denoiser would spread it into a block: it counts for nothing.
     if (any(isnan(color)) || any(isinf(color))) color = vec3(0.0);
+
+#ifdef COVERAGE
+    // An export with a transparent background: a sample that meets nothing adds nothing, and
+    // alpha counts those that met the scene in place of the depth, which only the viewport reads.
+    if (!met) color = vec3(0.0);
+    depth = met ? 1.0 : 0.0;
+#endif
 
     // Adaptive sampling: update variance statistics
     if (adaptiveSampling != 0) {

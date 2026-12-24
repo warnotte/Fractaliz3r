@@ -57,6 +57,11 @@ uniform float saturation;          // 0.0 - 2.0 (default 1.0)
 uniform sampler2D varianceTex;     // R=sumLum, G=sumSqLum, B=count
 uniform int adaptiveSampling;
 
+// An image file's own needs: no background (the accumulation then holds the samples that met
+// the scene, its alpha their number), and 16 bits per channel.
+uniform int transparentBackground;
+uniform int deepColour;
+
 // Lens Effects
 uniform sampler2D lensDirtTexture;
 uniform int lensEffectsEnabled;
@@ -250,8 +255,18 @@ vec3 filmGrain(vec3 color, vec2 texCoord, float intensity, float time) {
 // Map an accumulated HDR sample to display-referred space (exposure + tone map
 // + gamma) so the unsharp mask operates on perceptual values. Sharpening raw
 // linear HDR over-shoots highlights and crushes shadow detail.
+// The scene's own colour under a pixel, whatever part of the pixel it covers: the mean of the
+// samples that met it. Where none did, that of the pixel being drawn, so that an effect which
+// reads its neighbours does not pull the edge toward black.
+vec3 sceneColour(vec2 at) {
+    vec4 s = texture(accumTexture, at);
+    if (s.a <= 0.0) s = texture(accumTexture, uv);
+    return s.a > 0.0 ? s.rgb / s.a : vec3(0.0);
+}
+
 vec3 toDisplayReferred(vec2 texCoord, float divisor) {
-    vec3 c = texture(accumTexture, texCoord).rgb / divisor * exposure;
+    vec3 c = transparentBackground != 0 ? sceneColour(texCoord) * exposure
+                                        : texture(accumTexture, texCoord).rgb / divisor * exposure;
     c = applyToneMap(c, toneMapMode);
     return pow(c, vec3(1.0 / 2.2));
 }
@@ -304,6 +319,15 @@ void main() {
         ? max(texture(varianceTex, uv).b, 1.0)
         : float(max(sampleCount, 1));
     color /= sampleDivisor;
+
+    if (transparentBackground != 0) {
+        color = sceneColour(uv);
+        if (chromaticAberrationEnabled != 0 && chromaticAberrationIntensity > 0.0001) {
+            vec2 offset = (uv - 0.5) * chromaticAberrationIntensity * length(uv - 0.5);
+            color.r = sceneColour(uv + offset).r;
+            color.b = sceneColour(uv - offset).b;
+        }
+    }
 
     // Apply exposure
     color *= exposure;
@@ -359,8 +383,10 @@ void main() {
         }
     }
 
-    // Ordered dithering as the very last step before 8-bit quantization (CPU floor)
-    color += bayerDither(gl_FragCoord.xy) / 255.0;
+    // Ordered dithering as the very last step before quantization (CPU floor)
+    if (deepColour != 0) color += bayerDither(gl_FragCoord.xy) / 65535.0;
+    else color += bayerDither(gl_FragCoord.xy) / 255.0;
 
     FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
+    if (transparentBackground != 0) FragColor.a = clamp(texture(accumTexture, uv).a / sampleDivisor, 0.0, 1.0);
 }

@@ -51,6 +51,11 @@ public final class ShaderSwitches {
     public static final String GUIDE_JITTER = "guideJitter";
     static final String GUIDES = "#define GUIDES";
 
+    /** A render whose alpha counts the samples that met the scene, the others adding nothing:
+     *  an image with a transparent background. Asked for as the guides are. */
+    public static final String COVERAGE = "coverage";
+    static final String COVERAGE_DEFINE = "#define COVERAGE";
+
     private ShaderSwitches() {}
 
     /**
@@ -61,6 +66,7 @@ public final class ShaderSwitches {
     public static Map<String, String> constants(Map<String, Object> uniforms, boolean envMap, boolean probe) {
         Map<String, String> out = new TreeMap<>();
         if (!probe && uniforms.containsKey(GUIDE_JITTER)) out.put(GUIDES, "");
+        if (!probe && uniforms.containsKey(COVERAGE)) out.put(COVERAGE_DEFINE, "");
         if (!ENABLED) return out;
         for (String name : CHOICES) {
             if (probe && !PROBE.contains(name)) continue;
@@ -77,12 +83,17 @@ public final class ShaderSwitches {
         return out;
     }
 
+    /** Whether these constants ask for outputs the program with every feature does not have. */
+    static boolean addsOutputs(Map<String, String> constants) {
+        return constants.containsKey(GUIDES) || constants.containsKey(COVERAGE_DEFINE);
+    }
+
     /** {@code source} with each uniform named in {@code constants} declared as a constant. */
     public static String freeze(String source, Map<String, String> constants) {
         for (Map.Entry<String, String> c : constants.entrySet()) {
-            if (c.getKey().equals(GUIDES)) {
+            if (c.getKey().startsWith("#define ")) {
                 int line = source.indexOf('\n') + 1;      // after #version
-                source = source.substring(0, line) + GUIDES + "\n" + source.substring(line);
+                source = source.substring(0, line) + c.getKey() + "\n" + source.substring(line);
                 continue;
             }
             Matcher m = declaration(c.getKey()).matcher(source);

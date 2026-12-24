@@ -1133,7 +1133,7 @@ AnimationTrack supports an opt-in `splineInterpolation` mode. When enabled, `get
 
 Display-output and shading refinements (`postprocess.glsl`, `raytracer.glsl`):
 
-- **Ordered dithering (4x4 Bayer)**: applied as the last step before the 8-bit quantization (which happens CPU-side via `floor(c*255)`). `color += bayerDither(gl_FragCoord.xy) / 255.0` turns the truncation into spatially-stable stochastic rounding — removes gradient banding without visible noise.
+- **Ordered dithering (4x4 Bayer)**: applied as the last step before the 8-bit quantization (which happens CPU-side via `floor(c*255)`). `color += bayerDither(gl_FragCoord.xy) / 255.0` turns the truncation into spatially-stable stochastic rounding — removes gradient banding without visible noise. An image exported in 16 bits uses `/ 65535.0`.
 - **Display-referred sharpening**: the unsharp mask runs **after** tone map + gamma (via `toDisplayReferred()`), not on raw linear HDR — sharpens perceptual values instead of over-shooting highlights / crushing shadows.
 - **Per-channel subsurface scattering**: `calcSSS()` returns a `vec3` with per-channel absorption `vec3(6, 8, 11.2)` (red penetrates deeper than blue) — a subtle warm tint in thin back-lit regions while preserving overall intensity (green = the previous scalar `8.0`).
 - **Ambient floor**: `ambient = getAmbientLighting(normal) * baseColor * mix(0.2, 1.0, ao)` — deep crevices keep 20% ambient instead of crushing to black (multi-bounce fill approximation).
@@ -1177,6 +1177,7 @@ reliable than re-reading the path it covers:
 | `ExportProgressProbe` | how far ahead of the work an export progress bar runs |
 | `ShaderCompileProbe` | how long each shader takes to compile, and which one never returns: the built-ins as the one program with every feature, the app's fallback (15-20 s each here), then any `.frac`; `--render WxH spp outDir scene.frac` skips the built-ins and renders one scene in ~15 s, the quickest look at a preset change |
 | `ExportAfterPreviewProbe` | the cheap preview must not leak into an export |
+| `ImageOptionsProbe` | the PNG options: transparent background against the ordinary image, 16 bits against 8, a scene read back from its image and exported again |
 | `CausticProbe` | caustics: the photons' energy against NEE (must be 1, with and without the emission map), the cost of a pass, pictures with and without |
 | `EmitterProbe` | emitters drawn directly against found by chance: the same converged image (the slab scene), the noise removed, the cost |
 | `BidirProbe` | the path tracer alone against the path tracer with the photon pass weighted against it: the same converged image (panel, metal, beam scenes; the window scene for the gather), the noise, the cost |

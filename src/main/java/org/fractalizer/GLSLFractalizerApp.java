@@ -68,6 +68,11 @@ public class GLSLFractalizerApp extends Application {
     // File handling
     private File currentConfigFile;
     private final FileChooser fileChooser = new FileChooser();
+    private final FileChooser.ExtensionFilter sceneFiles = new FileChooser.ExtensionFilter(
+            FractalConfigManager.getFileFilterDescription(), "*" + FractalConfigManager.getFileExtension());
+    private final FileChooser.ExtensionFilter scenesAndImages = new FileChooser.ExtensionFilter(
+            "Scenes, and images that hold one (*.frac, *.png)", "*" + FractalConfigManager.getFileExtension(), "*.png");
+    private final FileChooser.ExtensionFilter allFiles = new FileChooser.ExtensionFilter("All Files", "*.*");
 
     // Panels
     private FractalPanel fractalPanel;
@@ -163,10 +168,7 @@ public class GLSLFractalizerApp extends Application {
 
         // Initialize file chooser
         fileChooser.setTitle("Fractal Configuration");
-        fileChooser.getExtensionFilters().addAll(
-            new FileChooser.ExtensionFilter(FractalConfigManager.getFileFilterDescription(), "*" + FractalConfigManager.getFileExtension()),
-            new FileChooser.ExtensionFilter("All Files", "*.*")
-        );
+        fileChooser.getExtensionFilters().addAll(sceneFiles, allFiles);
 
         // Center: Image view - fills available space dynamically
         imageView = new ImageView();
@@ -257,6 +259,8 @@ public class GLSLFractalizerApp extends Application {
         // Apply Modern Dark Theme
         scene.getStylesheets().add(getClass().getResource("/styles.css").toExternalForm());
 
+        acceptDroppedScenes(scene);
+
         // Setup navigation controller
         navigation = new NavigationController(
             imageContainer,
@@ -309,6 +313,7 @@ public class GLSLFractalizerApp extends Application {
 
         // Connect export panel to timeline (after animationManager is created)
         exportPanel.setTimelineSupplier(() -> animationManager.getTimeline());
+        exportPanel.setSceneText(() -> FractalConfigManager.toImageText(currentConfig()));
         exportPanel.setPrepareFrameCallback(() -> animationManager.applyTimelineToParams());
         exportPanel.setAnimationExportCallback((file, width, height, samples, onProgress, cancelCheck) -> {
             return controller.exportAnimationFrame(file, width, height, samples, onProgress, cancelCheck);
@@ -901,21 +906,22 @@ public class GLSLFractalizerApp extends Application {
         alert.showAndWait();
     }
 
+    /** Everything a .frac keeps of the scene as it is now. */
+    private FractalConfig currentConfig() {
+        FractalConfig config = FractalConfig.fromParams((AbstractFractalParams) controller.getParams());
+        if (animationManager != null) config.animation = animationManager.exportAnimation();
+        config.postProcess = controller.getEngine().getPostProcessParams().copy();
+        config.effects.envMap = controller.environmentMapName();
+        return config;
+    }
+
     private void saveConfig() {
+        fileChooser.getExtensionFilters().setAll(sceneFiles, allFiles);
+        fileChooser.setSelectedExtensionFilter(sceneFiles);
         File file = fileChooser.showSaveDialog(primaryStage);
         if (file != null) {
             try {
-                AbstractFractalParams params = (AbstractFractalParams) controller.getParams();
-                FractalConfig config = FractalConfig.fromParams(params);
-                
-                // Add animation data if manager exists
-                if (animationManager != null) {
-                    config.animation = animationManager.exportAnimation();
-                }
-                config.postProcess = controller.getEngine().getPostProcessParams().copy();
-                config.effects.envMap = controller.environmentMapName();
-                
-                FractalConfigManager.save(config, file);
+                FractalConfigManager.save(currentConfig(), file);
                 currentConfigFile = file;
                 statusBar.say("Saved: " + file.getName());
             } catch (IOException ex) {
@@ -924,7 +930,31 @@ public class GLSLFractalizerApp extends Application {
         }
     }
 
+    /** A .frac, or an exported PNG that holds its scene, dropped anywhere on the window. */
+    private void acceptDroppedScenes(Scene scene) {
+        scene.setOnDragOver(e -> {
+            if (droppedScene(e.getDragboard()) != null) e.acceptTransferModes(javafx.scene.input.TransferMode.COPY);
+            e.consume();
+        });
+        scene.setOnDragDropped(e -> {
+            File file = droppedScene(e.getDragboard());
+            e.setDropCompleted(file != null);
+            e.consume();
+            // After the drag has ended: an error box opened inside it would hold the other program.
+            if (file != null) javafx.application.Platform.runLater(() -> loadConfigFile(file));
+        });
+    }
+
+    static File droppedScene(javafx.scene.input.Dragboard board) {
+        if (!board.hasFiles() || board.getFiles().size() != 1) return null;
+        File file = board.getFiles().get(0);
+        String name = file.getName().toLowerCase(java.util.Locale.ROOT);
+        return name.endsWith(FractalConfigManager.getFileExtension()) || name.endsWith(".png") ? file : null;
+    }
+
     private void loadConfig() {
+        fileChooser.getExtensionFilters().setAll(scenesAndImages, allFiles);
+        fileChooser.setSelectedExtensionFilter(scenesAndImages);
         File file = fileChooser.showOpenDialog(primaryStage);
         if (file != null) {
             loadConfigFile(file);
@@ -960,7 +990,7 @@ public class GLSLFractalizerApp extends Application {
             } else {
                 controller.getEngine().getPostProcessParams().reset();
             }
-            controller.applyEnvironmentMap(config.effects.envMap);
+            boolean skyFound = controller.applyEnvironmentMap(config.effects.envMap);
 
             // Update fractal panel reference
             fractalPanel.setParams(params);
@@ -985,7 +1015,8 @@ public class GLSLFractalizerApp extends Application {
             }
 
             currentConfigFile = file;
-            statusBar.say("Loaded: " + label + (config.animation == null ? ""
+            statusBar.say((skyFound ? "" : "Missing from the hdri folder: " + config.effects.envMap + ". ")
+                    + "Loaded: " + label + (config.animation == null ? ""
                     : String.format(java.util.Locale.ROOT, " (animated, %.0f s: Play in the timeline)", config.animation.duration)));
             primaryStage.setTitle("Fractaliz3r GLSL - " + label);
 

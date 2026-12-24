@@ -90,4 +90,18 @@ class ShaderSwitchesTest {
         assertTrue(out.startsWith("#version 430 core\n#define GUIDES\n"));
         assertFalse(ShaderSwitches.constants(u, false, true).containsKey("#define GUIDES"), "the probe has none");
     }
+
+    @Test
+    void aTransparentBackgroundIsAnotherProgramAndNothingElseChanges() throws Exception {
+        Map<String, Object> u = scene();
+        var plain = ShaderSwitches.constants(u, false, false);
+        assertFalse(ShaderSwitches.addsOutputs(plain));
+        u.put(ShaderSwitches.COVERAGE, 1);
+        var asked = ShaderSwitches.constants(u, false, false);
+        assertTrue(ShaderSwitches.addsOutputs(asked), "the program with every feature cannot stand in for it");
+        assertTrue(ShaderSwitches.freeze("#version 430 core\n" + shaders(), asked).startsWith("#version 430 core\n#define COVERAGE\n"));
+        asked.remove("#define COVERAGE");
+        assertEquals(plain, asked);
+        assertFalse(ShaderSwitches.addsOutputs(ShaderSwitches.constants(u, false, true)), "the probe has none");
+    }
 }

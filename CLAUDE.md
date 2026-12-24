@@ -194,6 +194,10 @@ mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.DeferredCompileProb
 # Proves the cheap interactive preview cannot leak into an export: same scene exported cold
 # and again straight after a preview, compared pixel for pixel.
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.ExportAfterPreviewProbe" -Dexec.args="presets/JULIA_BULB_OVERVIEW.frac 640x360 12"
+# What an exported PNG can hold: transparent background (same colours as the ordinary image where the scene
+# covers the pixel), 16 bits (same image as in 8), and its scene (read back and exported again: same image).
+#   "adaptive" or "360" before the scenes; over 4096 pixels the tiles are checked too.
+mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.ImageOptionsProbe" -Dexec.args="out/imageoptions 960x540 32 presets/HYBRID_BOXBULB.frac presets/CORAL.frac"
 # Caustics (photon.glsl): the energy check (a matte slab lit twice, by NEE and by photons that may
 # land without meeting glass; the ratio must be 1, with and without the emission map), the cost of a
 # photon pass, and a glass ball and a smooth metal Mandelbulb with and without caustics.
@@ -300,6 +304,11 @@ org.fractalizer
 │   ├── ViewRenderer.java            # what the explorer needs from a renderer (GPU in the app, a sphere in tests)
 │   ├── ControllerViewRenderer.java  # ViewRenderer over GLSLFractalizerController, in memory at thumbnail size
 │   └── ControllerChainRenderer.java # ChainRenderer over the controller: a chain at the root, uniforms refreshed, depth + colour
+├── export/
+│   ├── SceneInImage.java            # the scene an exported PNG carries (iTXt chunk): written, read back; file names without their folder
+│   ├── ExportImage.java             # the picture an export fills, whole or by tiles: 8/16 bits, with or without alpha
+│   ├── ImageOptions.java            # transparent, 16 bits, scene: what a PNG holds beyond its colours; a JPEG has none
+│   └── ...                          # mesh export (marching cubes, glTF/OBJ/PLY)
 ├── audio/
 │   ├── AudioReactiveEngine.java     # Spectrum analysis, beat/onset detection
 │   └── AudioPreAnalyzer.java        # Offline FFT pre-analysis (FFmpeg decode)
@@ -341,6 +350,8 @@ org.fractalizer
 
 src/test/java/  (JUnit, no GPU — `mvn test`, run by CI)
 ├── config/ConfigRoundTripTest       # every setting a .frac carries, written and read back
+├── export/SceneInImageTest          # every preset comes back from its PNG; long texts, 360 text beside, cut files, no folder given away
+├── export/ExportImageTest           # 8 and 16 bits, alpha, tiles, JPEG has no options
 ├── engine/ShaderSwitchesTest        # the switches written as constants: each listed name is a uniform of the shaders
 ├── engine/ShaderPreprocessorTest    # symbol prefixing for shader concatenation
 ├── engine/ShaderSwitchesTest        # every switch is a uniform of the shaders; sliders keep one program; the probe's own variant
@@ -359,6 +370,7 @@ src/test/java/  (JUnit, no GPU — `mvn test`, run by CI)
 ├── ui/CreditsTest                   # NVIDIA is named where its library is present, only there
 ├── ui/components/StatusBarTest      # the chips say what the frame was, not what is ticked
 ├── ui/DiveSpeedTest                 # auto speed against a late probe: never more than the gap left ahead, waits for a trusted measure, backs out of the solid
+├── ui/panels/ExportPanelTest        # the image export's boxes are on the panel and decide the image
 ├── ui/components/ShadertoyDialogTest # each Copy button copies its tab; over the limit is red; a refusal says why
 └── ui/components/UiWiringTest       # is a control actually ON the built panel (stub controller)
 
@@ -379,6 +391,7 @@ test/  (GPU harnesses in src/main — run them instead of re-reading the render 
 ├── ExportProgressProbe.java     # how far ahead of the work a progress bar runs
 ├── ShaderCompileProbe.java      # compile time per shader, built-ins then any .frac; names the one that hangs
 ├── ExportAfterPreviewProbe.java # the cheap preview must not leak into an export
+├── ImageOptionsProbe.java       # the PNG options on the GPU: transparent, 16 bits, a scene read back from its image
 ├── CausticProbe.java            # caustics: photon energy against NEE, cost of a pass, pictures with and without
 ├── EmitterProbe.java            # emitters drawn vs found by chance: same converged image, noise removed, cost
 ├── BidirProbe.java              # path tracer alone vs with the photon pass weighted against it: same converged image

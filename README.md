@@ -201,6 +201,10 @@ primitive. Julia mode is available where the formula has a seed.
 ### Export
 
 - Tiled rendering up to 16K, PNG/JPEG, depth and normal AOVs, VR/360 equirectangular with metadata.
+- **An image that remembers its scene**: an exported PNG carries every setting. Drop it on the window
+  (or File > Load) and the scene is back, camera, colours and animation included.
+- **Transparent background** (the fractal alone, cleanly cut out) and **16 bits per channel** for
+  retouching, both in PNG.
 - **Shadertoy**: any scene without caustics or *Deep Precision* as the three tabs to paste there,
   written from the app's own shader, with a camera the viewer moves with the mouse and the keys
   (File > Export to Shadertoy…).

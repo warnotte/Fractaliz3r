@@ -1,5 +1,6 @@
 package org.fractalizer.util;
 
+import org.fractalizer.export.SceneInImage;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 
@@ -13,8 +14,8 @@ import java.io.IOException;
 import java.util.Iterator;
 
 /**
- * Helper class to write images (PNG/JPG) with XMP metadata.
- * Specifically designed to inject Google Photo Sphere (GPano) metadata for 360 rendering.
+ * Helper class to write images (PNG/JPG) with what they carry beside their pixels: the Google
+ * Photo Sphere (GPano) XMP metadata of a 360 rendering, and in a PNG the scene it shows.
  */
 public class ImageWriterHelper {
 
@@ -42,11 +43,16 @@ public class ImageWriterHelper {
     }
 
     public static void writeImage(BufferedImage image, File file, boolean is360) throws IOException {
+        writeImage(image, file, is360, null);
+    }
+
+    /** @param scene the scene to keep in a PNG ({@link SceneInImage}), or null */
+    public static void writeImage(BufferedImage image, File file, boolean is360, String scene) throws IOException {
         String format = getFileExtension(file);
         if (format.equalsIgnoreCase("jpg") || format.equalsIgnoreCase("jpeg")) {
             writeJPEG(image, file, is360);
         } else {
-            writePNG(image, file, is360);
+            writePNG(image, file, is360, scene);
         }
     }
 
@@ -102,13 +108,13 @@ public class ImageWriterHelper {
         }
     }
 
-    private static void writePNG(BufferedImage image, File file, boolean is360) throws IOException {
+    private static void writePNG(BufferedImage image, File file, boolean is360, String scene) throws IOException {
         ImageWriter writer = ImageIO.getImageWritersByFormatName("png").next();
         ImageWriteParam param = writer.getDefaultWriteParam();
         IIOMetadata metadata = writer.getDefaultImageMetadata(new ImageTypeSpecifier(image), param);
 
-        if (is360) {
-            // PNG XMP is stored in iTXt chunk
+        if (is360 || scene != null) {
+            // Both are text, in iTXt chunks
             String format = "javax_imageio_png_1.0";
             IIOMetadataNode root = (IIOMetadataNode) metadata.getAsTree(format);
             
@@ -118,15 +124,8 @@ public class ImageWriterHelper {
                 root.appendChild(itxt);
             }
 
-            IIOMetadataNode entry = new IIOMetadataNode("iTXtEntry");
-            entry.setAttribute("keyword", "XML:com.adobe.xmp");
-            entry.setAttribute("compressionFlag", "FALSE");
-            entry.setAttribute("compressionMethod", "0");
-            entry.setAttribute("languageTag", "");
-            entry.setAttribute("translatedKeyword", "");
-            entry.setAttribute("text", createXMPPacket(image.getWidth(), image.getHeight()));
-
-            itxt.appendChild(entry);
+            if (is360) itxt.appendChild(textEntry("XML:com.adobe.xmp", createXMPPacket(image.getWidth(), image.getHeight()), false));
+            if (scene != null) itxt.appendChild(textEntry(SceneInImage.KEYWORD, scene, true));
 
             try {
                 metadata.mergeTree(format, root);
@@ -141,6 +140,17 @@ public class ImageWriterHelper {
         } finally {
             writer.dispose();
         }
+    }
+
+    private static IIOMetadataNode textEntry(String keyword, String text, boolean compressed) {
+        IIOMetadataNode entry = new IIOMetadataNode("iTXtEntry");
+        entry.setAttribute("keyword", keyword);
+        entry.setAttribute("compressionFlag", compressed ? "TRUE" : "FALSE");
+        entry.setAttribute("compressionMethod", "0");
+        entry.setAttribute("languageTag", "");
+        entry.setAttribute("translatedKeyword", "");
+        entry.setAttribute("text", text);
+        return entry;
     }
 
     private static Node findNode(Node root, String name) {

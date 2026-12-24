@@ -9,6 +9,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
+import org.fractalizer.export.ImageOptions;
 import org.fractalizer.animation.Timeline;
 import org.fractalizer.export.GlbExporter;
 import org.fractalizer.export.MarchingCubes;
@@ -88,6 +89,12 @@ public class ExportPanel extends ScrollPane {
     private volatile boolean exporting;
     private volatile boolean ffmpegCancelled;
 
+    // What the PNG holds beyond its colours
+    private CheckBox keepSceneCheck;
+    private CheckBox transparentCheck;
+    private CheckBox deepColourCheck;
+    private Supplier<String> sceneText = () -> null;
+
     // AOV export
     private CheckBox exportDepthCheck;
     private CheckBox exportNormalCheck;
@@ -113,6 +120,14 @@ public class ExportPanel extends ScrollPane {
 
         // Initialize export size
         updateExportSize();
+    }
+
+    /** Where the text of the scene to keep in an exported PNG comes from. */
+    public void setSceneText(Supplier<String> supplier) { this.sceneText = supplier; }
+
+    /** What the boxes ask of the image, the scene read now. */
+    ImageOptions imageOptions() {
+        return new ImageOptions(transparentCheck.isSelected(), deepColourCheck.isSelected(), keepSceneCheck.isSelected() ? sceneText.get() : null);
     }
 
     /**
@@ -278,6 +293,17 @@ public class ExportPanel extends ScrollPane {
         exportImageBtn.setOnAction(e -> exportImage());
         exportImageBtn.setMaxWidth(Double.MAX_VALUE);
 
+        keepSceneCheck = new CheckBox("Keep the scene in the image");
+        keepSceneCheck.setSelected(true);
+        keepSceneCheck.setTooltip(new Tooltip("The PNG carries its scene: drop it on the window, or File > Load, to get everything back.\n"
+                + "Sites and messengers often remove it. Untick it to give the picture and not the recipe."));
+        transparentCheck = new CheckBox("Transparent background");
+        transparentCheck.setTooltip(new Tooltip("The scene alone, without the sky. A sea or a floor is part of the scene and stays.\n"
+                + "The light and the glow in the empty air go with the sky."));
+        deepColourCheck = new CheckBox("16 bits per channel");
+        deepColourCheck.setTooltip(new Tooltip("Finer shades, for retouching: no bands in dark gradients. A much larger file."));
+        VBox pngBox = new VBox(4, keepSceneCheck, transparentCheck, deepColourCheck);
+
         // AOV Passes
         exportDepthCheck = new CheckBox("Depth Map");
         exportDepthCheck.setTooltip(new Tooltip("Export 16-bit depth pass alongside the beauty image"));
@@ -291,12 +317,13 @@ public class ExportPanel extends ScrollPane {
             "Tips:\n" +
             "- Preview uses viewport size (auto)\n" +
             "- Export uses the size above\n" +
-            "- 4K/8K export may take minutes"
+            "- 4K/8K export may take minutes\n" +
+            "- A JPEG holds neither scene, transparency nor 16 bits"
         );
         infoLabel.getStyleClass().add("small-label");
         infoLabel.setWrapText(true);
 
-        box.getChildren().addAll(imageSamplesBox, renderBtn, exportImageBtn, aovBox, infoLabel);
+        box.getChildren().addAll(imageSamplesBox, renderBtn, exportImageBtn, pngBox, aovBox, infoLabel);
 
         TitledPane pane = new TitledPane("Image", box);
         pane.setExpanded(true);
@@ -469,7 +496,11 @@ public class ExportPanel extends ScrollPane {
                 dialog.updateStatus(formatDuration(elapsed) + " elapsed \u2014 " + eta);
             };
 
-            controller.exportToPNG(file, samples, enrichedProgress, () -> imageExportCancelled)
+            ImageOptions asked = imageOptions();
+            String left = ImageOptions.isJpeg(file) && (asked.transparent() || asked.deep())
+                    ? ". A JPEG has no transparency and no 16 bits: choose PNG for those" : "";
+
+            controller.exportImage(file, samples, asked, enrichedProgress, () -> imageExportCancelled)
                 .thenRun(() -> {
                     // Export AOV passes (fast, 1 sample each)
                     if (!imageExportCancelled) {
@@ -493,7 +524,7 @@ public class ExportPanel extends ScrollPane {
                         if (exportDepthCheck.isSelected() || exportNormalCheck.isSelected()) {
                             aovInfo = " + AOV passes";
                         }
-                        dialog.showSuccess("Exported to: " + file.getName() + aovInfo + " in " + formatDuration(totalElapsed));
+                        dialog.showSuccess("Exported to: " + file.getName() + aovInfo + " in " + formatDuration(totalElapsed) + left);
                         statusCallback.accept("Exported: " + file.getName());
                         openFile(file);
                     }

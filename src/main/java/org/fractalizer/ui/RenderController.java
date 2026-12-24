@@ -1,6 +1,7 @@
 package org.fractalizer.ui;
 
 import javafx.scene.image.Image;
+import org.fractalizer.export.ImageOptions;
 import org.fractalizer.fractals.FractalParams;
 import org.fractalizer.fractals.FractalType;
 
@@ -40,6 +41,8 @@ public interface RenderController {
     CompletableFuture<Void> exportToPNG(File file, Consumer<Double> onProgress);
     CompletableFuture<Void> exportToPNG(File file, int samples, Consumer<Double> onProgress);
     CompletableFuture<Void> exportToPNG(File file, int samples, Consumer<Double> onProgress, Supplier<Boolean> cancelCheck);
+    /** The same with what a PNG can hold beyond its colours: no background, 16 bits, its scene. */
+    CompletableFuture<Void> exportImage(File file, int samples, ImageOptions options, Consumer<Double> onProgress, Supplier<Boolean> cancelCheck);
     void exportAOV(File file, int renderMode);
 
     /** Stop the viewport while the caller uses the engine directly (a mesh export); nestable. */

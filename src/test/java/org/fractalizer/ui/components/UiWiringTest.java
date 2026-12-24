@@ -59,6 +59,7 @@ class UiWiringTest {
         @Override public CompletableFuture<Void> exportToPNG(File f, Consumer<Double> p) { return CompletableFuture.completedFuture(null); }
         @Override public CompletableFuture<Void> exportToPNG(File f, int s, Consumer<Double> p) { return CompletableFuture.completedFuture(null); }
         @Override public CompletableFuture<Void> exportToPNG(File f, int s, Consumer<Double> p, Supplier<Boolean> c) { return CompletableFuture.completedFuture(null); }
+        @Override public CompletableFuture<Void> exportImage(File f, int s, org.fractalizer.export.ImageOptions o, Consumer<Double> p, Supplier<Boolean> c) { return CompletableFuture.completedFuture(null); }
         @Override public void exportAOV(File file, int renderMode) { }
         @Override public void pauseViewport() { }
         @Override public void resumeViewport() { }

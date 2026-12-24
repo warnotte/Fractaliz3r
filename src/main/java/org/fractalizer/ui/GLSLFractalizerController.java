@@ -4,6 +4,9 @@ import javafx.application.Platform;
 import javafx.scene.image.Image;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
+import org.fractalizer.engine.ShaderSwitches;
+import org.fractalizer.export.ExportImage;
+import org.fractalizer.export.ImageOptions;
 import org.fractalizer.engine.Camera;
 import org.fractalizer.engine.GLSLEngine;
 import org.fractalizer.engine.ShaderPreprocessor;
@@ -460,16 +463,20 @@ public class GLSLFractalizerController implements RenderController {
      * folder next to the app (the release ships it), an absolute path is taken as is; a
      * missing file clears the map and says so, so a preset never keeps the map the scene
      * before it loaded.
+     *
+     * @return false when the scene names a map that is not there
      */
-    public void applyEnvironmentMap(String name) {
-        if (name == null || name.isBlank()) { engine.clearEnvironmentMap(); return; }
+    public boolean applyEnvironmentMap(String name) {
+        if (name == null || name.isBlank()) { engine.clearEnvironmentMap(); return true; }
         java.io.File f = new java.io.File(name);
         if (!f.isAbsolute() || !f.exists()) {
             java.io.File inHdri = new java.io.File(org.fractalizer.config.DataDirs.of("hdri"), name);
             if (inHdri.exists()) f = inHdri;
         }
-        if (f.exists()) engine.loadEnvironmentMap(f.getAbsolutePath());
-        else { System.err.println("Environment map not found: " + name); engine.clearEnvironmentMap(); }
+        if (f.exists()) { engine.loadEnvironmentMap(f.getAbsolutePath()); return true; }
+        System.err.println("Environment map not found: " + name);
+        engine.clearEnvironmentMap();
+        return false;
     }
 
     /** The name a loaded environment map is saved under: its file name when it lives in the
@@ -504,10 +511,16 @@ public class GLSLFractalizerController implements RenderController {
 
     @Override
     public CompletableFuture<Void> exportToPNG(File file, int samples, Consumer<Double> onProgress, Supplier<Boolean> cancelCheck) {
+        return exportImage(file, samples, ImageOptions.PLAIN, onProgress, cancelCheck);
+    }
+
+    @Override
+    public CompletableFuture<Void> exportImage(File file, int samples, ImageOptions asked, Consumer<Double> onProgress, Supplier<Boolean> cancelCheck) {
+        ImageOptions options = asked.in(file);
         viewport.pause();
         CompletableFuture<Void> export = (exportWidth > MAX_TILE_SIZE || exportHeight > MAX_TILE_SIZE)
-                ? exportTiledToPNG(file, samples, onProgress, cancelCheck)
-                : exportSingleToPNG(file, samples, onProgress, cancelCheck);
+                ? exportTiledToPNG(file, samples, options, onProgress, cancelCheck)
+                : exportSingleToPNG(file, samples, options, onProgress, cancelCheck);
         return export.whenComplete((v, e) -> viewport.resume());
     }
 
@@ -521,7 +534,7 @@ public class GLSLFractalizerController implements RenderController {
     // without the wait the loop outran the GPU by the depth of the driver queue and the bar
     // reached 100% almost at once. Steps are long enough that the wait costs ~1-3 %.
 
-    private CompletableFuture<Void> exportSingleToPNG(File file, int samples, Consumer<Double> onProgress, Supplier<Boolean> cancelCheck) {
+    private CompletableFuture<Void> exportSingleToPNG(File file, int samples, ImageOptions options, Consumer<Double> onProgress, Supplier<Boolean> cancelCheck) {
         return CompletableFuture.runAsync(() -> {
             try {
                 engine.resize(exportWidth, exportHeight);
@@ -529,6 +542,7 @@ public class GLSLFractalizerController implements RenderController {
                 engine.resetAccumulation();
 
                 Map<String, Object> uniforms = buildUniforms();
+                if (options.transparent()) uniforms.put(ShaderSwitches.COVERAGE, 1);
 
                 int exportSamples = Math.max(1, samples);
                 sampler.render(uniforms, exportWidth, exportHeight, exportSamples, false, done -> {
@@ -545,18 +559,8 @@ public class GLSLFractalizerController implements RenderController {
                 }
 
                 // Read pixels
-                float[] pixels = engine.readImage();
-                BufferedImage image = new BufferedImage(exportWidth, exportHeight, BufferedImage.TYPE_INT_RGB);
-
-                for (int y = 0; y < exportHeight; y++) {
-                    for (int x = 0; x < exportWidth; x++) {
-                        int idx = (y * exportWidth + x) * 4;
-                        int r = Math.max(0, Math.min(255, (int) (pixels[idx] * 255)));
-                        int g = Math.max(0, Math.min(255, (int) (pixels[idx + 1] * 255)));
-                        int b = Math.max(0, Math.min(255, (int) (pixels[idx + 2] * 255)));
-                        image.setRGB(x, y, (r << 16) | (g << 8) | b);
-                    }
-                }
+                ExportImage image = new ExportImage(exportWidth, exportHeight, options);
+                image.put(engine.readImage(options.transparent(), options.deep()), 0, 0, exportWidth, exportHeight);
 
                 // Check for 360 mode
                 boolean is360 = false;
@@ -565,7 +569,7 @@ public class GLSLFractalizerController implements RenderController {
                 }
 
                 // Use helper to write with optional metadata
-                ImageWriterHelper.writeImage(image, file, is360);
+                ImageWriterHelper.writeImage(image.image(), file, is360, options.scene());
 
             } catch (Exception e) {
                 throw new RuntimeException("Failed to export image", e);
@@ -573,7 +577,7 @@ public class GLSLFractalizerController implements RenderController {
         });
     }
 
-    private CompletableFuture<Void> exportTiledToPNG(File file, int samples, Consumer<Double> onProgress, Supplier<Boolean> cancelCheck) {
+    private CompletableFuture<Void> exportTiledToPNG(File file, int samples, ImageOptions options, Consumer<Double> onProgress, Supplier<Boolean> cancelCheck) {
         return CompletableFuture.runAsync(() -> {
             try {
 
@@ -587,7 +591,7 @@ public class GLSLFractalizerController implements RenderController {
                 int totalTiles = tilesX * tilesY;
                 int exportSamples = Math.max(1, samples);
 
-                BufferedImage fullImage = new BufferedImage(fullW, fullH, BufferedImage.TYPE_INT_RGB);
+                ExportImage fullImage = new ExportImage(fullW, fullH, options);
 
                 for (int ty = 0; ty < tilesY; ty++) {
                     for (int tx = 0; tx < tilesX; tx++) {
@@ -603,6 +607,7 @@ public class GLSLFractalizerController implements RenderController {
                         engine.resetAccumulation();
 
                         Map<String, Object> uniforms = buildUniforms();
+                        if (options.transparent()) uniforms.put(ShaderSwitches.COVERAGE, 1);
                         uniforms.put("tileOffset", new float[]{tileX / fullWf, (fullH - tileY - tileH) / fullHf});
                         uniforms.put("tileScale", new float[]{tileW / fullWf, tileH / fullHf});
                         uniforms.put("fullResolution", new float[]{fullWf, fullHf});
@@ -624,16 +629,7 @@ public class GLSLFractalizerController implements RenderController {
                         }
 
                         // Read tile pixels and copy into full image
-                        float[] pixels = engine.readImage();
-                        for (int py = 0; py < tileH; py++) {
-                            for (int px = 0; px < tileW; px++) {
-                                int idx = (py * tileW + px) * 4;
-                                int r = Math.max(0, Math.min(255, (int) (pixels[idx] * 255)));
-                                int g = Math.max(0, Math.min(255, (int) (pixels[idx + 1] * 255)));
-                                int b = Math.max(0, Math.min(255, (int) (pixels[idx + 2] * 255)));
-                                fullImage.setRGB(tileX + px, tileY + py, (r << 16) | (g << 8) | b);
-                            }
-                        }
+                        fullImage.put(engine.readImage(options.transparent(), options.deep()), tileX, tileY, tileW, tileH);
                     }
                 }
 
@@ -643,7 +639,7 @@ public class GLSLFractalizerController implements RenderController {
                     is360 = (afp.getProjectionMode() == AbstractFractalParams.PROJECTION_360_EQUIRECTANGULAR);
                 }
 
-                ImageWriterHelper.writeImage(fullImage, file, is360);
+                ImageWriterHelper.writeImage(fullImage.image(), file, is360, options.scene());
 
             } catch (Exception e) {
                 throw new RuntimeException("Failed to export tiled image", e);

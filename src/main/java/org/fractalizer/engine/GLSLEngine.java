@@ -272,7 +272,7 @@ public class GLSLEngine implements AutoCloseable {
         Variant(SceneProgram scene, Map<String, String> constants, String label) {
             this.scene = scene;
             this.label = label;
-            this.whole = constants.isEmpty() || constants.containsKey(ShaderSwitches.GUIDES);   // the whole program has no guides
+            this.whole = constants.isEmpty() || ShaderSwitches.addsOutputs(constants);   // the whole program does not have them
             this.pending = ShaderProgram.start(scene.vertex, ShaderSwitches.freeze(scene.fragment, constants));
         }
 
@@ -339,7 +339,10 @@ public class GLSLEngine implements AutoCloseable {
     private ShaderProgram drawProgram(String name, Map<String, Object> uniforms, boolean probe) {
         SceneProgram p = programs.get(name);
         if (p == null) return null;
-        if (p.fixed != null) return p.fixed;
+        if (p.fixed != null) {
+            if (uniforms.containsKey(ShaderSwitches.COVERAGE)) throw new IllegalStateException("this kind of scene has no transparent background");
+            return p.fixed;
+        }
         Variant v = p.variant(ShaderSwitches.constants(uniforms, envMapLoaded, probe), probe ? name + ", probe" : name);
         if (v.poll(true) == Build.FAILED) throw new IllegalStateException(v.error);
         return v.program;
@@ -1235,10 +1238,16 @@ public class GLSLEngine implements AutoCloseable {
     public int getSampleCount() { return sampleCount; }
     public void setMaxSamples(int max) { this.maxSamples = max; }
 
-    public float[] readImage() {
+    public float[] readImage() { return readImage(false, false); }
+
+    /** The finished picture, RGBA from the top row.
+     *  @param transparent the samples were drawn with {@link ShaderSwitches#COVERAGE}: alpha is
+     *                     the part of each pixel the scene covers, and the colour the scene's alone
+     *  @param deep        it is to be kept in 16 bits per channel, not 8 */
+    public float[] readImage(boolean transparent, boolean deep) {
         float[] result = new float[currentWidth * currentHeight * 4];
         runOnGLThread(() -> {
-            runPostProcess();
+            runPostProcess(transparent, deep);
             FloatBuffer buffer = MemoryUtil.memAllocFloat(result.length);
             glReadPixels(0, 0, currentWidth, currentHeight, GL_RGBA, GL_FLOAT, buffer);
             buffer.get(result); MemoryUtil.memFree(buffer);
@@ -1250,7 +1259,9 @@ public class GLSLEngine implements AutoCloseable {
 
     /** Bloom and post-process passes into the display framebuffer, which is left bound and
      *  finished for a readback. GL thread. */
-    private void runPostProcess() {
+    private void runPostProcess() { runPostProcess(false, false); }
+
+    private void runPostProcess(boolean transparent, boolean deep) {
         touchGLState();
         {
             if (adaptiveSamplingEnabled) glMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT);
@@ -1266,6 +1277,8 @@ public class GLSLEngine implements AutoCloseable {
             postProcessProgram.setUniform("renderMode", currentRenderMode);
             postProcessProgram.setUniform("resolution", (float) currentWidth, (float) currentHeight);
             displayUniforms(postProcessParams).forEach((name, value) -> setUniformValue(postProcessProgram, name, value));
+            postProcessProgram.setUniform("transparentBackground", transparent ? 1 : 0);
+            postProcessProgram.setUniform("deepColour", deep ? 1 : 0);
             postProcessProgram.setUniform("filmGrainTime", (float) glfwGetTime());
             glBindVertexArray(quadVAO); glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
             glFinish();
@@ -1296,6 +1309,8 @@ public class GLSLEngine implements AutoCloseable {
         u.put("starburstIntensity", pp.starburstIntensity);
         u.put("colorGradingMode", pp.colorGradingMode);
         u.put("colorGradingIntensity", pp.colorGradingIntensity);
+        u.put("transparentBackground", 0);
+        u.put("deepColour", 0);
         return u;
     }
 
