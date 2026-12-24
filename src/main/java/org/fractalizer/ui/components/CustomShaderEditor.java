@@ -119,12 +119,15 @@ public class CustomShaderEditor extends VBox {
     }
 
     /**
-     * Load params into the editor and auto-compile.
+     * Load params into the editor. On its own it compiles them; inside the node graph it only shows them,
+     * the graph being compiled already. To compile there would have the graph build its panel again, hence
+     * a new editor, which would load and compile in its turn, for ever.
      */
     public void loadParams(CustomShaderParams params) {
         this.currentParams = params;
         shaderEditorArea.setText(params.getShaderSource());
-        Platform.runLater(this::compileAndRun);
+        if (onCompileSuccess != null) rebuildSliders(shaderEditorArea.getText());
+        else Platform.runLater(this::compileAndRun);
     }
 
     /**

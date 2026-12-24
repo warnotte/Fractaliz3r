@@ -155,6 +155,38 @@ class UiWiringTest {
         assertTrue(labels.contains("+ Hybrid"), "\"+ Hybrid\" on the toolbar; labels: " + labels);
     }
 
+    /** Selecting a custom formula shows it. It once compiled it too, which built the panel again, which compiled
+     *  it again: the application never rested, and its process outlived its window. */
+    @Test
+    void showingACustomFormulaDoesNotCompileIt() throws Exception {
+        NodeGraphParams params = new NodeGraphParams(FractalType.CUSTOM_SHADER);
+        var formula = (org.fractalizer.fractals.CustomShaderParams) params.getRootFractalParams();
+        formula.setShaderSource("uniform float girth; // @param min:0 max:3 default:2\n" + formula.getShaderSource());
+        java.util.concurrent.atomic.AtomicInteger changes = new java.util.concurrent.atomic.AtomicInteger();
+        NodeGraphEditor editor = onFxThread(() -> {
+            NodeGraphEditor e = new NodeGraphEditor(new StubController(), () -> { });
+            e.loadParams(params);
+            e.setOnGraphStructureChanged(changes::incrementAndGet);
+            e.selectNode(params.getGraphRoot());
+            return e;
+        });
+        for (int i = 0; i < 20; i++) onFxThread(() -> null);                  // what was put off for later has its turn
+        assertEquals(0, changes.get(), "times the graph was said to change, only by being looked at");
+        assertEquals(2f, formula.getUniformValues().get("girth"), "the value a @param starts at");
+
+        // the button still compiles, once
+        onFxThread(() -> {
+            try {
+                Field panel = NodeGraphEditor.class.getDeclaredField("detailPanel");      // in a scroll pane, not among its children
+                panel.setAccessible(true);
+                findButton((Node) panel.get(editor), "Compile & Run").fire();
+                return null;
+            } catch (ReflectiveOperationException x) { throw new AssertionError(x); }
+        });
+        for (int i = 0; i < 20; i++) onFxThread(() -> null);
+        assertEquals(1, changes.get(), "times the graph changed after one press of Compile & Run");
+    }
+
     @Test
     void nodeContextMenuOffersTheHybridActions() throws Exception {
         Built b = build();
