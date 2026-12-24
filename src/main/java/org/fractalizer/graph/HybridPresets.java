@@ -460,8 +460,8 @@ public final class HybridPresets {
 
         p.add(new Preset("Snow crystal",
                 "Six arms of branches in pairs, by a kaleidoscope on the first pass.",
-                List.of(once(kaleido(2, 6)), once(folded(StepType.SCALE, 1f, 0f, -1f, 0f)),
-                        branches(2, 0.45f, 0.72f, 60f, 0f, 0f, 0.06f)), 5, 1000f, DEMode.SHAPES, 3.6f));
+                List.of(once(kaleido(2, 6)), once(rotate(0f, 0f, -90f)), once(folded(StepType.SCALE, 1f, 0f, -1f, 0f)),
+                        branches(2, 0.45f, 0.72f, 60f, 0f, 0f, 0.06f)), 5, 1000f, DEMode.SHAPES, 6.4f));
 
         p.add(new Preset("Coral star",
                 "Twelve firs from one centre, by the mirrors of an icosahedron on the first pass.",
