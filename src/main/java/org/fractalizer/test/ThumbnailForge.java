@@ -43,6 +43,7 @@ import java.util.concurrent.CountDownLatch;
  *   -Dexec.args="out/thumbs 320x180 16"           render only
  *   -Dexec.args="out/thumbs 320x180 16 install"   render and copy into the resources
  *   ... only=FILM_,CORAL   renders only the presets whose name starts so (and no chain); the index is whole
+ *   ... only=chain:Spore   the same for a chain, by its key
  */
 public class ThumbnailForge {
 
@@ -71,7 +72,8 @@ public class ThumbnailForge {
         // version of this rendered them on the cached Mandelbulb params and left a chain
         // as that cache's graph root, so every Julia preset rendered afterwards silently
         // lost its constant and showed the last chain under the preset's camera.
-        List<HybridPresets.Preset> chains = only.isEmpty() ? HybridPresets.all() : List.of();
+        List<HybridPresets.Preset> chains = HybridPresets.all().stream().filter(p -> only.isEmpty()
+                || only.stream().anyMatch(o -> o.startsWith("chain:") && HybridPresets.key(p).startsWith(o.substring(6)))).toList();
         System.out.printf("=== thumbnails (%dx%d, %d spp): %d chains ===%n", W, H, samples, chains.size());
         for (HybridPresets.Preset p : chains) {
             NodeGraphParams ngp = HybridPresets.toFreshParams(p);

@@ -42,17 +42,32 @@ class ChainProspectorTest {
         for (int i = 0; i < 80; i++) {
             ChainProspector.Structure st = ChainProspector.randomStructure(rnd);
             HybridNode node = ChainProspector.nodeFor(st);
-            for (Step s : node.getSteps()) ChainProspector.drawParams(rnd, s);
+            ChainProspector.drawChain(rnd, node.getSteps());
             String glsl = assertDoesNotThrow(() -> new GraphCompiler().compile(node), st.signature());
             assertTrue(glsl.contains("float DE(vec3 pos, out OrbitTrap trap)"), st.signature());
             assertTrue(ChainProspector.canonical(node.getSteps()).split(">").length >= 2,
                     "two shape steps at least: " + st.signature());
             boolean hasSeed = node.getSteps().stream().anyMatch(s -> s.getType() == StepType.ADD_C);
             if (st.deMode() == DEMode.LOG) assertTrue(hasSeed, "escape-time chains carry a seed: " + st.signature());
-            assertTrue(node.getMaxIterations() >= 8 && node.getMaxIterations() <= 16, st.signature());
+            boolean solids = node.getSteps().stream().anyMatch(s -> s.getType().addsShape());
+            assertEquals(solids, st.deMode() == DEMode.SHAPES, "solids are measured as solids: " + st.signature());
+            assertTrue(node.getMaxIterations() >= (solids ? 2 : 8) && node.getMaxIterations() <= 16, st.signature());
             signatures.add(st.signature());
         }
         assertTrue(signatures.size() > 40, "the generator should not keep drawing the same chain: " + signatures.size());
+    }
+
+    /** A spherical mirror after a polyhedral fold is only a shape when it sits on a vertex. */
+    @Test
+    void aMirrorBallIsDrawnOnTheCornerOfThePolyhedronBeforeIt() {
+        Random rnd = new Random(5);
+        for (int i = 0; i < 20; i++) {
+            List<Step> steps = List.of(new Step(StepType.OCTA_FOLD), new Step(StepType.MIRROR_BALL), new Step(StepType.SHAPE_BALL));
+            ChainProspector.drawChain(rnd, steps);
+            assertEquals(1f, steps.get(0).getScale(), "mirrors do not scale");
+            assertEquals(1f, steps.get(1).getOffsetX()); assertEquals(0f, steps.get(1).getOffsetY());
+            assertTrue(steps.get(1).getRadius() > 0.55f && steps.get(1).getRadius() < 0.85f, "close to touching");
+        }
     }
 
     @Test

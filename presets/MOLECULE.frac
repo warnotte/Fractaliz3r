@@ -1,0 +1,304 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-24T00:48:13.304922Z",
+  "name": "MOLECULE",
+  "description": "Three shells of a hyperbolic honeycomb, twisted",
+  "fractalType": "NODE_GRAPH",
+  "camera": {
+    "position": [
+      1.1,
+      0.8,
+      -2.0
+    ],
+    "positionD": null,
+    "quaternion": [
+      0.9548336625542948,
+      0.16248271043860166,
+      -0.24525548619992993,
+      0.04173478346071161
+    ],
+    "fov": 45.0,
+    "moveSpeed": 0.02
+  },
+  "rendering": {
+    "maxRaySteps": 500,
+    "epsilon": 0.0001,
+    "qualityMultiplier": 1.0,
+    "previewScale": 0.5,
+    "previewFastShading": true,
+    "renderMode": 0,
+    "shadowSoftness": 16.0,
+    "shadowSteps": 128,
+    "aoSteps": 5,
+    "aoIntensity": 0.5,
+    "glowIntensity": 0.15,
+    "rimIntensity": 0.0,
+    "specularIntensity": 0.5,
+    "specularPower": 32.0
+  },
+  "lighting": {
+    "direction": [
+      0.6,
+      0.8,
+      -0.7
+    ],
+    "color": [
+      1.0,
+      0.9,
+      0.7
+    ],
+    "intensity": 3.2,
+    "ambientColor": [
+      0.1,
+      0.15,
+      0.25
+    ],
+    "ambientIntensity": 0.3,
+    "extraType": 0,
+    "extraAttachToCamera": true,
+    "extraPosition": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "extraDirection": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "extraColor": [
+      1.0,
+      0.95,
+      0.9
+    ],
+    "extraIntensity": 1.5,
+    "extraRange": 2.0,
+    "extraAreaRadius": 0.03,
+    "extraConeAngle": 35.0,
+    "extraConeSoftness": 0.3
+  },
+  "material": {
+    "hue": [
+      0.0,
+      0.33,
+      0.67
+    ],
+    "paletteIndex": 0,
+    "coloringMode": 10,
+    "colorStrength": 1.0,
+    "paletteOffset": 0.0,
+    "trapMode": 0,
+    "type": 0,
+    "metalness": 0.3,
+    "ior": 1.5,
+    "dispersionEnabled": false,
+    "dispersion": 0.01,
+    "glassHaze": 0.0,
+    "gradientStops": [
+      {
+        "position": 0.0,
+        "r": 0.05,
+        "g": 0,
+        "b": 0.15
+      },
+      {
+        "position": 0.25,
+        "r": 0.9,
+        "g": 0.05,
+        "b": 0.55
+      },
+      {
+        "position": 0.5,
+        "r": 1,
+        "g": 0.55,
+        "b": 0.1
+      },
+      {
+        "position": 0.75,
+        "r": 0.1,
+        "g": 0.85,
+        "b": 0.8
+      },
+      {
+        "position": 1.0,
+        "r": 0.2,
+        "g": 0.2,
+        "b": 0.95
+      }
+    ],
+    "reflectionIntensity": 0.0,
+    "emissiveIntensity": 0.0,
+    "sssIntensity": 0.0,
+    "sssRadius": 0.4,
+    "sssColor": [
+      0.3,
+      1.0,
+      0.5
+    ]
+  },
+  "effects": {
+    "dofEnabled": false,
+    "focalDistance": 0.85,
+    "aperture": 0.01,
+    "dofSamples": 16,
+    "anamorphicRatio": 1.0,
+    "bokehBlades": 0,
+    "bokehRotation": 0.0,
+    "opticalVignettingStrength": 0.0,
+    "tiltShiftEnabled": false,
+    "tiltAngleX": 0.0,
+    "tiltAngleY": 0.0,
+    "dofChromaticStrength": 0.0,
+    "pathTracingEnabled": true,
+    "maxBounces": 8,
+    "causticsEnabled": false,
+    "causticPhotons": 512,
+    "causticRadius": 3.0,
+    "causticCenter": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "roughness": 0.12,
+    "skyIntensity": 1.0,
+    "indirectMultiplier": 0.5,
+    "skyType": 5,
+    "envMap": null,
+    "cloudDensity": 0.5,
+    "nebulaColor": [
+      0.25,
+      0.35,
+      0.75
+    ],
+    "nebulaTint": 0.0,
+    "skySpeed": 1.0,
+    "skyTime": 0.0,
+    "skyParallax": 0.25,
+    "projectionMode": 0,
+    "lensEffectsEnabled": false,
+    "lensDirtIntensity": 0.0,
+    "starburstIntensity": 0.0,
+    "volumetricFogEnabled": false,
+    "fogDensity": 0.15,
+    "fogColor": [
+      0.5,
+      0.6,
+      0.7
+    ],
+    "fogScattering": 0.5,
+    "fogSteps": 32,
+    "fogHalo": false,
+    "shutterAngle": 180.0,
+    "neeEnabled": true,
+    "coneTracingEnabled": true,
+    "detailLOD": 0.0,
+    "detailLODMax": 24,
+    "deepPrecision": false,
+    "fudgeFactor": 1.0,
+    "refinementSteps": 4,
+    "stepRelaxation": 0.0,
+    "adaptiveSampling": false,
+    "varianceThreshold": 0.0005,
+    "minAdaptiveSamples": 16,
+    "erosionEnabled": false,
+    "erosionStrength": 0.5,
+    "erosionTime": 0.0,
+    "erosionScale": 1.0,
+    "erosionType": 0,
+    "crystalEnabled": false,
+    "crystalStrength": 0.5,
+    "crystalTime": 0.0,
+    "crystalScale": 1.0,
+    "crystalSharpness": 2.0,
+    "mossEnabled": false,
+    "mossStrength": 0.5,
+    "mossTime": 0.0,
+    "mossScale": 1.0,
+    "mossColorR": 0.15,
+    "mossColorG": 0.35,
+    "mossColorB": 0.08,
+    "mossNormalThreshold": 0.3,
+    "booleanEnabled": false,
+    "booleanOp": 1,
+    "boolSecondaryType": null,
+    "boolOffsetX": 0.5,
+    "boolOffsetY": 0.0,
+    "boolOffsetZ": 0.0,
+    "boolScale": 1.0,
+    "boolBlend": 0.0,
+    "boolRotX": 0.0,
+    "boolRotY": 0.0,
+    "boolRotZ": 0.0,
+    "nestThreshold": 0.1,
+    "nestRepeatScale": 5.0,
+    "nestRotation": 0.0,
+    "nestMix": 1.0,
+    "oceanEnabled": false,
+    "oceanHeight": -1.0,
+    "oceanColor": [
+      0.05,
+      0.15,
+      0.3
+    ],
+    "oceanWaveScale": 2.0,
+    "oceanWaveHeight": 0.1,
+    "oceanSpeed": 1.0,
+    "oceanTime": 0.0,
+    "oceanClarity": 0.0
+  },
+  "fractalParams": {
+    "graph": {
+      "name": "Hybrid_61",
+      "type": "hybrid",
+      "maxIterations": 3,
+      "bailout": 1000.0,
+      "deMode": "SHAPES",
+      "juliaCx": 0.0,
+      "juliaCy": 0.0,
+      "juliaCz": 0.0,
+      "steps": [
+        {
+          "step": "TWIST",
+          "power": 8.0,
+          "scale": 2.0,
+          "minRadius": 0.25,
+          "fixedRadius": 1.0,
+          "foldLimit": 1.0,
+          "offsetX": 1.0,
+          "offsetY": 1.0,
+          "offsetZ": 1.0,
+          "rotX": 60.0,
+          "rotY": 0.0,
+          "rotZ": 0.0,
+          "radius": 1.0,
+          "dist": 0.0,
+          "axis": 1,
+          "count": 5,
+          "iterStart": 0,
+          "iterEnd": 1,
+          "iterEvery": 1
+        },
+        {
+          "step": "HONEYCOMB",
+          "power": 5.0,
+          "scale": 2.0,
+          "minRadius": 0.26,
+          "fixedRadius": 0.5,
+          "foldLimit": 1.0,
+          "offsetX": 1.0,
+          "offsetY": 1.0,
+          "offsetZ": 1.0,
+          "rotX": 0.0,
+          "rotY": 0.0,
+          "rotZ": 0.0,
+          "radius": 1.0,
+          "dist": 0.0,
+          "axis": 1,
+          "count": 5
+        }
+      ]
+    }
+  },
+  "postProcess": null,
+  "animation": null
+}

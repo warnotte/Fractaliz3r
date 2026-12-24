@@ -331,7 +331,7 @@ self-similarity all the way down. Cross-fading two photographs can only ever sho
 is present in one of them; running an image through two filters in alternation,
 repeatedly, cannot.
 
-**Steps.** Twenty-eight maps in four families, applied in order, once per iteration, the
+**Steps.** Thirty-eight steps in five families, applied in order, once per iteration, the
 sequence repeating. The step is the unit of the library: Mandelbulb3D's catalogue of
 formulas is, for the most part, these maps in different orders with different constants.
 
@@ -360,10 +360,20 @@ formulas is, for the most part, these maps in different orders with different co
 | Fold | `BENESI_FOLD` | Benesi T1: abs in the frame whose Z is the body diagonal, scale, offset | scale, offset |
 | Fold | `KALI_FOLD` | the Kaliset step `abs(z)/r² - c` | radius, offset (c) |
 | Fold | `SPHERE_INVERT` | inversion in a sphere | radius |
+| Fold | `HONEYCOMB` | the mirrors of the regular honeycomb `{p,3,r}` seen from a corner; adds its own beams and joints | power (p, the symmetry), axis (4, 6 or 12 beams at a joint: r = 3, 4, 5), minRadius (beams), fixedRadius (joints), both in half edges |
+| Fold | `KLEIN_GROUP` | one step toward the limit set of a two-generator Kleinian group; adds its own solid | scale (a), dist (b, the lean), offset X / Z (spacing) |
+| Fold | `MIRROR_BALL` | what lies inside a sphere is inverted out of it: a spherical mirror | offset (centre), radius |
+| Fold | `SHELL_FOLD` | concentric spherical mirrors, each a ratio larger | radius, scale (ratio) |
+| Fold | `TILE_FOLD` | an endless lattice of plane mirrors | offset (spacing per axis, 0 = none) |
+| Fold | `SMOOTH_FOLD` | the box fold with a rounded corner, `2z/sqrt(1+(z/L)²) - z` | foldLimit |
 | Transform | `ROTATE` | rigid rotation | rotX/Y/Z |
 | Transform | `ROTATE_ITER` | rotation by `angle × iteration index` | rotX/Y/Z per iteration |
 | Transform | `TWIST` | rotate the plane around an axis by `twist × height` | axis, rotX (degrees per unit) |
 | Transform | `SCALE` | `z·s + offset` | scale, offset |
+| Transform | `INVERT_AT` | inversion in a sphere placed anywhere; comes gated to the first pass | offset (centre), radius |
+| Shape | `SHAPE_BALL` | adds a ball | offset (centre), radius |
+| Shape | `SHAPE_PIPE` | adds a pipe through the origin | offset (direction), minRadius |
+| Shape | `SHAPE_BOX` | adds a rounded box | offset (half sizes), minRadius (rounding) |
 | Seed | `ADD_C` | `z += c` — the term that turns an IFS into an escape-time set | — |
 
 **Iteration gating.** Every step carries `iterStart`, `iterEnd` (exclusive) and
@@ -384,7 +394,7 @@ non-isometry among the transforms: it multiplies `dr` by `1 + |twist|·radius`, 
 its shear, so the estimate stays conservative. `RIEMANN`'s plane fold is conformal but
 not isometric; only its radial power reaches `dr`, so its estimate is approximate.
 
-**Three estimators.** `LOG` = `0.5·log(r)·r/dr` for power maps, using the radius at which
+**Four estimators.** `LOG` = `0.5·log(r)·r/dr` for power maps, using the radius at which
 the orbit escaped, captured at the top of the loop. `LINEAR` = `r/|dr|` for folds and
 similarities, using the radius of the **final** orbit point — when the loop ends by
 exhausting its iterations rather than by escaping, those are different values, and using
@@ -392,7 +402,37 @@ the loop-top radius makes the estimator disagree with the formula it should repr
 `PLANE` = `|z.z + 0.1| / (3·|dr|)`, Knighty's pseudo-Kleinian estimator: orbits under that
 fold never escape, so an escape radius means nothing to them, and the distance of the
 final point to a plane is what carries the shape (the 3 is the stand-alone shader's
-`0.5 / 1.5`, its safety margin on the stretch, folded into one constant).
+`0.5 / 1.5`, its safety margin on the stretch, folded into one constant). `SHAPES` is the
+distance to the nearest solid the steps themselves added, below.
+
+**Shapes in the loop.** The other estimators measure where an orbit goes; these steps put
+something in its way. At every pass the solid stands where the maps before it have brought the
+point, so one ball becomes all the reflections of a ball, and the maps are free to be nothing but
+mirrors: they need neither scale nor escape. The chain body then carries two more numbers. `sh`
+is the nearest solid so far. `ac` is what makes its distance true through inversions, whose
+stretch changes along the way: an inversion of ratio `k` at `rho` from its centre turns a free
+ball of radius `d'` into one of radius `d` with `1/d = 1/rho + k/d'`, so every inversion adds
+`dr/rho` to `ac` and the distance is `d / (dr + ac·d)`. It is a lower bound at any distance: a ray
+never steps over a beam and the march needs no safety factor. With `LOG`, `LINEAR` or `PLANE` the
+result is the union of the formula's own surface and of the solids it carries (`min(sh, de)`); with
+`SHAPES` the solids alone, coloured by the pass that placed them. A chain without such a step is
+emitted character for character as before.
+
+**Honeycombs.** The mirrors of `{p,3,r}` around one of its corners are the planes of a tetrahedron,
+an octahedron or an icosahedron (r = 3, 4, 5); one more mirror, a sphere, cuts the edges in two
+(`GraphCompiler.honeycombMirror`). Half an edge says which space it is: `cos φ = cos(π/p) sin(π/r) /
+sin(π/h)`, `cos²(π/h) = 1/4 + cos²(π/r)`, under 1 the 3-sphere (the 120-cell `{5,3,3}`, the 600-cell
+`{3,3,5}`, the tesseract `{4,3,3}`...), 1 flat (`{4,3,4}`, cubes), over 1 hyperbolic (`{5,3,4}`, `{6,3,3}`...),
+drawn in the unit ball. The symmetry is a uniform and may move between two whole numbers in a
+film, where the mirrors no longer close. A polytope is turned in its own four dimensions by an
+`INVERT_AT` of radius `sqrt(1 + |c|²)` on the first pass, which brings another point of it to the
+centre. Few iterations leave a hyperbolic honeycomb open, a few shells around the first joint; many
+close it into a ball, to be seen from inside with a lamp there (`HYPERBOLIC`, `HIVE`).
+
+**Packings.** A polyhedral fold with scale 1 and a `MIRROR_BALL` on its corner: the mirrors touch at
+radius `0.8165`, `0.7071` and `0.5257` times the distance to the corner for the tetrahedron, the
+octahedron and the icosahedron. `ICOSA_FOLD` is Knighty's, two golden planes, and leaves two kinds of
+corner: it takes two balls (*Sphere packing*); `HONEYCOMB` has its own complete fold.
 
 **Validation.** `test/HybridLab` renders a set of chains, and its first entries are
 controls: `BULB → ADD_C` must reproduce the plain Mandelbulb, `BOX_FOLD → ADD_C` the
@@ -406,7 +446,7 @@ Emission follows `PrimitiveNode`: inline GLSL, no `.glsl` file, prefix `h0_`, `h
 and the same leaf contract (`_OrbitTrap`, `_DE`, `_DE_simple`, `_getFactors`), so a
 hybrid plugs into CSG, transforms, effects and materials like any other leaf.
 
-**Chain library.** `HybridPresets` ships thirty-one named chains, offered as a "Load a
+**Chain library.** `HybridPresets` ships forty-six named chains, offered as a "Load a
 chain…" dropdown in the hybrid detail panel, and every step type appears in at least one of
 them (a JUnit test insists on it: a step nobody can reach from the library is a step nobody
 has rendered). The first three entries are the HybridLab controls, reproducing the
@@ -417,7 +457,8 @@ JuliaMorph, the Tetrabrot's 3D section), the Mandelbulb3D / Mandelbulber catalog
 chains (Amazing Surf, Benesi Pine Tree, Kaliset, Pseudo-Kleinian, Riemann Sphere, Octa and
 Icosa KIFS, the cosine bulb, Quaternion Julia), the maps that only exist inside a loop
 (kaleidoscope, per-iteration rotation, twist, plane and sphere folds inside a power map),
-and two iteration-gated chains.
+two iteration-gated chains, and fifteen made of mirrors and solids (120-cell, 600-cell,
+Hyperbolic honeycomb, Kleinian spirals, Sphere packing, Endless vault, Mandelbox pipes...).
 
 A preset carries its `previewDist`, because these live in worlds of very different sizes —
 a Mandelbox is several times a Mandelbulb — and, when it needs one, its Julia constant;
@@ -437,10 +478,10 @@ is emitted, so those recompile; moving a slider only updates a value and does no
 browser's Discoveries tab runs it on the app's controller and `test/HybridProspector` from
 the command line. What is baked into a chain's GLSL (step types and order, gating,
 estimator, axes) is a *structure*; what is a uniform (every numeric parameter, the Julia
-seed) is a *draw*. The prospector draws structures from four recipes that follow the grammar
+seed) is a *draw*. The prospector draws structures from five recipes that follow the grammar
 above (escape-time map + seed under the log estimator, IFS folds under the linear one,
-Mandelbox-like fold + seed, power map and fold in one loop; every recipe at least two shape
-steps), compiles each once (~1 s), sweeps parameter draws through it at a few milliseconds
+Mandelbox-like fold + seed, power map and fold in one loop, solids carried by mirrors, an IFS, a
+bent honeycomb or a wrapped lattice; every recipe at least two shape steps), compiles each once (~1 s), sweeps parameter draws through it at a few milliseconds
 a frame via `NodeGraphParams.updateUniforms()`, auto-frames each on the depth AOV (closer
 while empty, farther while filled or cut by the frame), scores it as FractalNavigator scores
 a framing times a structure factor (`FrameScorer.structure`: the share of surface whose
@@ -458,7 +499,7 @@ same renderer and the same `evaluate`: parameter mutants (every uniform a step r
 nudged, the seed and the iteration count too; setters clamp), structural mutants (one move:
 swap a shape step within its family, insert or remove a transform, toggle a gate, turn an
 axis; the shape count is kept so the child stays a hybrid) and crossovers (prefix of one
-chain, suffix of the other; the estimator follows the result, an escape-time child keeps
+chain, suffix of the other; the estimator follows the result, parents made of solids leave at least one, an escape-time child keeps
 one seed at its end, the constant travels with the seed). Looks are inherited and nudged
 (`Look.mutate`). `ChainBreederTest` covers the operators and a generation against the sphere.
 

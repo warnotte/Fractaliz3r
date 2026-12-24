@@ -1410,6 +1410,46 @@ public class NodeGraphEditor extends VBox {
                 addHybridSlider("Degrees per Unit", -180, 180, st.getRotX(), st::setRotX);
             }
             case SPHERE_INVERT -> addHybridSlider("Radius", 0.05, 4, st.getRadius(), st::setRadius);
+            case HONEYCOMB -> {
+                addBakedChoice(st, "Joints of 4 beams", "Joints of 6 beams", "Joints of 12 beams");
+                addHybridSlider("Symmetry", 3, 8, st.getPower(), st::setPower);
+                addHybridSlider("Beams", 0.01, 1, st.getMinRadius(), st::setMinRadius);
+                addHybridSlider("Joints", 0.05, 1.2, st.getFixedRadius(), st::setFixedRadius);
+            }
+            case KLEIN_GROUP -> {
+                addHybridSlider("Height (a)", 1.2, 2.2, st.getScale(), st::setScale);
+                addHybridSlider("Lean (b)", -1, 1, st.getDist(), st::setDist);
+                addHybridSlider("Spacing X", 0.3, 3, st.getOffsetX(), st::setOffsetX);
+                addHybridSlider("Spacing Z", 0.3, 3, st.getOffsetZ(), st::setOffsetZ);
+            }
+            case MIRROR_BALL, INVERT_AT, SHAPE_BALL -> {
+                addHybridSlider("Radius", 0.05, 4, st.getRadius(), st::setRadius);
+                addHybridSlider("Centre X", -4, 4, st.getOffsetX(), st::setOffsetX);
+                addHybridSlider("Centre Y", -4, 4, st.getOffsetY(), st::setOffsetY);
+                addHybridSlider("Centre Z", -4, 4, st.getOffsetZ(), st::setOffsetZ);
+            }
+            case SHELL_FOLD -> {
+                addHybridSlider("First Radius", 0.05, 4, st.getRadius(), st::setRadius);
+                addHybridSlider("Ratio", 1.05, 5, st.getScale(), st::setScale);
+            }
+            case TILE_FOLD -> {
+                addHybridSlider("Spacing X", 0, 4, st.getOffsetX(), st::setOffsetX);
+                addHybridSlider("Spacing Y", 0, 4, st.getOffsetY(), st::setOffsetY);
+                addHybridSlider("Spacing Z", 0, 4, st.getOffsetZ(), st::setOffsetZ);
+            }
+            case SMOOTH_FOLD -> addHybridSlider("Fold Limit", 0.1, 4, st.getFoldLimit(), st::setFoldLimit);
+            case SHAPE_PIPE -> {
+                addHybridSlider("Thickness", 0.01, 2, st.getMinRadius(), st::setMinRadius);
+                addHybridSlider("Direction X", -4, 4, st.getOffsetX(), st::setOffsetX);
+                addHybridSlider("Direction Y", -4, 4, st.getOffsetY(), st::setOffsetY);
+                addHybridSlider("Direction Z", -4, 4, st.getOffsetZ(), st::setOffsetZ);
+            }
+            case SHAPE_BOX -> {
+                addHybridSlider("Half Size X", 0, 4, st.getOffsetX(), st::setOffsetX);
+                addHybridSlider("Half Size Y", 0, 4, st.getOffsetY(), st::setOffsetY);
+                addHybridSlider("Half Size Z", 0, 4, st.getOffsetZ(), st::setOffsetZ);
+                addHybridSlider("Rounding", 0.01, 1, st.getMinRadius(), st::setMinRadius);
+            }
             case ADD_C -> addNoParamsLabel("z += c  (no parameters)");
         }
     }
@@ -1422,8 +1462,13 @@ public class NodeGraphEditor extends VBox {
 
     /** The axis a step works around. Baked into the GLSL, so it recompiles. */
     private void addAxisChoice(HybridNode.Step st) {
+        addBakedChoice(st, "Axis X", "Axis Y", "Axis Z");
+    }
+
+    /** One of three variants of a step, held by its axis: it decides which code is emitted. */
+    private void addBakedChoice(HybridNode.Step st, String... names) {
         ComboBox<String> axisCombo = new ComboBox<>();
-        axisCombo.getItems().addAll("Axis X", "Axis Y", "Axis Z");
+        axisCombo.getItems().addAll(names);
         axisCombo.getSelectionModel().select(st.getAxis());
         axisCombo.setMaxWidth(Double.MAX_VALUE);
         axisCombo.setOnAction(e -> {

@@ -142,7 +142,7 @@ dark tile with the name on it, never to a broken browser.
 ### Discoveries (last tab of Presets & Chains, *Discover…* status bar button)
 
 The prospector in the app. *Prospect* draws that many chain structures (ten by default, about
-a minute), each a random composition of the 28 hybrid steps under one of four recipes, and
+a minute), each a random composition of the 38 hybrid steps under one of five recipes, and
 for each: compiles it (about a second on the dev machine, once per machine — the driver
 caches shaders), sweeps eight parameter draws through it as uniforms at a few milliseconds a
 frame, frames each draw on the depth AOV, scores it, and hands it over. Each candidate

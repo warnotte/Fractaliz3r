@@ -123,6 +123,62 @@ public final class HybridPresets {
 
     private static Step plain(StepType t) { return new Step(t); }
 
+    /** A step that is a ball somewhere: a mirror, an inversion, a solid. */
+    private static Step ballAt(StepType t, float x, float y, float z, float radius) {
+        Step s = new Step(t);
+        s.setOffsetX(x); s.setOffsetY(y); s.setOffsetZ(z); s.setRadius(radius);
+        return s;
+    }
+
+    /** symmetry 3 to 6; joints 0, 1, 2 = 4, 6, 12 beams at a joint. */
+    private static Step honeycomb(float symmetry, int joints, float beam, float joint) {
+        Step s = new Step(StepType.HONEYCOMB);
+        s.setPower(symmetry); s.setAxis(joints); s.setMinRadius(beam); s.setFixedRadius(joint);
+        return s;
+    }
+
+    private static Step kleinGroup(float a, float lean, float x, float z) {
+        Step s = new Step(StepType.KLEIN_GROUP);
+        s.setScale(a); s.setDist(lean); s.setOffsetX(x); s.setOffsetZ(z);
+        return s;
+    }
+
+    private static Step pipe(float x, float y, float z, float radius) {
+        Step s = new Step(StepType.SHAPE_PIPE);
+        s.setOffsetX(x); s.setOffsetY(y); s.setOffsetZ(z); s.setMinRadius(radius);
+        return s;
+    }
+
+    private static Step box(float x, float y, float z, float rounding) {
+        Step s = new Step(StepType.SHAPE_BOX);
+        s.setOffsetX(x); s.setOffsetY(y); s.setOffsetZ(z); s.setMinRadius(rounding);
+        return s;
+    }
+
+    private static Step shells(float radius, float ratio) {
+        Step s = new Step(StepType.SHELL_FOLD);
+        s.setRadius(radius); s.setScale(ratio);
+        return s;
+    }
+
+    private static Step tiles(float x, float y, float z) {
+        Step s = new Step(StepType.TILE_FOLD);
+        s.setOffsetX(x); s.setOffsetY(y); s.setOffsetZ(z);
+        return s;
+    }
+
+    private static Step smoothFold(float limit) {
+        Step s = new Step(StepType.SMOOTH_FOLD);
+        s.setFoldLimit(limit);
+        return s;
+    }
+
+    /** On the first pass only. */
+    private static Step once(Step s) { return gated(s, 0, 1, 1); }
+
+    /** On every pass, for a step that comes gated. */
+    private static Step always(Step s) { return gated(s, 0, HybridNode.ITER_ALL, 1); }
+
     /** Restrict a step to iterations [from, to) taking every n-th. */
     private static Step gated(Step s, int from, int to, int every) {
         s.setIterStart(from); s.setIterEnd(to); s.setIterEvery(every);
@@ -290,6 +346,88 @@ public final class HybridPresets {
                 "Power map on every pass, box fold only on the first three: coarse box, fine bulb.",
                 List.of(bulb(8f), gated(plain(StepType.BOX_FOLD_ONLY), 0, 3, 1), plain(StepType.ADD_C)),
                 12, 8f, DEMode.LOG, 3f));
+
+        // --- Solids added inside the loop: mirrors do the repeating, the solids are the shape ---
+
+        // A turn of the fourth dimension, seen after projection, is an inversion of radius
+        // sqrt(1 + |c|^2) around c: this one brings a cell of the polytope to the centre.
+        p.add(new Preset("120-cell",
+                "The solid of four dimensions made of 120 dodecahedra, projected into ours.",
+                List.of(ballAt(StepType.INVERT_AT, -0.11345f, -0.11345f, -0.11345f, 1.01912f), honeycomb(5f, 0, 0.11f, 0.2f)),
+                34, 1000f, DEMode.SHAPES, 14.5f));
+
+        p.add(new Preset("600-cell",
+                "Its dual: 600 tetrahedra, twelve edges at every corner, all of them circles.",
+                List.of(ballAt(StepType.INVERT_AT, 0.12f, 0.07f, 0.1f, 1.0145f), honeycomb(3f, 2, 0.05f, 0.14f)),
+                30, 1000f, DEMode.SHAPES, 19f));
+
+        p.add(new Preset("Hyperbolic honeycomb",
+                "Dodecahedra that fill hyperbolic space, the first shells of an endless lattice.",
+                List.of(honeycomb(5f, 1, 0.2f, 0.42f)), 4, 1000f, DEMode.SHAPES, 2.7f));
+
+        p.add(new Preset("Twisted molecule",
+                "Three shells of the hyperbolic honeycomb, twisted before they are built.",
+                List.of(once(twist(1, 60f)), honeycomb(5f, 1, 0.26f, 0.5f)), 3, 1000f, DEMode.SHAPES, 2.7f));
+
+        p.add(new Preset("Kleinian spirals",
+                "Limit set of a two-generator Kleinian group, wrapped into a ball by an inversion.",
+                List.of(once(folded(StepType.SCALE, 1f, 0f, 0.95f, 0f)), ballAt(StepType.INVERT_AT, 0f, 0.95f, 0f, 1f),
+                        kleinGroup(1.87f, 0.19f, 1f, 0.7f)),
+                24, 1000f, DEMode.SHAPES, 10f));
+
+        p.add(new Preset("Spore",
+                "Four spherical mirrors around a ball, reflected in each other without end.",
+                List.of(folded(StepType.SIERPINSKI_FOLD, 1f, 0f, 0f, 0f), ballAt(StepType.MIRROR_BALL, 1f, 1f, 1f, 1.633f),
+                        ballAt(StepType.SHAPE_BALL, 0f, 0f, 0f, 0.3f)),
+                12, 1000f, DEMode.SHAPES, 2.1f));
+
+        p.add(new Preset("Sphere packing",
+                "Twelve mirrors on the corners of an icosahedron: balls that fill the space between balls.",
+                List.of(folded(StepType.ICOSA_FOLD, 1f, 0f, 0f, 0f), ballAt(StepType.MIRROR_BALL, 0f, 0.8507f, 0.5257f, 0.5257f),
+                        ballAt(StepType.MIRROR_BALL, 0.5257f, 0f, 0.8507f, 0.5257f), ballAt(StepType.SHAPE_BALL, 0f, 0f, 0f, 0.4743f)),
+                8, 1000f, DEMode.SHAPES, 2.4f));
+
+        p.add(new Preset("Carved Menger",
+                "Menger folds that carry a ball, with a spherical mirror on the corner: a sponge someone sculpted.",
+                List.of(folded(StepType.MENGER_FOLD, 3f, 1f, 1f, 1f), ballAt(StepType.SHAPE_BALL, 0f, 0f, 0f, 0.62f),
+                        ballAt(StepType.MIRROR_BALL, 1.4f, 1.4f, 1.4f, 1.1f)),
+                7, 1000f, DEMode.SHAPES, 3.6f));
+
+        p.add(new Preset("Endless vault",
+                "A lattice of mirrors and an inversion, repeated, and the whole of it wrapped into a ball.",
+                List.of(ballAt(StepType.INVERT_AT, 0f, 1f, 0f, 1f), tiles(1f, 1f, 1f),
+                        always(ballAt(StepType.INVERT_AT, 0f, 0f, 0f, 1.15f)), pipe(0f, 1f, 0f, 0.05f)),
+                9, 1000f, DEMode.SHAPES, 3.6f));
+
+        p.add(new Preset("Nested shells",
+                "Shells within shells, each holding the same honeycomb a size larger.",
+                List.of(once(shells(0.3f, 2.2f)), honeycomb(5f, 1, 0.14f, 0.3f)), 6, 1000f, DEMode.SHAPES, 3f));
+
+        p.add(new Preset("Cube crystals",
+                "Six mirrors around a cube: every reflection bends it a little more.",
+                List.of(folded(StepType.OCTA_FOLD, 1f, 0f, 0f, 0f), ballAt(StepType.MIRROR_BALL, 1f, 0f, 0f, 0.7071f),
+                        box(0.2f, 0.2f, 0.2f, 0.02f)),
+                9, 1000f, DEMode.SHAPES, 2.1f));
+
+        p.add(new Preset("Cubes on cubes",
+                "A cube with eight smaller ones around it, turned a little, and so on: four passes, a heap of blocks.",
+                List.of(plain(StepType.ABS_FOLD), folded(StepType.SCALE, 2f, -1f, -1f, -1f), rotate(10f, 15f, 0f),
+                        box(0.5f, 0.5f, 0.5f, 0.03f)),
+                4, 1000f, DEMode.SHAPES, 7f));
+
+        p.add(new Preset("Mandelbox pipes",
+                "The Mandelbox loop with a pipe laid at every pass, instead of its own surface.",
+                List.of(boxFold(2f, 0.5f, 1f, 1f), pipe(1f, 1f, 0f, 0.12f), plain(StepType.ADD_C)),
+                9, 1000f, DEMode.SHAPES, 23f));
+
+        p.add(new Preset("Smooth Mandelbox",
+                "The Mandelbox with its corner rounded: the box fold has no edge any more.",
+                List.of(smoothFold(1f), sphereFold(0.5f, 1f), folded(StepType.SCALE, 2f, 0f, 0f, 0f), plain(StepType.ADD_C)),
+                14, 1000f, DEMode.LINEAR, 20f));
+
+        p.add(new Preset("Smooth-folded bulb",
+                "BoxBulb without the cuts: a rounded box fold inside a power map.",
+                List.of(bulb(8f), smoothFold(1f), plain(StepType.ADD_C)), 12, 8f, DEMode.LOG, 3f));
 
         return p;
     }

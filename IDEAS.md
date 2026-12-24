@@ -26,6 +26,7 @@ Creative feature ideas for Fractaliz3r. Status: IDEA (not started), IN PROGRESS,
 | 32 | A status bar about the image on screen | What was drawn, and why something is held back, rather than what is ticked |
 | 33 | Films as presets | Nineteen animated `FILM_*` scenes in their own tab, played and exported by the app. See docs/EXPORT.md § Animated Presets |
 | 36 | Export to Shadertoy | Any scene but caustics, HDRI and deep precision, as three tabs to paste, with a camera the viewer moves. See docs/EXPORT.md § Shadertoy |
+| 38 | Curved space and solids in the loop | Ten steps: honeycombs of the 3-sphere and of hyperbolic space (120-cell, 600-cell, {5,3,4}, {6,3,3}), Kleinian groups, spherical mirrors, shells, tiles, a smooth box fold, an inversion anywhere, and a ball, a pipe or a box added at every pass. Fifteen chains, nine scenes. See docs/NODE_GRAPH.md § Shapes in the loop |
 | 37 | What a PNG can hold | Its own scene (drop the image on the window to get it back), a transparent background, 16 bits per channel. See docs/EXPORT.md § What a PNG Can Hold |
 
 ## Rejected
@@ -102,7 +103,7 @@ kept when nothing is in front. Ctrl+click and the sliders stay as they are.
 
 ### 14. New Fractal Formulas
 **Status:** MOSTLY DONE — Mandelorus done; the rest of the list that could be written as a
-sequence of maps now lives in the hybrid step library (28 step types, HybridPresets), reachable
+sequence of maps now lives in the hybrid step library (38 step types, HybridPresets), reachable
 without writing a formula. Amazing Surf, Benesi (T1 fold and mag transform), Kaliset,
 Pseudo-Kleinian, Riemann Sphere, octahedral and icosahedral KIFS, the cosine bulb, per-iteration
 rotation, twist, plane and kaleidoscope folds, and per-step iteration gating came in the same

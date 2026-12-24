@@ -1084,10 +1084,18 @@ public class GraphCompiler {
         // One shared chain body, so DE and DE_simple cannot drift apart. The iteration
         // index is passed in for the steps that depend on it: per-iteration rotation,
         // and any step gated to a range of iterations.
-        sb.append("void ").append(p).append("_chain(inout vec3 z, inout float dr, vec3 c, int i) {\n");
+        // A chain whose steps add solids carries two more numbers: the distance to the
+        // nearest of them, and the term that keeps it a lower bound through inversions
+        // (see ADD_SHAPE). A chain without any is emitted exactly as it always was.
+        boolean shapes = steps.stream().anyMatch(s -> s.getType().addsShape());
+        boolean onlyShapes = shapes && hn.getDeMode() == HybridNode.DEMode.SHAPES;
+        String shapeArgs = shapes ? ", sh, ac" : "";
+        String shapeVars = shapes ? "    float sh = 1e10;\n    float ac = 0.0;\n" : "";
+        sb.append("void ").append(p).append("_chain(inout vec3 z, inout float dr, vec3 c, int i")
+          .append(shapes ? ", inout float sh, inout float ac" : "").append(") {\n");
         for (int i = 0; i < steps.size(); i++) {
             HybridNode.Step st = steps.get(i);
-            String body = stepBody(st, p + "_s" + i + "_");
+            String body = stepBody(st, p + "_s" + i + "_", shapes);
             if (st.isGated()) {
                 // Baked in rather than a uniform: the gate decides which code runs on
                 // which pass, and the editor treats it as a structural edit.
@@ -1118,15 +1126,17 @@ public class GraphCompiler {
             // stand-alone pseudokleinian.glsl starts its stretch at 1.5 rather than 1
             // as a safety margin; the same margin is folded into the constant here.
             case PLANE -> "abs(z.z + 0.1) / (3.0 * max(abs(dr), 1e-9))";
+            case SHAPES -> onlyShapes ? "sh" : "r / max(abs(dr), 1e-9)";
         };
+        if (shapes && !onlyShapes) deExpr = "min(sh, " + deExpr + ")";
 
         sb.append("float ").append(p).append("_DE_simple(vec3 pos) {\n")
           .append("    vec3 z = pos;\n    ").append(seed)
-          .append("    float dr = 1.0;\n    float r = 0.0;\n")
+          .append("    float dr = 1.0;\n    float r = 0.0;\n").append(shapeVars)
           .append("    for (int i = 0; i < ").append(iterBound).append("; i++) {\n")
           .append("        r = length(z);\n")
           .append("        if (r > ").append(p).append("_bailout) break;\n")
-          .append("        ").append(p).append("_chain(z, dr, c, i);\n")
+          .append("        ").append(p).append("_chain(z, dr, c, i").append(shapeArgs).append(");\n")
           .append("    }\n")
           .append(finalR)
           .append("    float de = ").append(deExpr).append(";\n")
@@ -1136,14 +1146,17 @@ public class GraphCompiler {
 
         sb.append("float ").append(p).append("_DE(vec3 pos, out ").append(p).append("_OrbitTrap trap) {\n")
           .append("    vec3 z = pos;\n    ").append(seed)
-          .append("    float dr = 1.0;\n    float r = 0.0;\n")
+          .append("    float dr = 1.0;\n    float r = 0.0;\n").append(shapeVars)
           .append("    trap.minDist = 1e10;\n    trap.planeX = 0.0;\n")
           .append("    trap.planeY = 0.0;\n    trap.planeZ = 0.0;\n")
           .append("    trap.escapeR = 0.0;\n    trap.iterations = 0;\n")
           .append("    for (int i = 0; i < ").append(iterBound).append("; i++) {\n")
           .append("        r = length(z);\n")
           .append("        if (r > ").append(p).append("_bailout) break;\n")
-          .append("        ").append(p).append("_chain(z, dr, c, i);\n")
+          .append(onlyShapes ? "        float _before = sh;\n" : "")
+          .append("        ").append(p).append("_chain(z, dr, c, i").append(shapeArgs).append(");\n")
+          // The colour of a solid is that of the pass that put it there, not of the last one.
+          .append(onlyShapes ? "        if (sh >= _before) continue;\n" : "")
           .append("        trap.minDist = min(trap.minDist, length(z));\n")
           .append("        vec3 _zd = normalize(z + vec3(1e-9));\n")
           .append("        trap.planeX = _zd.x;\n")
@@ -1195,6 +1208,14 @@ public class GraphCompiler {
             case ROTATIONAL_FOLD -> List.of("int $count");
             case KALI_FOLD -> List.of("float $radius", "vec3 $offset");
             case SPHERE_INVERT -> List.of("float $radius");
+            case HONEYCOMB -> List.of("vec3 $ball", "float $beam", "float $joint");
+            case KLEIN_GROUP -> List.of("float $scale", "float $dist", "float $spaceX", "float $spaceZ");
+            case MIRROR_BALL, INVERT_AT, SHAPE_BALL -> List.of("vec3 $offset", "float $radius");
+            case SHAPE_PIPE -> List.of("vec3 $normal", "float $minRadius");
+            case SHAPE_BOX -> List.of("vec3 $offset", "float $minRadius");
+            case SHELL_FOLD -> List.of("float $radius", "float $scale");
+            case TILE_FOLD -> List.of("vec3 $offset");
+            case SMOOTH_FOLD -> List.of("float $foldLimit");
             case ROTATE -> List.of("mat3 $rot");
             case ROTATE_ITER -> List.of("vec3 $rotIter");
             case TWIST -> List.of("float $twist");
@@ -1241,9 +1262,94 @@ public class GraphCompiler {
         return switch (axis) { case 0 -> "z.x"; case 1 -> "z.y"; default -> "z.z"; };
     }
 
+    /**
+     * Adds a solid at distance _d of the point as it is now. Seen from the original point
+     * that distance is divided by the stretch, dr, but only to first order: through an
+     * inversion of ratio k a free ball of radius d' around the image of a point at rho from
+     * the centre is a free ball of radius d with 1/d = 1/rho + k/d'. Every inversion therefore
+     * adds dr/rho to a second accumulator, ac, and d = _d / (dr + ac * _d) is a true lower
+     * bound however far the point is: a ray never steps over a beam, with no safety factor.
+     */
+    private static final String ADD_SHAPE = "    sh = min(sh, _d / max(dr + ac * max(_d, 0.0), 1e-9));\n";
+
+    /** Inversion of z in the sphere (centre _c, square of the radius _rr), when _on holds. */
+    private static String invertBody(boolean shapes) {
+        return "    vec3 _q = z - _c;\n"
+             + "    float _q2 = max(dot(_q, _q), 1e-12);\n"
+             + "    if (_on) {\n"
+             + "        float _k = _rr / _q2;\n"
+             + "        z = _c + _q * _k;\n"
+             + (shapes ? "        ac = ac + dr / sqrt(_q2);\n" : "")
+             + "        dr = dr * _k;\n"
+             + "    }\n";
+    }
+
+    /** The plane mirrors around a vertex of a honeycomb, and the direction of the edge that
+     *  leaves it: tetrahedral, octahedral or icosahedral. */
+    private static final String[] VERTEX_FOLD = {
+        """
+            if (z.x + z.y < 0.0) { float _t = -z.y; z.y = -z.x; z.x = _t; }
+            if (z.x + z.z < 0.0) { float _t = -z.z; z.z = -z.x; z.x = _t; }
+            if (z.y + z.z < 0.0) { float _t = -z.z; z.z = -z.y; z.y = _t; }
+            if (z.x + z.y < 0.0) { float _t = -z.y; z.y = -z.x; z.x = _t; }
+            const vec3 _u = vec3(0.57735027, 0.57735027, 0.57735027);
+        """,
+        """
+            z = abs(z);
+            if (z.x < z.y) { float _t = z.x; z.x = z.y; z.y = _t; }
+            if (z.x < z.z) { float _t = z.x; z.x = z.z; z.z = _t; }
+            const vec3 _u = vec3(1.0, 0.0, 0.0);
+        """,
+        """
+            const vec3 _n1 = vec3(-0.809017, 0.309017, 0.5);
+            const vec3 _n2 = vec3(0.309017, -0.5, 0.809017);
+            z = abs(z);
+            z = z - 2.0 * min(0.0, dot(z, _n1)) * _n1;
+            z = abs(z);
+            z = z - 2.0 * min(0.0, dot(z, _n2)) * _n2;
+            z = abs(z);
+            z = z - 2.0 * min(0.0, dot(z, _n1)) * _n1;
+            z = abs(z);
+            const vec3 _n3 = vec3(-0.5, 0.809017, -0.309017);
+            z = z - 2.0 * min(0.0, dot(z, _n3)) * _n3;
+            const vec3 _u = vec3(0.0, 0.85065081, 0.52573111);
+        """};
+
+    /**
+     * The one curved mirror of the honeycomb {p, 3, r} seen from a vertex. A vertex sits at
+     * the origin of the (stereographic or Poincare) picture, so the mirrors around it are
+     * planes, and the mirror that cuts its edges in two is a sphere centred on their line.
+     * Half an edge measures cos(phi) = cos(pi/p) sin(pi/r) / sin(pi/h), cos2(pi/h) = 1/4 +
+     * cos2(pi/r). Under 1 the space is a 3-sphere and the honeycomb a 4D polytope; over 1
+     * it is hyperbolic and the honeycomb endless inside the unit ball; at 1 it is flat.
+     * Returns the centre along the edge, the radius, and the curvature (1, 0, -1).
+     */
+    static float[] honeycombMirror(double p, int cell) {
+        double cr = Math.cos(Math.PI / (3 + Math.max(0, Math.min(2, cell)))), sr = Math.sqrt(1 - cr * cr);
+        double sh = Math.sqrt(Math.max(1e-9, 0.75 - cr * cr));
+        double c = Math.cos(Math.PI / Math.max(2.0, p)) * sr / sh;
+        if (Math.abs(c - 1) < 1e-4) {   // flat: a sphere large enough to pass for a plane
+            float far = 400f, half = 0.45f;
+            return new float[]{far + half, far, 0f};
+        }
+        if (c < 1) {
+            double t = Math.tan(Math.acos(Math.max(-1, c)) / 2);
+            return new float[]{(float) ((t - 1 / t) / 2), (float) ((t + 1 / t) / 2), 1f};
+        }
+        double t = Math.sqrt((c - 1) / (c + 1));
+        return new float[]{(float) ((t + 1 / t) / 2), (float) ((1 / t - t) / 2), -1f};
+    }
+
+    /** Where the curved mirror cuts the edge that leaves the origin. */
+    private static float honeycombHalfEdge(HybridNode.Step st) {
+        float[] m = honeycombMirror(st.getPower(), st.getAxis());
+        return m[2] > 0.5f ? m[0] + m[1] : m[0] - m[1];
+    }
+
     /** GLSL for one step. Local names are underscore-prefixed and block-scoped so
-     *  repeated steps in a chain cannot collide. */
-    private static String stepBody(HybridNode.Step st, String u) {
+     *  repeated steps in a chain cannot collide. "shapes" says whether the chain carries
+     *  the two accumulators of ADD_SHAPE. */
+    private static String stepBody(HybridNode.Step st, String u, boolean shapes) {
         return switch (st.getType()) {
             case BULB -> ("""
                 {
@@ -1536,6 +1642,107 @@ public class GraphCompiler {
                     dr = dr * _k;
                 }
                 """).formatted(u).indent(4);
+            case HONEYCOMB -> ("{\n" + VERTEX_FOLD[st.getAxis()] + """
+                    vec3 _m = %1$sball;
+                    vec3 _c = _u * _m.x;
+                    float _rr = _m.y * _m.y;
+                    vec3 _p = z - _c;
+                    bool _on = (_m.z > 0.5) ? (dot(_p, _p) > _rr) : (dot(_p, _p) < _rr);
+                """ + invertBody(shapes) + """
+                    float _z2 = dot(z, z);
+                    float _along = max(dot(z, _u), 0.0);
+                    float _w = 1.0 + _m.z * _z2;
+                    float _d = length(z - _u * _along) - %1$sbeam * _w;
+                    _d = min(_d, sqrt(_z2) - %1$sjoint * _w);
+                """ + ADD_SHAPE + "}\n").formatted(u).indent(4);
+            // Jos Leys and Knighty's estimator for the groups of Indra's Pearls: the point is
+            // brought back into the strip 0 < y < a by the lattice of translations, turned
+            // about the middle of the strip when above the line that separates its two halves,
+            // then taken by the generator z -> 1/z. The floor and the ceiling of the strip are
+            // the solid; the generators carry them into every bead.
+            case KLEIN_GROUP -> ("""
+                {
+                    float _a = max(%1$sscale, 0.1);
+                    float _b = %1$sdist;
+                    float _bx = max(abs(%1$sspaceX), 0.05);
+                    float _bz = max(abs(%1$sspaceZ), 0.05);
+                    float _g = (_b < 0.0) ? -1.0 : 1.0;
+                    float _x = z.x + _b / _a * z.y;
+                    _x = mod(_x + _bx, 2.0 * _bx) - _bx;
+                    z = vec3(_x - _b / _a * z.y, z.y, mod(z.z + _bz, 2.0 * _bz) - _bz);
+                    float _e = z.x + _b * 0.5;
+                    float _sg = (_e < 0.0) ? -1.0 : 1.0;
+                    if (z.y >= _a * (0.5 + _g * 0.25 * _sg * (1.0 - exp(-3.2 * abs(_e))))) {
+                        z = vec3(-_b - z.x, _a - z.y, -z.z);
+                    }
+                    float _d = min(z.y, _a - z.y);
+                """ + ADD_SHAPE + """
+                    float _r2 = max(dot(z, z), 1e-12);
+                    ac = ac + dr / sqrt(_r2);
+                    float _k = 1.0 / _r2;
+                    z = vec3(-_b + z.x * _k, _a - z.y * _k, z.z * _k);
+                    dr = dr * _k;
+                }
+                """).formatted(u).indent(4);
+            // The mirror keeps the side the origin is on.
+            case MIRROR_BALL -> ("""
+                {
+                    vec3 _c = %1$soffset;
+                    float _rr = %1$sradius * %1$sradius;
+                    vec3 _p = z - _c;
+                    bool _on = (dot(_p, _p) < _rr) != (dot(_c, _c) < _rr);
+                """ + invertBody(shapes) + "}\n").formatted(u).indent(4);
+            case INVERT_AT -> ("""
+                {
+                    vec3 _c = %1$soffset;
+                    float _rr = %1$sradius * %1$sradius;
+                    bool _on = true;
+                """ + invertBody(shapes) + "}\n").formatted(u).indent(4);
+            // Mirrors at radius * ratio^n: a triangle wave on log(r). Conformal, so the
+            // stretch is the ratio of the radii.
+            case SHELL_FOLD -> ("""
+                {
+                    float _r = max(length(z), 1e-9);
+                    float _l = log(max(abs(%1$sscale), 1.01));
+                    float _t = mod(log(_r / %1$sradius) / _l, 2.0);
+                    _t = 1.0 - abs(_t - 1.0);
+                    float _k = %1$sradius * exp(_t * _l) / _r;
+                    z = z * _k;
+                """ + (shapes ? "    ac = ac + dr / _r;\n" : "") + """
+                    dr = dr * _k;
+                }
+                """).formatted(u).indent(4);
+            case TILE_FOLD -> ("""
+                {
+                    vec3 _o = abs(%1$soffset);
+                    vec3 _L = max(_o, vec3(1e-3));
+                    vec3 _t = _L - abs(mod(z + _L, 4.0 * _L) - 2.0 * _L);
+                    z = vec3(_o.x > 1e-3 ? _t.x : z.x, _o.y > 1e-3 ? _t.y : z.y, _o.z > 1e-3 ? _t.z : z.z);
+                }
+                """).formatted(u).indent(4);
+            // The box fold is 2 clamp(z, -L, L) - z; with z / sqrt(1 + (z/L)^2) for the clamp the
+            // corner is round, and the slope still runs from 1 to -1, so dr stays as it is.
+            case SMOOTH_FOLD -> ("""
+                {
+                    vec3 _q = z / %1$sfoldLimit;
+                    vec3 _s = vec3(1.0 / sqrt(1.0 + _q.x * _q.x), 1.0 / sqrt(1.0 + _q.y * _q.y), 1.0 / sqrt(1.0 + _q.z * _q.z));
+                    z = z * (2.0 * _s - vec3(1.0));
+                }
+                """).formatted(u).indent(4);
+            case SHAPE_BALL -> ("""
+                {
+                    float _d = length(z - %1$soffset) - %1$sradius;
+                """ + ADD_SHAPE + "}\n").formatted(u).indent(4);
+            case SHAPE_PIPE -> ("""
+                {
+                    vec3 _n = %1$snormal;
+                    float _d = length(z - _n * dot(z, _n)) - %1$sminRadius;
+                """ + ADD_SHAPE + "}\n").formatted(u).indent(4);
+            case SHAPE_BOX -> ("""
+                {
+                    vec3 _e = abs(z) - abs(%1$soffset);
+                    float _d = length(max(_e, vec3(0.0))) + min(max(_e.x, max(_e.y, _e.z)), 0.0) - %1$sminRadius;
+                """ + ADD_SHAPE + "}\n").formatted(u).indent(4);
             // z += c is what turns an IFS into an escape-time set; the matching +1 on
             // the derivative comes from d(pos)/d(pos) in Mandelbrot mode, and is left
             // in place in Julia mode where it only makes the estimate conservative.
@@ -1562,6 +1769,12 @@ public class GraphCompiler {
     /** The value behind one of a step's uniforms, by the name used in {@link #stepUniforms}. */
     private static Object stepUniformValue(HybridNode.Step st, String name) {
         return switch (name) {
+            case "ball" -> honeycombMirror(st.getPower(), st.getAxis());
+            case "spaceX" -> st.getOffsetX();
+            case "spaceZ" -> st.getOffsetZ();
+            // In half edges, so that a honeycomb keeps its proportions when its symmetry changes.
+            case "beam" -> st.getMinRadius() * honeycombHalfEdge(st);
+            case "joint" -> st.getFixedRadius() * honeycombHalfEdge(st);
             case "power" -> st.getPower();
             case "scale" -> st.getScale();
             case "foldLimit" -> st.getFoldLimit();

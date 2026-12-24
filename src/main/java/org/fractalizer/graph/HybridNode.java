@@ -32,6 +32,7 @@ public class HybridNode extends GraphNode {
         POWER("Power maps"),       // escape-time maps: z -> z^p and relatives
         FOLD("Folds"),             // piecewise isometries and IFS contractions
         TRANSFORM("Transforms"),   // rigid or near-rigid motions between steps
+        SHAPE("Shapes in the loop"), // a solid added at every pass, seen through the maps before it
         SEED("Seed");              // z += c
 
         private final String displayName;
@@ -90,6 +91,18 @@ public class HybridNode extends GraphNode {
                 "abs(z) / r^2 - c: the Kaliset step, an inversion of the positive octant."),
         SPHERE_INVERT(Family.FOLD, "Sphere Invert",
                 "Inversion in a sphere of the given radius."),
+        HONEYCOMB(Family.FOLD, "Honeycomb",
+                "Mirrors of a regular honeycomb of curved space: a 4D polytope (120-cell...) or an endless hyperbolic lattice, by the symmetry. Draws its own beams and joints."),
+        KLEIN_GROUP(Family.FOLD, "Klein Group",
+                "Limit set of a two-generator Kleinian group (Grandma's recipe): beads on beads, spirals. Draws its own solid."),
+        MIRROR_BALL(Family.FOLD, "Mirror Ball",
+                "A spherical mirror placed anywhere: what lies behind it is reflected in front. With a Tetra, Octa or Icosa Fold it packs spheres."),
+        SHELL_FOLD(Family.FOLD, "Shell Fold",
+                "Concentric spherical mirrors, each a ratio larger than the last: the shape repeats inwards and outwards without end."),
+        TILE_FOLD(Family.FOLD, "Tile Fold",
+                "An endless lattice of plane mirrors, one spacing per axis (0 = that axis is left alone)."),
+        SMOOTH_FOLD(Family.FOLD, "Smooth Fold",
+                "A box fold with a rounded corner: straight in the middle, folded back outside, no edge between."),
 
         // --- Transforms ---
         ROTATE(Family.TRANSFORM, "Rotate",
@@ -100,6 +113,16 @@ public class HybridNode extends GraphNode {
                 "Rotate around an axis by an angle proportional to the height along it."),
         SCALE(Family.TRANSFORM, "Scale + Offset",
                 "Similarity: z * s + offset."),
+        INVERT_AT(Family.TRANSFORM, "Invert Around",
+                "Inversion in a sphere placed anywhere. On the first pass only, it wraps an endless world into a ball."),
+
+        // --- Shapes: a solid added to the set at every pass, distance divided by the stretch so far ---
+        SHAPE_BALL(Family.SHAPE, "Ball",
+                "A ball at the offset, repeated by every map before it."),
+        SHAPE_PIPE(Family.SHAPE, "Pipe",
+                "A pipe through the origin along the direction vector, repeated by every map before it."),
+        SHAPE_BOX(Family.SHAPE, "Box",
+                "A rounded box of the given half sizes, repeated by every map before it."),
 
         // --- Seed ---
         ADD_C(Family.SEED, "Add Seed",
@@ -116,6 +139,8 @@ public class HybridNode extends GraphNode {
         }
 
         public Family getFamily() { return family; }
+        /** True when the step adds a solid of its own to the set, whatever the estimator. */
+        public boolean addsShape() { return family == Family.SHAPE || this == HONEYCOMB || this == KLEIN_GROUP; }
         public String getDisplayName() { return displayName; }
         /** One line on what the step does and which of its parameters matter. */
         public String getHint() { return hint; }
@@ -125,7 +150,8 @@ public class HybridNode extends GraphNode {
     public enum DEMode {
         LOG("Escape-time (log)"),   // 0.5 * log(r) * r / dr — power maps
         LINEAR("Linear (IFS)"),     // r / |dr| — folds and similarities
-        PLANE("Plane trap (Kleinian)"); // 0.5 * |z.z + 0.1| / |dr| — Knighty's pseudo-Kleinian estimator
+        PLANE("Plane trap (Kleinian)"), // 0.5 * |z.z + 0.1| / |dr| — Knighty's pseudo-Kleinian estimator
+        SHAPES("Shapes in the loop");   // the nearest of the solids the steps themselves add
 
         private final String displayName;
         DEMode(String displayName) { this.displayName = displayName; }
@@ -171,6 +197,16 @@ public class HybridNode extends GraphNode {
                 case RIEMANN -> { power = 2f; scale = 1f; }
                 case COMPLEX_POWER -> { power = 2f; }
                 case ICOSA_FOLD -> { offsetX = 1f; offsetY = 0f; offsetZ = 0f; }
+                case HONEYCOMB -> { power = 5f; axis = 1; minRadius = 0.14f; fixedRadius = 0.3f; }
+                case KLEIN_GROUP -> { scale = 1.93f; dist = 0.05f; offsetX = 1f; offsetY = 0f; offsetZ = 1f; }
+                case MIRROR_BALL -> { offsetX = 1f; offsetY = 1f; offsetZ = 1f; radius = 1.2f; }
+                case SHELL_FOLD -> { radius = 1f; scale = 2f; }
+                case TILE_FOLD -> { offsetX = 1f; offsetY = 0f; offsetZ = 1f; }
+                case SMOOTH_FOLD -> { foldLimit = 1f; }
+                case INVERT_AT -> { offsetX = 0f; offsetY = 0f; offsetZ = 1f; radius = 1f; iterStart = 0; iterEnd = 1; }
+                case SHAPE_BALL -> { offsetX = 0f; offsetY = 0f; offsetZ = 0f; radius = 0.3f; }
+                case SHAPE_PIPE -> { offsetX = 1f; offsetY = 1f; offsetZ = 0f; minRadius = 0.1f; }
+                case SHAPE_BOX -> { offsetX = 0.5f; offsetY = 0.5f; offsetZ = 0.5f; minRadius = 0.05f; }
                 default -> { }
             }
         }
@@ -303,6 +339,11 @@ public class HybridNode extends GraphNode {
             String n = "step" + (i + 1) + ".", d = "step " + (i + 1) + " " + st.getType().getDisplayName() + ": ";
             for (String decl : GraphCompiler.stepUniforms(st.getType())) {
                 switch (decl.substring(decl.indexOf('$') + 1)) {
+                    case "ball" -> out.add(number(n + "power", d + "symmetry", st::getPower, st::setPower));
+                    case "spaceX" -> out.add(number(n + "offsetX", d + "spacing X", st::getOffsetX, st::setOffsetX));
+                    case "spaceZ" -> out.add(number(n + "offsetZ", d + "spacing Z", st::getOffsetZ, st::setOffsetZ));
+                    case "beam" -> out.add(number(n + "minRadius", d + "beams", st::getMinRadius, st::setMinRadius));
+                    case "joint" -> out.add(number(n + "fixedRadius", d + "joints", st::getFixedRadius, st::setFixedRadius));
                     case "power" -> out.add(number(n + "power", d + "power", st::getPower, st::setPower));
                     case "scale" -> out.add(number(n + "scale", d + "scale", st::getScale, st::setScale));
                     case "foldLimit" -> out.add(number(n + "foldLimit", d + "fold limit", st::getFoldLimit, st::setFoldLimit));

@@ -118,6 +118,11 @@ public final class ChainBreeder {
                         st.setRotY(st.getRotY() + g(rnd) * a * 15f);
                         st.setRotZ(st.getRotZ() + g(rnd) * a * 15f);
                     }
+                    case "ball" -> { if (rnd.nextFloat() < a) st.setPower(Math.max(3f, Math.min(6f, Math.round(st.getPower()) + (rnd.nextBoolean() ? 1f : -1f)))); }
+                    case "spaceX" -> st.setOffsetX(st.getOffsetX() * (1f + g(rnd) * a));
+                    case "spaceZ" -> st.setOffsetZ(st.getOffsetZ() * (1f + g(rnd) * a));
+                    case "beam" -> st.setMinRadius(st.getMinRadius() * (1f + g(rnd) * a));
+                    case "joint" -> st.setFixedRadius(st.getFixedRadius() * (1f + g(rnd) * a));
                     case "twist" -> st.setRotX(st.getRotX() + g(rnd) * a * 20f);
                     default -> { }
                 }
@@ -133,8 +138,7 @@ public final class ChainBreeder {
     }
 
     private static boolean isShape(Step s) {
-        Family f = s.getType().getFamily();
-        return f == Family.POWER || f == Family.FOLD;
+        return ChainProspector.makesShape(s);
     }
 
     private static StepType randomOfFamily(Random rnd, Family f, StepType not) {
@@ -147,6 +151,17 @@ public final class ChainBreeder {
         Step s = new Step(t);
         ChainProspector.drawParams(rnd, s);
         return s;
+    }
+
+    /** A chain measured by its solids that a move left without any gets one of its parent's back. */
+    private static void keepSolid(List<Step> steps, HybridNode parent) {
+        if (parent.getDeMode() != DEMode.SHAPES || steps.stream().anyMatch(s -> s.getType().addsShape())) return;
+        for (Step s : parent.getSteps()) {
+            if (!s.getType().addsShape()) continue;
+            boolean seeded = !steps.isEmpty() && steps.get(steps.size() - 1).getType() == StepType.ADD_C;
+            steps.add(seeded ? steps.size() - 1 : steps.size(), s.copy());
+            return;
+        }
     }
 
     private static void clearGate(Step s) {
@@ -168,7 +183,8 @@ public final class ChainBreeder {
             if (isShape(s)) shapes.add(i);
             if (s.getType().getFamily() == Family.TRANSFORM) transforms.add(i);
             if (s.getType() != StepType.ADD_C) gateable.add(i);
-            if (s.getType() == StepType.TWIST || s.getType() == StepType.ROTATIONAL_FOLD) axed.add(i);
+            if (s.getType() == StepType.TWIST || s.getType() == StepType.ROTATIONAL_FOLD
+                    || s.getType() == StepType.HONEYCOMB) axed.add(i);
         }
         List<Integer> moves = new ArrayList<>(List.of(0, 1, 3));   // swap, insert, gate: always possible
         if (!transforms.isEmpty()) moves.add(2);
@@ -199,6 +215,7 @@ public final class ChainBreeder {
                 s.setAxis((s.getAxis() + 1 + rnd.nextInt(2)) % 3);
             }
         }
+        keepSolid(steps, parent);
         HybridNode child = new HybridNode(steps, parent.getMaxIterations(), parent.getBailout(), parent.getDeMode());
         child.setJuliaCx(parent.getJuliaCx()); child.setJuliaCy(parent.getJuliaCy()); child.setJuliaCz(parent.getJuliaCz());
         GraphNodeNamer.ensureAllNamed(child);
@@ -207,7 +224,8 @@ public final class ChainBreeder {
 
     /** The prefix of one chain and the suffix of the other. The estimator follows the
      *  result (a Kleinian fold wants the plane trap, a power map the log estimator, folds
-     *  the linear one), an escape-time child keeps exactly one seed at its end, and the
+     *  the linear one, solids added in the loop their own distance unless a power map without
+     *  them ruled in both parents), an escape-time child keeps exactly one seed at its end, and the
      *  Julia constant comes from the parent that gave the seed. A child that would have a
      *  single shape step is not a hybrid: one structural mutation of the first parent then. */
     public static HybridNode crossover(HybridNode a, HybridNode b, Random rnd) {
@@ -224,8 +242,11 @@ public final class ChainBreeder {
         if (power || hadSeed) steps.add(new Step(StepType.ADD_C));
         long shapes = steps.stream().filter(ChainBreeder::isShape).count();
         if (shapes < 2) return mutateStructure(a, rnd);
-        DEMode de = kleinian ? DEMode.PLANE : (power ? DEMode.LOG : DEMode.LINEAR);
-        float bailout = de == DEMode.PLANE ? 1000f : (de == DEMode.LOG ? 4f : 100f);
+        if (!power && !kleinian) { keepSolid(steps, a); keepSolid(steps, b); }
+        boolean solids = steps.stream().anyMatch(s -> s.getType().addsShape())
+                && (!power || a.getDeMode() == DEMode.SHAPES || b.getDeMode() == DEMode.SHAPES);
+        DEMode de = kleinian ? DEMode.PLANE : solids ? DEMode.SHAPES : (power ? DEMode.LOG : DEMode.LINEAR);
+        float bailout = de == DEMode.PLANE || de == DEMode.SHAPES ? 1000f : (de == DEMode.LOG ? 4f : 100f);
         HybridNode child = new HybridNode(steps, (a.getMaxIterations() + b.getMaxIterations()) / 2, bailout, de);
         if (steps.get(steps.size() - 1).getType() == StepType.ADD_C) {
             // the constant travels with the seed: the first parent's if it had one, else the second's

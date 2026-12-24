@@ -7,6 +7,7 @@ CATHEDRAL|NODE_GRAPH|
 CAUSTIC_BALL|NODE_GRAPH|
 CAUSTIC_LENS|NODE_GRAPH|
 CORAL|NODE_GRAPH|Benesi Pine Tree on a calm sea at night
+ENDLESS_VAULT|NODE_GRAPH|A lattice of mirrors and an inversion, repeated: vaults within vaults
 FILM_CATHEDRAL|NODE_GRAPH|24 s, 24 fps, wide. A flight, then the formula itself opens. 96 samples.
 FILM_CORAL|NODE_GRAPH|14 s, loops, 24 fps, wide. The coral melts as its formula twists, then blooms again. 32 samples.
 FILM_HYBRID_BOXBULB|NODE_GRAPH|12 s, 30 fps, wide. A dive into the BoxBulb. 24 samples.
@@ -26,8 +27,11 @@ FILM_REEL_PORTAL|NODE_GRAPH|Shot of the reel: a spin into the rings. 6 s, 24 fps
 FILM_REEL_PORTAL_V|NODE_GRAPH|Shot of the reel: a spin into the rings. 6 s, 24 fps, vertical 1080x1920, 16 samples.
 FILM_REEL_RINGS|NODE_GRAPH|Shot of the reel: the machine opens and closes. 8 s, 24 fps, wide 1920x1080, 16 samples.
 FILM_REEL_RINGS_V|NODE_GRAPH|Shot of the reel: the machine opens and closes. 8 s, 24 fps, vertical 1080x1920, 16 samples.
+HIVE|NODE_GRAPH|The hexagonal honeycomb {6,3,3}: walls of hexagons that bend away for ever
+HUNDRED_CELLS|NODE_GRAPH|The 120-cell, a solid of four dimensions made of 120 dodecahedra, seen in ours
 HYBRID_BOXBULB|NODE_GRAPH|
 HYBRID_ROTOBOX|NODE_GRAPH|
+HYPERBOLIC|NODE_GRAPH|Inside the honeycomb of dodecahedra {5,3,4}: an endless lattice of hyperbolic space
 JADE|NODE_GRAPH|Mandelbulb seen very close, light through the matter
 JULIA_BULB_ABYSS|MANDELBULB|
 JULIA_BULB_CORAL|MANDELBULB|
@@ -36,6 +40,7 @@ JULIA_BULB_SWEETSPOT|MANDELBULB|
 JULIA_FOUND_BRANCH|MANDELBULB|
 JULIA_FOUND_CLUSTER|MANDELBULB|
 KIFS_DIVE|KALEIDOSCOPIC_IFS|Dive test: kaleidoscopic IFS, 40 iterations, camera 1.4e-3 from a face, deep precision on: dive with the arrow keys and auto speed, down to 1e-10. DoF off.
+KLEIN_SPIRALS|NODE_GRAPH|Limit set of a two-generator Kleinian group, one of the Indra's Pearls
 LABYRINTH|NODE_GRAPH|
 LASER_SPONGE|NODE_GRAPH|
 LASER_TABLE|NODE_GRAPH|
@@ -43,6 +48,7 @@ MANDELBOX_DEEP|MANDELBOX|
 MANDELBOX_LEDGE|MANDELBOX|
 MENGER_WALL|MENGER_SPONGE|
 MIRROR_GLASS|NODE_GRAPH|Test scene for reflection and refraction: a mirror ball and a glass ball on a slab, a Mandelbulb behind them. Path tracing on; in classic shading the mirror shows as a dark ball and the glass as an opaque one.
+MOLECULE|NODE_GRAPH|Three shells of a hyperbolic honeycomb, twisted
 NAUTILUS|NODE_GRAPH|Quaternion Julia before islands made of other formulas
 NODE_COOL1|NODE_GRAPH|
 NODE_COOL2|NODE_GRAPH|
@@ -50,11 +56,14 @@ NODE_COOL3|NODE_GRAPH|
 NODE_COOL4|NODE_GRAPH|
 NODE_CORNEL|NODE_GRAPH|
 NOVA|NODE_GRAPH|Riemann Sphere, one half smooth, the other bursting
+PANDORA|NODE_GRAPH|Six spherical mirrors around a ball, opened
 PRISM_BEAM|NODE_GRAPH|
 PRISM_GEM|NODE_GRAPH|
 PRISM_LENS|NODE_GRAPH|
 REEF|NODE_GRAPH|Benesi Pine Tree seen under water
 RINGS|NODE_GRAPH|Kali Bulb and its debris, all of it the formula
+SPORE|NODE_GRAPH|Spherical mirrors around a ball: a sphere packing
+TENTACLES|NODE_GRAPH|The same group, leaning: its spirals uncurl
 TEST_CSG|NODE_GRAPH|
 TEST_DISPLAY|NODE_GRAPH|
 TEST_EFFECTS|NODE_GRAPH|

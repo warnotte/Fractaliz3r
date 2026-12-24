@@ -50,7 +50,7 @@ import java.util.Locale;
  * scenes on open — with a shader compile each — is not something to wait for.
  *
  * <p>The third tab, <b>Discoveries</b>, is the {@link ChainProspector} in the app: random
- * chains of the 28 step types, compiled and rendered on the GPU while you wait (about ten
+ * chains of the 38 step types, compiled and rendered on the GPU while you wait (about ten
  * seconds a structure, once per machine), scored, the known families left out, the rest
  * shown best first as they arrive. A click makes one the scene. The search drives the
  * controller from a worker thread on a throw-away scene: the host pauses its preview loop

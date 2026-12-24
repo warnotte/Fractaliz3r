@@ -111,9 +111,13 @@ plane, four materials.
 - **Composition, not a formula list.** Fractals, SDF primitives, CSG operations, domain transforms,
   surface effects and per-node materials are nodes in a tree. The whole tree compiles to one shader.
 - **Hybrid chains.** Several formulas composed *inside* one iteration loop (`HybridNode`), which CSG
-  cannot express. 28 step types (power maps, folds, transforms) with per-step iteration gating, and a
-  library of 31 chains: Buffalo, BoxBulb, Marble Marcher, Amazing Surf, Benesi Pine Tree, Pseudo-Kleinian,
+  cannot express. 38 step types (power maps, folds, transforms, solids) with per-step iteration gating, and a
+  library of 46 chains: Buffalo, BoxBulb, Marble Marcher, Amazing Surf, Benesi Pine Tree, Pseudo-Kleinian,
   Kaliset, Riemann Sphere, JuliaMorph and the rest ship as chains, not as hand-written shaders.
+- **Curved space, in the same loop.** Steps that are mirrors, plane or spherical, and solids carried by
+  every pass: the 120-cell and the 600-cell of four dimensions, endless hyperbolic honeycombs seen from
+  inside, Kleinian limit sets, sphere packings. And they mix with everything else: twist a honeycomb,
+  hang pipes in a Mandelbox, carve a Menger sponge with a spherical mirror.
 - **Cinematic quality in real time.** Monte Carlo path tracing with NEE + MIS and a GGX BRDF,
   HDRI or procedural environments, volumetric fog, depth of field with nine bokeh models, and a
   grading chain, all interactive on a single GPU.

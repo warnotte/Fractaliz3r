@@ -40,7 +40,7 @@ class ChainBreederTest {
     }
 
     private static long shapeCount(HybridNode n) {
-        return n.getSteps().stream().filter(s -> s.getType().getFamily() == Family.POWER || s.getType().getFamily() == Family.FOLD).count();
+        return n.getSteps().stream().filter(ChainProspector::makesShape).count();
     }
 
     @Test
@@ -191,5 +191,24 @@ class ChainBreederTest {
         assertTrue(mutated.lightIntensity() >= 1.0f && mutated.lightIntensity() <= 1.7f);
         assertTrue(mutated.metalness() >= 0f && mutated.metalness() <= 0.6f);
         assertTrue(mutated.paletteOffset() >= 0f && mutated.paletteOffset() < 1f);
+    }
+
+    /** Two parents made of solids have children made of solids, whatever they pass on. */
+    @Test
+    void solidsAreInheritedWithTheirEstimator() {
+        HybridNode a = new HybridNode(), b = new HybridNode();
+        for (var p : org.fractalizer.graph.HybridPresets.all()) {
+            if (p.name().equals("Spore")) org.fractalizer.graph.HybridPresets.apply(a, p);
+            if (p.name().equals("Carved Menger")) org.fractalizer.graph.HybridPresets.apply(b, p);
+        }
+        Random rnd = new Random(3);
+        for (int i = 0; i < 120; i++) {
+            HybridNode child = i % 2 == 0 ? ChainBreeder.crossover(a, b, rnd) : ChainBreeder.mutateStructure(a, rnd);
+            assertDoesNotThrow(() -> new GraphCompiler().compile(child), child.describeChain());
+            assertTrue(child.getSteps().stream().anyMatch(s -> s.getType().addsShape()), "carries a solid: " + child.describeChain());
+            if (child.getSteps().stream().noneMatch(s -> s.getType().getFamily() == Family.POWER || s.getType() == StepType.KLEINIAN_FOLD)) {
+                assertEquals(DEMode.SHAPES, child.getDeMode(), child.describeChain());
+            }
+        }
     }
 }

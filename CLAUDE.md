@@ -71,7 +71,7 @@ mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.GalleryRender" -Dex
 # for diversity, and the winners written as .frac. ~180 candidates in ~6 s.
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.JuliaProspector" -Dexec.args="out/prospect 180 320x180 6 8"
 
-# Autonomous discovery in hybrid-chain space: random chains (28 step types, gating, estimator)
+# Autonomous discovery in hybrid-chain space: random chains (38 step types, gating, estimator)
 # compiled one shader per structure (~1 s each), many parameter draws per structure as uniforms
 # (milliseconds each), auto-framed on the depth AOV, scored, library chains marked, the best
 # written as FOUND_NN.frac with a labelled contact sheet. 20 x 8 = 160 candidates in ~2 min.
@@ -84,7 +84,7 @@ mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.HybridProspector" -
 # render before, search, render after, require zero pixels different.
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.ProspectSwapProbe" -Dexec.args="320x180 2 out/prospect_swap"
 
-# Hybrid chains: several formulas composed inside one iteration loop (HybridNode), 28 step
+# Hybrid chains: several formulas composed inside one iteration loop (HybridNode), 38 step
 # types. The first entries are controls that must reproduce the stand-alone Mandelbulb,
 # Mandelbox and Bristorbrot exactly; they are compared on the depth AOV, not on colour.
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.HybridLab" -Dexec.args="out/hybrid 480x270 12"
@@ -219,7 +219,8 @@ mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.ExploreProbe" -Dexe
 # The Presets & Chains browser's thumbnails: every chain + every preset at 320x180. Rerun with
 # "install" whenever a chain or a preset is added — a JUnit test fails until the shipped set matches.
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.ThumbnailForge" -Dexec.args="out/thumbs 320x180 32 install"
-#   only=PREFIX,PREFIX renders just the presets whose name starts so (no chain), the index stays whole
+#   only=PREFIX,PREFIX renders just the presets whose name starts so (no chain), the index stays whole;
+#   only=chain:Spore does the same for a chain, by its key
 # The laser sweep: a mirror of the optical table turns a few degrees back and forth, one still export
 # per frame (the transform's rotation is a uniform, nothing recompiles), FFmpeg makes the MP4.
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.LaserSweep" -Dexec.args="presets/LASER_TABLE.frac out/sweep 1280x720 96 96 24 45 3.0"
@@ -285,8 +286,8 @@ org.fractalizer
 │   ├── PrimitiveNode.java          # Leaf: 12 SDF geometric primitives
 │   ├── CSGNode.java                # Binary: Union/Intersect/Subtract/Morph
 │   ├── TransformNode.java          # Unary: 7 modes (Standard/Mirror/Twist/Bend/Taper/Rep/Rep1D)
-│   ├── HybridNode.java             # Leaf: chains formulas INSIDE one iteration loop (28 step types, per-step iteration gating)
-│   ├── HybridPresets.java          # 31 named chains (controls first), offered as "Load a chain…" in the editor
+│   ├── HybridNode.java             # Leaf: chains formulas INSIDE one iteration loop (38 step types, per-step iteration gating; shapes in the loop = solids added at every pass)
+│   ├── HybridPresets.java          # 46 named chains (controls first), offered as "Load a chain…" in the editor
 │   ├── EffectNode.java             # Unary: Erosion/Crystal/Moss
 │   ├── MaterialNode.java           # Unary: per-node material overrides
 │   ├── GraphCompiler.java          # Compiles node tree → composite GLSL shader (8 phases)

@@ -190,6 +190,46 @@ class UiWiringTest {
         assertTrue(containsHybrid(root), "the graph now holds a HybridNode");
     }
 
+    private static int sliders(Node n) {
+        if (n instanceof EnhancedSlider) return 1;
+        int count = 0;
+        if (n instanceof javafx.scene.control.TabPane tp) {
+            for (javafx.scene.control.Tab tab : tp.getTabs()) if (tab.getContent() != null) count += sliders(tab.getContent());
+        } else if (n instanceof javafx.scene.control.ScrollPane sp) {
+            if (sp.getContent() != null) count += sliders(sp.getContent());
+        } else if (n instanceof javafx.scene.control.SplitPane sp) {
+            for (Node item : sp.getItems()) count += sliders(item);
+        } else if (n instanceof Parent p) {
+            for (Node child : p.getChildrenUnmodifiable()) count += sliders(child);
+        }
+        return count;
+    }
+
+    /** A number a step reads and the panel does not show is a formula nobody can shape. */
+    @Test
+    void everyNumberOfEveryStepHasItsSlider() throws Exception {
+        Built b = build();
+        int[] bare = new int[2];
+        List<String> missing = new ArrayList<>();
+        List<HybridNode.StepType> types = new ArrayList<>(List.of(HybridNode.StepType.ADD_C));
+        types.addAll(List.of(HybridNode.StepType.values()));
+        for (int i = 0; i < types.size(); i++) {
+            HybridNode.StepType type = types.get(i);
+            HybridNode chain = new HybridNode(List.of(new HybridNode.Step(type)), 8, 8f, HybridNode.DEMode.LOG);
+            org.fractalizer.graph.GraphNodeNamer.ensureAllNamed(chain);
+            int shown = onFxThread(() -> {
+                b.controller.params.setGraphRoot(chain);
+                b.editor.loadParams(b.controller.params);
+                b.editor.selectNode(chain);
+                return sliders(b.editor);
+            });
+            int read = chain.getAnimatableParameters().size();
+            if (i == 0) { bare[0] = shown; bare[1] = read; assertTrue(shown > 0, "the panel shows the chain's own sliders"); }
+            else if (shown - bare[0] < read - bare[1]) missing.add(type + ": " + (shown - bare[0]) + " sliders for " + (read - bare[1]) + " numbers");
+        }
+        assertTrue(missing.isEmpty(), missing.toString());
+    }
+
     static javafx.scene.control.CheckBox findCheck(Node n, String text) {
         if (n instanceof javafx.scene.control.CheckBox c && c.getText() != null && c.getText().startsWith(text)) return c;
         if (n instanceof javafx.scene.control.TitledPane tp && tp.getContent() != null) {

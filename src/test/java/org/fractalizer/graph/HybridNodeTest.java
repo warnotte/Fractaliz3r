@@ -275,4 +275,57 @@ class HybridNodeTest {
             assertEquals(a.getOffsetX(), b.getOffsetX(), "step " + i + " offsetX");
         }
     }
+
+    /** Solids in the loop: the chain that has none keeps the code it always had, the chain
+     *  that has some carries their distance, and with a formula's own estimator both count. */
+    @Test
+    void onlyAChainThatAddsSolidsCarriesTheirDistance() {
+        HybridNode n = new HybridNode();               // Bulb, Box Fold, Add Seed
+        String plain = new GraphCompiler().compile(n);
+        assertFalse(plain.contains("float sh"), "a chain without solids is emitted as before");
+        assertFalse(plain.contains("min(sh"));
+
+        n.getSteps().add(1, new Step(StepType.SHAPE_BALL));
+        String both = new GraphCompiler().compile(n);
+        assertTrue(both.contains("inout float sh, inout float ac"));
+        assertTrue(both.contains("float de = min(sh, 0.5 * log(r) * r / dr"), "the bulb and the balls it carries");
+
+        n.setDeMode(DEMode.SHAPES);
+        String alone = new GraphCompiler().compile(n);
+        assertTrue(alone.contains("float de = sh;"), "the balls alone");
+
+        n.getSteps().remove(1);
+        assertTrue(new GraphCompiler().compile(n).contains("r / max(abs(dr), 1e-9)"),
+                "asked for solids and given none: the linear estimator, not an empty scene");
+    }
+
+    /**
+     * The mirrors of the honeycomb {p, 3, r}. The curved one meets a plane of the vertex at
+     * the angle pi/p: for a sphere of radius R centred at c along n, that is |c.n| = R cos(pi/p).
+     * And the shape of space follows the symmetry: 120-cell closed, cubes flat, {5,3,4} open.
+     */
+    @Test
+    void honeycombMirrorsMeetAtTheAngleTheirSymmetryAsksFor() {
+        assertTrue(GraphCompiler.honeycombMirror(5, 0)[2] > 0.5f, "{5,3,3} is a polytope: its mirror holds the origin");
+        assertTrue(GraphCompiler.honeycombMirror(3, 2)[2] > 0.5f, "{3,3,5} is a polytope");
+        assertTrue(GraphCompiler.honeycombMirror(5, 1)[2] < 0.5f, "{5,3,4} is hyperbolic");
+        assertTrue(GraphCompiler.honeycombMirror(6, 0)[2] < 0.5f, "{6,3,3} is hyperbolic");
+        for (int cell = 0; cell < 3; cell++) for (int p = 3; p <= 6; p++) {
+            float[] m = GraphCompiler.honeycombMirror(p, cell);
+            assertTrue(Float.isFinite(m[0]) && Float.isFinite(m[1]) && m[1] > 0, "{" + p + ",3,." + cell + "}");
+            // unit curvature: |c|^2 - R^2 = 1 outside (hyperbolic ball), -1 inside (the sphere, projected)
+            if (p == 4 && cell == 1) continue;   // {4,3,4}, cubes: flat, no curvature to check
+            double power = (double) m[0] * m[0] - (double) m[1] * m[1];
+            assertEquals(m[2] > 0.5f ? -1.0 : 1.0, power, 1e-3 * Math.max(1, m[1] * m[1]), "{" + p + ",3,." + cell + "}");
+        }
+    }
+
+    /** A library chain that names the solids' estimator has solids, and the other way round. */
+    @Test
+    void libraryChainsUseTheEstimatorTheirStepsCallFor() {
+        for (HybridPresets.Preset p : HybridPresets.all()) {
+            boolean solids = p.steps().stream().anyMatch(s -> s.getType().addsShape());
+            assertEquals(solids, p.deMode() == DEMode.SHAPES, p.name());
+        }
+    }
 }

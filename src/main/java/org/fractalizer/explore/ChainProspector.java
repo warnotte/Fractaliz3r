@@ -25,7 +25,7 @@ import java.util.function.BooleanSupplier;
 /**
  * Autonomous discovery of new fractals in hybrid-chain space.
  *
- * <p>A hybrid chain composes maps inside one iteration loop: 28 step types, each with
+ * <p>A hybrid chain composes maps inside one iteration loop: 38 step types, each with
  * parameters, an estimator, iteration gating. A random chain of three or four steps is a
  * formula nobody has written down. Most are nothing (the orbit escapes at once, or never:
  * an empty frame or a solid ball), some are a known shape under another name, a few are
@@ -127,13 +127,63 @@ public final class ChainProspector {
      *  IFS fold next to them. */
     private static final StepType[] SHAPING_FOLDS = {
         StepType.BOX_FOLD_ONLY, StepType.SPHERE_FOLD, StepType.ABS_FOLD, StepType.PLANE_FOLD,
-        StepType.ROTATIONAL_FOLD, StepType.KALI_FOLD, StepType.SPHERE_INVERT};
+        StepType.ROTATIONAL_FOLD, StepType.KALI_FOLD, StepType.SPHERE_INVERT, StepType.SMOOTH_FOLD,
+        StepType.MIRROR_BALL};
+    /** The mirrors of a polyhedron: with a spherical mirror on a vertex they pack spheres. */
+    private static final StepType[] POLYHEDRAL_FOLDS = {
+        StepType.SIERPINSKI_FOLD, StepType.OCTA_FOLD, StepType.ICOSA_FOLD};
+    private static final StepType[] SOLIDS = {
+        StepType.SHAPE_BALL, StepType.SHAPE_PIPE, StepType.SHAPE_BOX};
     private static final StepType[] TRANSFORMS = {
         StepType.ROTATE, StepType.ROTATE_ITER, StepType.TWIST, StepType.SCALE};
 
     private static <T> T pick(Random rnd, T[] from) { return from[rnd.nextInt(from.length)]; }
 
-    /** A random structure from one of four recipes. The recipes are the grammar of the
+    /** A step that acts on the first pass only: it bends the world the others build. */
+    private static Step firstPass(Step s) {
+        s.setIterStart(0); s.setIterEnd(1);
+        return s;
+    }
+
+    /** Chains that add solids at every pass: a sphere packing, an IFS carrying solids, a
+     *  honeycomb bent by another formula, an endless lattice wrapped into a ball. */
+    private static void drawSolids(Random rnd, List<Step> steps) {
+        switch (rnd.nextInt(4)) {
+            case 0 -> {
+                steps.add(new Step(pick(rnd, POLYHEDRAL_FOLDS)));
+                steps.add(new Step(StepType.MIRROR_BALL));
+                steps.add(new Step(pick(rnd, SOLIDS)));
+            }
+            case 1 -> {
+                steps.add(new Step(pick(rnd, IFS_FOLDS)));
+                if (rnd.nextInt(2) == 0) steps.add(new Step(pick(rnd, TRANSFORMS)));
+                steps.add(new Step(pick(rnd, SOLIDS)));
+                if (rnd.nextInt(3) == 0) steps.add(new Step(pick(rnd, SOLIDS)));
+                if (rnd.nextInt(3) == 0) steps.add(new Step(StepType.MIRROR_BALL));
+            }
+            case 2 -> {
+                steps.add(firstPass(new Step(rnd.nextInt(3) == 0 ? pick(rnd, POWER_STEPS) : pick(rnd, SHAPING_FOLDS))));
+                if (rnd.nextInt(2) == 0) steps.add(firstPass(new Step(StepType.TWIST)));
+                Step comb = new Step(StepType.HONEYCOMB);
+                comb.setAxis(rnd.nextInt(3));
+                steps.add(comb);
+            }
+            default -> {
+                steps.add(new Step(StepType.INVERT_AT));   // first pass only, as it comes
+                steps.add(new Step(StepType.TILE_FOLD));
+                if (rnd.nextInt(2) == 0) {
+                    Step every = new Step(StepType.INVERT_AT);
+                    every.setIterEnd(HybridNode.ITER_ALL);
+                    steps.add(every);
+                } else {
+                    steps.add(new Step(StepType.MIRROR_BALL));
+                }
+                steps.add(new Step(pick(rnd, SOLIDS)));
+            }
+        }
+    }
+
+    /** A random structure from one of five recipes. The recipes are the grammar of the
      *  chains that are known to work (escape-time maps want a seed and the log estimator,
      *  IFS folds want the linear one, the Kleinian fold its plane trap), so the draw spends
      *  its time inside the region where shapes live instead of proving that a bare rotation
@@ -141,7 +191,7 @@ public final class ChainProspector {
      *  fold, whatever is put around it, is a family that already has a name. */
     static Structure randomStructure(Random rnd) {
         List<Step> steps = new ArrayList<>();
-        int recipe = rnd.nextInt(4);
+        int recipe = rnd.nextInt(5);
         String name;
         DEMode de;
         int iterations;
@@ -174,6 +224,14 @@ public final class ChainProspector {
                 steps.add(new Step(StepType.ADD_C));
                 de = DEMode.LINEAR; iterations = 8 + rnd.nextInt(7); bailout = 100f; julia = rnd.nextInt(3) == 0;
             }
+            case 3 -> {   // solids added inside the loop, no seed: the nearest of them is the shape
+                name = "solids";
+                drawSolids(rnd, steps);
+                boolean comb = steps.stream().anyMatch(s -> s.getType() == StepType.HONEYCOMB);
+                // A honeycomb closes into a ball after a few shells: stopped early it stays open.
+                de = DEMode.SHAPES; iterations = comb ? 2 + rnd.nextInt(4) : 6 + rnd.nextInt(7);
+                bailout = 1000f; julia = false;
+            }
             default -> { // mixed: power map and a fold in one loop, seed
                 name = "mixed";
                 boolean powerFirst = rnd.nextBoolean();
@@ -186,7 +244,7 @@ public final class ChainProspector {
             }
         }
         // The Kleinian fold is its own world: it never escapes, so it wants the plane trap.
-        if (rnd.nextInt(8) == 0 && recipe != 0) {
+        if (rnd.nextInt(8) == 0 && recipe != 0 && recipe != 3) {
             steps.add(rnd.nextInt(steps.size() + 1), new Step(StepType.KLEINIAN_FOLD));
             de = DEMode.PLANE;
             bailout = 1000f;
@@ -196,7 +254,7 @@ public final class ChainProspector {
         for (Step s : steps) {
             if (s.getType() == StepType.TWIST || s.getType() == StepType.ROTATIONAL_FOLD) s.setAxis(rnd.nextInt(3));
         }
-        if (steps.size() >= 3 && rnd.nextInt(4) == 0) {
+        if (steps.size() >= 3 && recipe != 3 && rnd.nextInt(4) == 0) {
             Step g = steps.get(rnd.nextInt(steps.size()));
             if (g.getType() != StepType.ADD_C) {
                 if (rnd.nextBoolean()) { g.setIterStart(0); g.setIterEnd(2 + rnd.nextInt(3)); }
@@ -211,6 +269,31 @@ public final class ChainProspector {
     // ------------------------------------------------------------------
 
     private static float uni(Random rnd, float lo, float hi) { return lo + rnd.nextFloat() * (hi - lo); }
+
+    /** Draw every parameter of a chain. The steps are drawn one by one, except where two of
+     *  them only make a shape together: the mirrors of a polyhedron neither scale nor shift
+     *  when a spherical mirror follows, and that mirror sits on a vertex, close to touching
+     *  its neighbours (exactly touching, it is the classic packing). */
+    static void drawChain(Random rnd, List<Step> steps) {
+        for (Step s : steps) drawParams(rnd, s);
+        for (int i = 0; i + 1 < steps.size(); i++) {
+            Step fold = steps.get(i), ball = steps.get(i + 1);
+            if (ball.getType() != StepType.MIRROR_BALL) continue;
+            float near = uni(rnd, 0.85f, 1.12f);
+            switch (fold.getType()) {
+                case SIERPINSKI_FOLD -> tangent(fold, ball, 1f, 1f, 1f, 1.6330f * near);
+                case OCTA_FOLD -> tangent(fold, ball, 1f, 0f, 0f, 0.7071f * near);
+                case ICOSA_FOLD -> tangent(fold, ball, 0f, 0.8507f, 0.5257f, 0.5257f * near);
+                default -> { }
+            }
+        }
+    }
+
+    private static void tangent(Step fold, Step ball, float x, float y, float z, float radius) {
+        fold.setScale(1f);
+        ball.setOffsetX(x); ball.setOffsetY(y); ball.setOffsetZ(z);
+        ball.setRadius(radius);
+    }
 
     /** Fill a step's parameters with a plausible draw for its type. Ranges are the ones
      *  the library's chains live in, widened a little; the setters clamp the rest. */
@@ -246,6 +329,37 @@ public final class ChainProspector {
                 s.setRadius(uni(rnd, 0.6f, 1.4f));
             }
             case SPHERE_INVERT -> s.setRadius(uni(rnd, 0.5f, 1.5f));
+            case HONEYCOMB -> {
+                s.setPower(3 + rnd.nextInt(4));
+                s.setMinRadius(uni(rnd, 0.06f, 0.3f)); s.setFixedRadius(uni(rnd, 0.1f, 0.6f));
+            }
+            case KLEIN_GROUP -> {
+                s.setScale(uni(rnd, 1.7f, 2.0f)); s.setDist(uni(rnd, -0.25f, 0.25f));
+                s.setOffsetX(1f); s.setOffsetZ(uni(rnd, 0.5f, 1.1f));
+            }
+            case MIRROR_BALL -> {
+                s.setOffsetX(uni(rnd, 0.3f, 1.4f)); s.setOffsetY(uni(rnd, 0f, 1.4f)); s.setOffsetZ(uni(rnd, 0f, 1.4f));
+                s.setRadius(uni(rnd, 0.5f, 1.4f));
+            }
+            case SHELL_FOLD -> { s.setRadius(uni(rnd, 0.5f, 1.2f)); s.setScale(uni(rnd, 1.4f, 3f)); }
+            case TILE_FOLD -> { s.setOffsetX(uni(rnd, 0.6f, 1.6f)); s.setOffsetY(uni(rnd, 0.6f, 1.6f)); s.setOffsetZ(uni(rnd, 0.6f, 1.6f)); }
+            case SMOOTH_FOLD -> s.setFoldLimit(uni(rnd, 0.5f, 1.5f));
+            case INVERT_AT -> {
+                s.setOffsetX(uni(rnd, -1f, 1f)); s.setOffsetY(uni(rnd, -1f, 1f)); s.setOffsetZ(uni(rnd, -1f, 1f));
+                s.setRadius(uni(rnd, 0.6f, 1.6f));
+            }
+            case SHAPE_BALL -> {
+                s.setOffsetX(uni(rnd, 0f, 0.8f)); s.setOffsetY(uni(rnd, 0f, 0.8f)); s.setOffsetZ(uni(rnd, 0f, 0.8f));
+                s.setRadius(uni(rnd, 0.1f, 0.5f));
+            }
+            case SHAPE_PIPE -> {
+                s.setOffsetX(uni(rnd, -1f, 1f)); s.setOffsetY(uni(rnd, -1f, 1f)); s.setOffsetZ(uni(rnd, -1f, 1f));
+                s.setMinRadius(uni(rnd, 0.03f, 0.2f));
+            }
+            case SHAPE_BOX -> {
+                s.setOffsetX(uni(rnd, 0.1f, 0.7f)); s.setOffsetY(uni(rnd, 0.1f, 0.7f)); s.setOffsetZ(uni(rnd, 0.1f, 0.7f));
+                s.setMinRadius(uni(rnd, 0.02f, 0.1f));
+            }
             case ROTATE -> { s.setRotX(uni(rnd, -90f, 90f)); s.setRotY(uni(rnd, -90f, 90f)); s.setRotZ(uni(rnd, -90f, 90f)); }
             case ROTATE_ITER -> { s.setRotX(uni(rnd, 0f, 30f)); s.setRotY(uni(rnd, 0f, 30f)); s.setRotZ(uni(rnd, 0f, 30f)); }
             case TWIST -> s.setRotX(uni(rnd, 5f, 60f));
@@ -287,13 +401,18 @@ public final class ChainProspector {
     // Novelty
     // ------------------------------------------------------------------
 
-    /** The steps that make a shape: power maps and folds, in order. Transforms, gating
+    /** A step that makes a shape: a power map, a fold, or a solid added inside the loop. */
+    static boolean makesShape(Step s) {
+        HybridNode.Family f = s.getType().getFamily();
+        return f == HybridNode.Family.POWER || f == HybridNode.Family.FOLD || f == HybridNode.Family.SHAPE;
+    }
+
+    /** The steps that make a shape: power maps, folds and solids, in order. Transforms, gating
      *  and the seed are left out: a rotated Mandelbox is still a Mandelbox. */
     public static String canonical(List<Step> steps) {
         StringBuilder sb = new StringBuilder();
         for (Step s : steps) {
-            HybridNode.Family f = s.getType().getFamily();
-            if (f != HybridNode.Family.POWER && f != HybridNode.Family.FOLD) continue;
+            if (!makesShape(s)) continue;
             if (sb.length() > 0) sb.append('>');
             sb.append(s.getType().name());
         }
@@ -320,8 +439,7 @@ public final class ChainProspector {
         int shapes = canon.isEmpty() ? 0 : canon.split(">").length;
         if (shapes <= 1) {
             for (Step s : steps) {
-                HybridNode.Family f = s.getType().getFamily();
-                if (f == HybridNode.Family.POWER || f == HybridNode.Family.FOLD) return "family: " + s.getType().getDisplayName();
+                if (makesShape(s)) return "family: " + s.getType().getDisplayName();
             }
             return "no shape";
         }
@@ -466,7 +584,7 @@ public final class ChainProspector {
             long tc = System.nanoTime();
             boolean compiled = false;
             for (int di = 0; di < s.drawsPerStructure() && !cancelled.getAsBoolean(); di++) {
-                for (Step step : node.getSteps()) drawParams(rnd, step);
+                drawChain(rnd, node.getSteps());
                 if (st.julia()) {
                     float[] c = drawJulia(rnd);
                     node.setJuliaCx(c[0]); node.setJuliaCy(c[1]); node.setJuliaCz(c[2]);
@@ -480,7 +598,7 @@ public final class ChainProspector {
                 Look look = Look.draw(rnd);
                 renderer.applyLook(look);
 
-                float d0 = st.deMode() == DEMode.LOG ? 3.2f : (st.deMode() == DEMode.PLANE ? 4.0f : 7.0f);
+                float d0 = st.deMode() == DEMode.LOG ? 3.2f : (st.deMode() == DEMode.PLANE || st.deMode() == DEMode.SHAPES ? 4.0f : 7.0f);
                 long te = System.nanoTime();
                 Verdict v = evaluate(si, st.recipe(), node, look, d0, known, s);
                 if (!compiled) {
