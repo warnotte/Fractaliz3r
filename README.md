@@ -10,7 +10,11 @@ raymarching, path tracing and a full post-processing chain.
 ![OpenGL](https://img.shields.io/badge/OpenGL-4.3-5586A4)
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-red)](LICENSE)
 
-![An orange coral, a Benesi pine tree, standing on a calm sea at night with its reflection and the stars](docs/gallery/hero.jpg)
+[![A golden fir in a clearing under green northern lights, in a forest of firs under snow; each of its branches is a small fir with its own baubles and star](docs/gallery/hero.jpg)](https://www.youtube.com/watch?v=0pHJqAxTUvQ)
+
+A frame of the Christmas film: every branch of this fir is a fir, and a bauble deep inside holds the forest
+the film started from. No 3D model, no texture: one formula. **[Watch it on YouTube](https://www.youtube.com/watch?v=0pHJqAxTUvQ)**
+(50 seconds, with how the tree grows), or play it in the app: [`FILM_NOEL.frac`](presets/FILM_NOEL.frac).
 
 ---
 
@@ -28,6 +32,8 @@ scene, live. All were rendered by the app at 1280×720 with 256 samples per pixe
 
 ### Worlds
 
+![An orange coral, a Benesi pine tree, standing on a calm sea at night with its reflection and the stars](docs/gallery/coral.jpg)
+
 | | | |
 |:---:|:---:|:---:|
 | ![A tree of bone in a storm, warm light on one side and blue on the other](docs/gallery/bones.jpg) | ![A striped shell on a dark sea, islands behind it](docs/gallery/nautilus.jpg) | ![Rings of green stone around a small planet, shattering into debris](docs/gallery/rings.jpg) |
@@ -35,9 +41,23 @@ scene, live. All were rendered by the app at 1280×720 with 256 samples per pixe
 | ![Green stone lace seen very close, light coming through it](docs/gallery/jade.jpg) | ![A shape half smooth and golden, half bursting into pink needles](docs/gallery/nova.jpg) | ![The inside of a golden Menger sponge around a bright star](docs/gallery/caged_star.jpg) |
 | **Jade** — Mandelbulb, very close<br>[`JADE.frac`](presets/JADE.frac) | **Nova** — Riemann Sphere<br>[`NOVA.frac`](presets/NOVA.frac) | **Caged star** — hollowed Menger sponge<br>[`CAGED_STAR.frac`](presets/CAGED_STAR.frac) |
 
-The coral at the top of this page is [`CORAL.frac`](presets/CORAL.frac). In these seven the sky, the sea and the haze are
+The coral is [`CORAL.frac`](presets/CORAL.frac). In these seven the sky, the sea and the haze are
 computed like the rest, with no photograph behind; they were rendered in 4K and reduced. The coral,
 the bones, the nautilus, the rings and the nova also move: see *Films* below.
+
+### The Christmas film
+
+| | | |
+|:---:|:---:|:---:|
+| ![A blue fir standing on a branch of the golden one, and a pink fir on a branch of the blue one](docs/gallery/noel_firs.jpg) | ![A golden bauble hanging in a green fir, with the forest of the first frame inside it](docs/gallery/noel_bauble.jpg) | ![The fir growing in the clearing: a trunk and its first bare branches](docs/gallery/noel_growing.jpg) |
+| **Firs in firs**: a blue one on a branch of the golden one, a pink one on the blue | **The bauble** holds the forest of the first frame, 143,000 times smaller | **How it grows**, from a bare trunk<br>[`FILM_NOEL_MAKING.frac`](presets/FILM_NOEL_MAKING.frac) |
+
+[`FILM_NOEL.frac`](presets/FILM_NOEL.frac) is a film of 32 seconds that loops: the camera enters the great fir, goes from a
+branch to the fir standing on it, reaches a bauble that holds the forest it left, and comes out where it started.
+The forest, the firs, the baubles and the snow are one formula, written in a *Custom Shader* node, which also says what
+each point is made of; the northern lights are the app's *Aurora* sky. **[The film on YouTube](https://www.youtube.com/watch?v=0pHJqAxTUvQ)** is followed by
+how the tree grows and by the scene as the engine computes it. These frames come from it: 2560×1440 at 60 frames per
+second, drawn at half that size with four samples per pixel and brought to the whole by DLSS.
 
 ![Albedo 0.39: a blue planet at dawn seen from orbit, green continents with fractal coastlines and turquoise shallows, polar ice, city lights on the night side, a blue atmospheric halo, a moon](docs/gallery/albedo_039.jpg)
 
