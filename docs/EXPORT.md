@@ -171,6 +171,28 @@ export it from the Export tab. Loading a scene without an animation empties the 
 
 ---
 
+## Films Cleaned by DLSS
+
+*DLSS cleaning* (Export tab, Animation; an RTX card on Windows, off by default) has DLSS Ray Reconstruction
+clean every frame of a film with what the frames before it saw (`render/CleanFilm`). Four to eight samples per
+pixel then do what took hundreds, and the image does not boil from one frame to the next.
+
+- **A frame is several passes** spread over its time (samples / 2, at most 8). Each averages a few samples through
+  one point of the pixel, is cleaned, and the passes the shutter is open for are averaged: the motion blur is made
+  of clean images. The lens is applied after the cleaning, as in the viewport. Twelve passes come before the first
+  frame, which has none to learn from.
+- **Drawn at half size**, DLSS brings the picture to the whole from the passes' different points of the pixels: a
+  3840x2160 film for the samples of a 1920x1080 one. Compared on the same frames, it holds more detail than the
+  1920x1080 film cleaned at its own size.
+- **What it does not take**: 360 views, control views and frames over 4096 pixels are exported without it. It loses
+  the finest grain, as in the viewport; a still is better served by its samples.
+- `PresetFilm preset.frac outDir 3840x2160 4 clean=0.5 shutter=360` does the same from the command line; `from=`
+  and `to=` draw a part, which may start a few frames early for DLSS to know the movement when the part begins.
+- **To stop `PresetFilm`**, put a file named `STOP` in its output folder: it finishes the frame it is on, lets go of the
+  GPU and says which `from=` goes on. Do not kill it, nor run two at once: the display driver may not survive it.
+
+---
+
 ## Export Steps (the driver's watchdog, and why a bar can lie)
 
 Every export and in-memory render (stills, tiles, animation frames, motion blur, AOVs,

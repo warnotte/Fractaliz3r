@@ -28,6 +28,9 @@ Creative feature ideas for Fractaliz3r. Status: IDEA (not started), IN PROGRESS,
 | 36 | Export to Shadertoy | Any scene but caustics, HDRI and deep precision, as three tabs to paste, with a camera the viewer moves. See docs/EXPORT.md § Shadertoy |
 | 38 | Curved space and solids in the loop | Ten steps: honeycombs of the 3-sphere and of hyperbolic space (120-cell, 600-cell, {5,3,4}, {6,3,3}), Kleinian groups, spherical mirrors, shells, tiles, a smooth box fold, an inversion anywhere, and a ball, a pipe or a box added at every pass. Fifteen chains, nine scenes. See docs/NODE_GRAPH.md § Shapes in the loop |
 | 37 | What a PNG can hold | Its own scene (drop the image on the window to get it back), a transparent background, 16 bits per channel. See docs/EXPORT.md § What a PNG Can Hold |
+| 39 | Films cleaned by DLSS | Every frame of an exported animation cleaned with what the frames before it saw, at its size or drawn at half of it. See docs/EXPORT.md § Films Cleaned by DLSS |
+| 40 | A formula that says what it is made of | `surface()` in a custom formula: colour, light given off, roughness and metal point by point; `gRayKind`, `// @finest`. See docs/FEATURES.md § Custom Shader Editor |
+| 41 | The aurora | A sixth computed sky, animated. See docs/RENDERING.md § Cinematic Rendering Pipeline |
 
 ## Rejected
 

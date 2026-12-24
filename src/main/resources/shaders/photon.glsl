@@ -299,6 +299,9 @@ void trace(int li, inout uint seed) {
                 if (localEmissive > 0.0) return;                  // a pure emitter, as the path tracer treats it
             }
 #endif
+#ifdef HAS_SURFACE
+            surfaceDrawn(trap, hitPos, normal, dot(-ray.direction, normal), albedo, localMatType, safeRoughness, localMetalness, throughput, seed);
+#endif
         }
         float a = safeRoughness * safeRoughness;
         float a2 = a * a;

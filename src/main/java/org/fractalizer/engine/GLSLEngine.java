@@ -825,7 +825,7 @@ public class GLSLEngine implements AutoCloseable {
     /** Delete the buffers, once the denoiser has let go of them. */
     public void releaseGuidedBuffers(RayReconstruction rr, GuidedBuffers b) {
         assertGLThread();
-        rr.release();
+        if (rr.uses(b)) rr.release();
         glDeleteFramebuffers(b.fbo); glDeleteFramebuffers(b.colorFbo); glDeleteFramebuffers(b.outFbo);
         glDeleteTextures(b.textures);
         if (b.lensImage != 0) {
@@ -840,6 +840,11 @@ public class GLSLEngine implements AutoCloseable {
     /** The depth of field {@code uniforms} ask for, on the image {@link #showGuided} has just
      *  put in the accumulation: the scene's own lens (lens.glsl), from the depth guide. */
     public void applyLens(GuidedBuffers b, Map<String, Object> uniforms, float jitterX, float jitterY) {
+        applyLens(b, uniforms, jitterX, jitterY, 0f);
+    }
+
+    /** @param weight how much of the image is added to the accumulation, 0 to replace it */
+    private void applyLens(GuidedBuffers b, Map<String, Object> uniforms, float jitterX, float jitterY, float weight) {
         assertGLThread();
         int tw = (b.outWidth + LENS_TILE - 1) / LENS_TILE, th = (b.outHeight + LENS_TILE - 1) / LENS_TILE;
         if (lensPrograms == null) {
@@ -883,7 +888,9 @@ public class GLSLEngine implements AutoCloseable {
             p.setUniform("jitter", jitterX, jitterY);
             p.setUniform("outSize", (float) b.outWidth, (float) b.outHeight);
             if (pass == 2) { p.setUniform("image", 0); p.setUniform("tiles", 2); }
+            if (pass == 2 && weight > 0) addFor(weight);
             glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+            glDisable(GL_BLEND);
             if (pass == 0) glBindTexture(GL_TEXTURE_2D, b.lensDepth);      // still on unit 1
         }
         glActiveTexture(GL_TEXTURE0);
@@ -934,6 +941,92 @@ public class GLSLEngine implements AutoCloseable {
         return whole;
     }
 
+    /** Rows {@code y} to {@code y + rows} of sample {@code index} of the active program, for a
+     *  frame that averages several: its colour is added to {@code b} for {@code weight} of it,
+     *  its guides are written as they are, the samples of a frame sharing them (one jitter).
+     *  {@code first} starts the frame. Each call binds what it needs: anything may come between
+     *  two of them. */
+    public void drawGuidedRows(GuidedBuffers b, Map<String, Object> uniforms, int index, int y, int rows, float weight, boolean first) {
+        assertGLThread();
+        ShaderProgram program = drawProgram(activeProgram, uniforms, false);
+        int w = currentWidth, h = currentHeight, fbo = accumFBO;
+        currentWidth = b.width; currentHeight = b.height;        // what the passes below draw to
+        try {
+            if (first) {
+                glDisable(GL_SCISSOR_TEST);
+                glBindFramebuffer(GL_FRAMEBUFFER, b.fbo); glClearColor(0, 0, 0, 0); glClear(GL_COLOR_BUFFER_BIT);
+                accumFBO = b.colorFbo;
+                if (photonsActive()) photonPass(withoutGuides(uniforms), index);   // one a frame: it is a sample's worth
+            }
+            accumFBO = b.fbo;
+            bindAccumPass(program, uniforms);
+            addFor(weight);
+            for (int i = 1; i < 6; i++) glDisablei(GL_BLEND, i);
+            program.setUniform("sampleIndex", index);
+            program.setUniform("time", (float) glfwGetTime());
+            glEnable(GL_SCISSOR_TEST); glScissor(0, y, b.width, rows);
+            glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+            glDisable(GL_SCISSOR_TEST);
+            endAccumPass();
+        } finally {
+            currentWidth = w; currentHeight = h; accumFBO = fbo;
+        }
+    }
+
+    /** What is drawn next is added to what is there, for {@code weight} of it. */
+    private static void addFor(float weight) {
+        glEnable(GL_BLEND); glBlendColor(0f, 0f, 0f, weight); glBlendFunc(GL_CONSTANT_ALPHA, GL_ONE);
+    }
+
+    /** Start an image made of several of the denoiser's ({@link #addGuided}, whose weights add
+     *  up to 1). */
+    public void beginGuidedImage() {
+        assertGLThread();
+        clearAccumulation();
+    }
+
+    /** Add the denoiser's image to the accumulation for {@code weight} of it. */
+    public void addGuided(GuidedBuffers b, float weight) {
+        assertGLThread();
+        checkGuidedSize(b);
+        touchGLState();
+        if (copyProgram == null) {
+            copyProgram = new ShaderProgram(loadResource("/shaders/fullscreen.vert"), """
+                #version 430 core
+                uniform sampler2D image;
+                out vec4 FragColor;
+                void main() { FragColor = vec4(texelFetch(image, ivec2(gl_FragCoord.xy), 0).rgb, 1.0); }
+                """);
+        }
+        glDisable(GL_SCISSOR_TEST);
+        glBindFramebuffer(GL_FRAMEBUFFER, accumFBO); glViewport(0, 0, currentWidth, currentHeight);
+        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, b.textures[6]);
+        copyProgram.use(); copyProgram.setUniform("image", 0);
+        addFor(weight);
+        glBindVertexArray(quadVAO); glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+        endAccumPass();
+        guidedInAccumulation();
+    }
+    private ShaderProgram copyProgram;
+
+    /** {@link #addGuided}, seen through the lens {@code uniforms} describe. */
+    public void addGuidedThroughLens(GuidedBuffers b, Map<String, Object> uniforms, float jitterX, float jitterY, float weight) {
+        checkGuidedSize(b);
+        applyLens(b, uniforms, jitterX, jitterY, weight);
+        guidedInAccumulation();
+    }
+
+    private void checkGuidedSize(GuidedBuffers b) {
+        if (b.outWidth != currentWidth || b.outHeight != currentHeight) throw new IllegalStateException("the engine is not at the image's size");
+    }
+
+    /** The accumulation holds a finished image: one sample, and the next render starts over. */
+    private void guidedInAccumulation() {
+        sampleCount = 1;
+        guidedShown = true;
+        needsReset = true;
+    }
+
     /** The depth guide of the sample just drawn: the median of nine points spread over it. */
     public float guidedDepth(GuidedBuffers b) {
         assertGLThread();
@@ -954,15 +1047,13 @@ public class GLSLEngine implements AutoCloseable {
      *  engine must have its size; the next render starts from a cleared accumulation. */
     public void showGuided(GuidedBuffers b) {
         assertGLThread();
-        if (b.outWidth != currentWidth || b.outHeight != currentHeight) throw new IllegalStateException("the engine is not at the image's size");
+        checkGuidedSize(b);
         touchGLState();
         glDisable(GL_SCISSOR_TEST);
         glBindFramebuffer(GL_READ_FRAMEBUFFER, b.outFbo); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, accumFBO);
         glBlitFramebuffer(0, 0, currentWidth, currentHeight, 0, 0, currentWidth, currentHeight, GL_COLOR_BUFFER_BIT, GL_NEAREST);
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        sampleCount = 1;
-        guidedShown = true;
-        needsReset = true;
+        guidedInAccumulation();
     }
     private boolean guidedShown;              // the accumulation holds showGuided's image: no per-pixel sample counts
 

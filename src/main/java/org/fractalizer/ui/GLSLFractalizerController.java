@@ -700,8 +700,93 @@ public class GLSLFractalizerController implements RenderController {
         return exportAnimationFrameSingle(file, width, height, samples, onProgress, cancelCheck);
     }
 
+    /** A finished frame to its file, and as the image to show. */
+    private WritableImage writeFrame(float[] pixels, File file, int width, int height) throws java.io.IOException {
+        // Create BufferedImage for file export
+        BufferedImage bufferedImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+
+        // Create WritableImage for display
+        WritableImage fxImage = new WritableImage(width, height);
+        int[] intPixels = new int[width * height];
+
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int idx = (y * width + x) * 4;
+                int r = Math.max(0, Math.min(255, (int) (pixels[idx] * 255)));
+                int g = Math.max(0, Math.min(255, (int) (pixels[idx + 1] * 255)));
+                int b = Math.max(0, Math.min(255, (int) (pixels[idx + 2] * 255)));
+                int rgb = (r << 16) | (g << 8) | b;
+                bufferedImage.setRGB(x, y, rgb);
+                intPixels[y * width + x] = 0xFF000000 | rgb; // Add alpha for JavaFX
+            }
+        }
+
+        // Write to file (detect format from extension)
+        boolean is360 = (currentParams instanceof AbstractFractalParams afp) &&
+                        (afp.getProjectionMode() == AbstractFractalParams.PROJECTION_360_EQUIRECTANGULAR);
+        ImageWriterHelper.writeImage(bufferedImage, file, is360);
+
+        // Write to JavaFX image
+        fxImage.getPixelWriter().setPixels(0, 0, width, height,
+            PixelFormat.getIntArgbInstance(), intPixels, 0, width);
+        return fxImage;
+    }
+
+    /**
+     * Whether the frames of an animation are cleaned by DLSS Ray Reconstruction as they are
+     * exported ({@link org.fractalizer.render.CleanFilm}): a few samples each, the frames before
+     * them and the motion blur making up for the rest. Set before the first frame of a film,
+     * even when it is on already: the frames before are forgotten. Needs an RTX GPU
+     * ({@link org.fractalizer.engine.RayReconstruction#installed}); a view it cannot take
+     * (360, a control view, over 4096 pixels) is exported as without it.
+     */
+    public void setFilmCleaning(boolean on) { setFilmCleaning(on, 1f); }
+
+    /** @param scale the size the samples are drawn at, as a part of the frame's, from a half to 1 */
+    public void setFilmCleaning(boolean on, float scale) {
+        filmCleaning = on;
+        filmScale = scale;
+        if (cleanFilm != null) { cleanFilm.close(); cleanFilm = null; }
+    }
+    private volatile boolean filmCleaning;
+    private volatile float filmScale = 1f;
+    private org.fractalizer.render.CleanFilm cleanFilm;
+
+    private boolean cleansFrames() {
+        return filmCleaning && currentParams instanceof AbstractFractalParams p && p.getProjectionMode() == 0 && p.getRenderMode() == 0;
+    }
+
+    /** @param timeApplier null for a frame with no motion blur, at the instant the parameters are at */
+    private WritableImage exportCleanFrame(File file, int width, int height, int samples,
+                                           double frameTime, double fps, float shutterAngle, Consumer<Double> timeApplier,
+                                           Consumer<Double> onProgress, Supplier<Boolean> cancelCheck) {
+        try {
+            engine.resize(width, height);
+            activateCurrentProgram();
+            if (cleanFilm == null) cleanFilm = new org.fractalizer.render.CleanFilm(engine, filmScale);
+            int passes = org.fractalizer.render.CleanFilm.passesFor(samples), each = Math.max(1, Math.round((float) samples / passes));
+            int open = timeApplier == null || shutterAngle <= 0 ? passes : Math.max(1, Math.round(passes * shutterAngle / 360f));
+            boolean whole = cleanFilm.draw(p -> {
+                if (timeApplier != null && shutterAngle > 0) {
+                    // the shutter's passes, the last ones, are centred on the frame's time
+                    timeApplier.accept(frameTime + ((p + 0.5 + open / 2.0) / passes - 1) / fps);
+                    activateCurrentProgram();
+                }
+                return buildUniforms();
+            }, passes, open, each, width, height, (float) (1000.0 / (fps * passes)),
+                    done -> { if (onProgress != null) onProgress.accept(done); }, () -> cancelCheck != null && cancelCheck.get());
+            WritableImage fxImage = whole ? writeFrame(engine.readImage(), file, width, height) : null;
+            engine.resize(viewportWidth, viewportHeight);
+            return fxImage;
+        } catch (Exception e) {
+            engine.resize(viewportWidth, viewportHeight);
+            throw new RuntimeException("Failed to export animation frame", e);
+        }
+    }
+
     private WritableImage exportAnimationFrameSingle(File file, int width, int height, int samples,
                                                       Consumer<Double> onProgress, Supplier<Boolean> cancelCheck) {
+        if (cleansFrames()) return exportCleanFrame(file, width, height, samples, 0, 30, 0, null, onProgress, cancelCheck);
         try {
             // Resize engine to export dimensions
             engine.resize(width, height);
@@ -718,33 +803,7 @@ public class GLSLFractalizerController implements RenderController {
             // Read pixels
             float[] pixels = engine.readImage();
 
-            // Create BufferedImage for file export
-            BufferedImage bufferedImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-
-            // Create WritableImage for display
-            WritableImage fxImage = new WritableImage(width, height);
-            int[] intPixels = new int[width * height];
-
-            for (int y = 0; y < height; y++) {
-                for (int x = 0; x < width; x++) {
-                    int idx = (y * width + x) * 4;
-                    int r = Math.max(0, Math.min(255, (int) (pixels[idx] * 255)));
-                    int g = Math.max(0, Math.min(255, (int) (pixels[idx + 1] * 255)));
-                    int b = Math.max(0, Math.min(255, (int) (pixels[idx + 2] * 255)));
-                    int rgb = (r << 16) | (g << 8) | b;
-                    bufferedImage.setRGB(x, y, rgb);
-                    intPixels[y * width + x] = 0xFF000000 | rgb; // Add alpha for JavaFX
-                }
-            }
-
-            // Write to file (detect format from extension)
-            boolean is360 = (currentParams instanceof AbstractFractalParams afp) &&
-                            (afp.getProjectionMode() == AbstractFractalParams.PROJECTION_360_EQUIRECTANGULAR);
-            ImageWriterHelper.writeImage(bufferedImage, file, is360);
-
-            // Write to JavaFX image
-            fxImage.getPixelWriter().setPixels(0, 0, width, height,
-                PixelFormat.getIntArgbInstance(), intPixels, 0, width);
+            WritableImage fxImage = writeFrame(pixels, file, width, height);
 
             // Restore viewport size
             engine.resize(viewportWidth, viewportHeight);
@@ -889,6 +948,7 @@ public class GLSLFractalizerController implements RenderController {
             double frameTime, double fps, float shutterAngle,
             Consumer<Double> timeApplier,
             Consumer<Double> onProgress, Supplier<Boolean> cancelCheck) {
+        if (cleansFrames()) return exportCleanFrame(file, width, height, samples, frameTime, fps, shutterAngle, timeApplier, onProgress, cancelCheck);
         try {
             // Resize engine to export dimensions
             engine.resize(width, height);
@@ -925,33 +985,7 @@ public class GLSLFractalizerController implements RenderController {
             // Read pixels
             float[] pixels = engine.readImage();
 
-            // Create BufferedImage for file export
-            BufferedImage bufferedImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-
-            // Create WritableImage for display
-            WritableImage fxImage = new WritableImage(width, height);
-            int[] intPixels = new int[width * height];
-
-            for (int y = 0; y < height; y++) {
-                for (int x = 0; x < width; x++) {
-                    int idx = (y * width + x) * 4;
-                    int r = Math.max(0, Math.min(255, (int) (pixels[idx] * 255)));
-                    int g = Math.max(0, Math.min(255, (int) (pixels[idx + 1] * 255)));
-                    int b = Math.max(0, Math.min(255, (int) (pixels[idx + 2] * 255)));
-                    int rgb = (r << 16) | (g << 8) | b;
-                    bufferedImage.setRGB(x, y, rgb);
-                    intPixels[y * width + x] = 0xFF000000 | rgb;
-                }
-            }
-
-            // Write to file
-            boolean is360 = (currentParams instanceof AbstractFractalParams afp) &&
-                            (afp.getProjectionMode() == AbstractFractalParams.PROJECTION_360_EQUIRECTANGULAR);
-            ImageWriterHelper.writeImage(bufferedImage, file, is360);
-
-            // Write to JavaFX image
-            fxImage.getPixelWriter().setPixels(0, 0, width, height,
-                PixelFormat.getIntArgbInstance(), intPixels, 0, width);
+            WritableImage fxImage = writeFrame(pixels, file, width, height);
 
             // Restore viewport size
             engine.resize(viewportWidth, viewportHeight);
@@ -2009,6 +2043,7 @@ public class GLSLFractalizerController implements RenderController {
     @Override
     public void close() {
         viewport.close();
+        setFilmCleaning(false);
         engine.close();
     }
 }

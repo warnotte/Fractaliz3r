@@ -366,6 +366,21 @@ public class ExportPanel extends ScrollPane {
         motionBlurSpinner.setTooltip(new Tooltip("Shutter angle: 0=none, 180=cinematic, 360=full frame blur"));
         motionBlurBox.getChildren().addAll(motionBlurSpinner, new Label("\u00B0"));
 
+        // DLSS on the frames of the film
+        HBox cleanBox = new HBox(5);
+        cleanBox.setAlignment(Pos.CENTER_LEFT);
+        cleanCombo = new ComboBox<>();
+        cleanCombo.getItems().addAll(CLEAN_OFF, CLEAN_FULL, CLEAN_HALF);
+        boolean dlss = org.fractalizer.engine.RayReconstruction.installed();
+        cleanCombo.setValue(CLEAN_OFF);
+        cleanCombo.setDisable(!dlss);
+        cleanCombo.setTooltip(new Tooltip("""
+                Cleans every frame with DLSS Ray Reconstruction and what the frames before it saw:
+                4 to 8 samples then do what hundreds did. Needs an RTX graphics card.
+                Drawn at half size: DLSS brings the picture to the whole, a 4K film for the time of a 1080p one.
+                A 360 view, a control view or a frame over 4096 pixels is exported without it."""));
+        cleanBox.getChildren().addAll(new Label(dlss ? "DLSS cleaning:" : "DLSS cleaning (not installed):"), cleanCombo);
+
         // MP4 options
         HBox mp4Box = new HBox(8);
         mp4Box.setAlignment(Pos.CENTER_LEFT);
@@ -398,6 +413,7 @@ public class ExportPanel extends ScrollPane {
             samplesBox,
             startFrameBox,
             motionBlurBox,
+            cleanBox,
             new Separator(),
             mp4Box,
             ffmpegStatusLabel,
@@ -413,6 +429,15 @@ public class ExportPanel extends ScrollPane {
     }
 
     private Label animInfoLabel;
+
+    static final String CLEAN_OFF = "Off", CLEAN_FULL = "On", CLEAN_HALF = "On, drawn at half size";
+    private ComboBox<String> cleanCombo;
+
+    /** The size the frames of a film are drawn at for DLSS to clean, as a part of theirs; 0 without it. */
+    float cleaningScale() {
+        String choice = cleanCombo.getValue();
+        return CLEAN_FULL.equals(choice) ? 1f : CLEAN_HALF.equals(choice) ? 0.5f : 0f;
+    }
 
     /**
      * Update animation info display.
@@ -612,6 +637,7 @@ public class ExportPanel extends ScrollPane {
         }
         int framesToRender = totalFrames - startFrame;
         boolean useMotionBlur = shutterAngle > 0 && motionBlurExportCallback != null;
+        float cleaning = cleaningScale();
 
         // Detect 360 mode from current params
         boolean is360 = false;
@@ -641,7 +667,8 @@ public class ExportPanel extends ScrollPane {
         });
         dialog.setOnPauseToggled(paused -> exportPaused = paused);
 
-        String motionBlurInfo = useMotionBlur ? ", motion blur " + shutterAngle + "\u00B0" : "";
+        String motionBlurInfo = (useMotionBlur ? ", motion blur " + shutterAngle + "\u00B0" : "")
+                + (cleaning > 0 ? cleaning < 1 ? ", cleaned by DLSS from half size" : ", cleaned by DLSS" : "");
         String startInfo = startFrame > 0 ? " (starting at frame " + startFrame + ", " + framesToRender + " remaining)" : "";
         System.out.println("[AnimExport] Starting: " + totalFrames + " frames at " + exportWidth + "x" + exportHeight
                 + ", " + exportSamples + " samples/frame" + motionBlurInfo + startInfo);
@@ -651,6 +678,7 @@ public class ExportPanel extends ScrollPane {
         Thread exportThread = new Thread(() -> {
             int renderedFrames = 0;
             try {
+                controller.setFilmCleaning(cleaning > 0, cleaning);
                 for (int frame = startFrame; frame < totalFrames && !exportCancelled; frame++) {
                     waitWhileAnimationPaused(dialog, renderedFrames, framesToRender, exportStartTime);
                     if (exportCancelled) {
@@ -751,6 +779,7 @@ public class ExportPanel extends ScrollPane {
                     });
                 }
 
+                controller.setFilmCleaning(false, 1f);
                 // Summary log
                 long totalElapsed = System.currentTimeMillis() - exportStartTime;
                 if (exportCancelled) {
@@ -878,6 +907,7 @@ public class ExportPanel extends ScrollPane {
 
             } catch (Exception e) {
                 e.printStackTrace();
+                try { controller.setFilmCleaning(false, 1f); } catch (RuntimeException ignored) { }
                 Platform.runLater(() -> {
                     dialog.showCancelled("Export error: " + e.getMessage());
                     finishAnimationExport();

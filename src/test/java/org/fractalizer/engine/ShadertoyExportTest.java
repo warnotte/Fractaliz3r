@@ -45,6 +45,33 @@ class ShadertoyExportTest {
                 GLSLEngine.displayUniforms(pp), new GradientPalette(), "a scene", camera);
     }
 
+    /** A custom formula that says what it is made of, asks what ray it is on and names a finer limit. */
+    @Test
+    void aFormulaWithItsOwnSurfaceGoes() {
+        var node = new org.fractalizer.graph.FractalNode(FractalType.CUSTOM_SHADER);
+        ((org.fractalizer.fractals.CustomShaderParams) node.getFractalParams()).setShaderSource("""
+                // @finest 2e-9
+                struct OrbitTrap { float minDist; float planeX; float planeY; float planeZ; int iterations; };
+                float ball(vec3 p) { return gRayKind == RAY_TO_SUN && length(gRayFrom) < 0.5 ? 9.0 : length(p) - 1.0; }
+                float DE(vec3 pos, out OrbitTrap trap) { trap.minDist = 0.0; trap.planeX = 0.0; trap.planeY = 0.0; trap.planeZ = 0.0; trap.iterations = 1; return ball(pos); }
+                float DE_simple(vec3 pos) { return ball(pos); }
+                vec3 getFactors(OrbitTrap trap) { return vec3(0.0); }
+                void surface(vec3 pos, vec3 normal, inout vec3 color, inout vec3 glow, inout float roughness, inout float metallic) {
+                    color = 0.5 + 0.5 * normal; metallic = pos.x > 0.0 ? 1.0 : 0.0; roughness = 0.2; glow = vec3(0.0, 0.0, max(pos.y, 0.0));
+                }
+                """);
+        String source = new org.fractalizer.graph.GraphCompiler().compile(node);
+        Result r = export(source);
+        sound(r, "a formula with its own surface");
+        assertTrue((r.common() + r.bufferA()).contains("n0_surface("), "its surface is kept");
+        sound(moving(source), "the same with a moving camera");
+        Map<String, Object> night = settings();
+        night.put("skyType", 6); night.put("skyTime", 4f); night.put("skySpeed", 1f); night.put("cloudDensity", 0.5f);
+        Result aurora = export(source, night, 0, new GLSLEngine.PostProcessParams());
+        sound(aurora, "under the aurora");
+        assertTrue((aurora.common() + aurora.bufferA()).contains("renderAurora("), "the sky it was drawn under");
+    }
+
     private static Result moving(String source) { return export(source, settings(), 0, new GLSLEngine.PostProcessParams(), true); }
 
     private static Result export(String source) { return export(source, settings(), 0, new GLSLEngine.PostProcessParams()); }

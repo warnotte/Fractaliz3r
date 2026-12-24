@@ -177,7 +177,7 @@ public abstract class AbstractFractalParams implements FractalParams {
     protected float indirectMultiplier;  // Controls indirect light contribution (0 = no GI, 1 = full GI)
     
     // Sky
-    protected int skyType; // 0=Clouds, 1=Space, 2=Ocean, 3=Studio
+    protected int skyType; // 0=Clouds, 1=Space, 2=Ocean, 3=Studio, 4 and 5=Space (cinematic, ultra), 6=Aurora
     protected float cloudDensity;
     // Nebula colour, independent of the fractal palette. tint 0 = historical behaviour
     // (sky coloured by the same gradient as the fractal), 1 = fully its own colour.

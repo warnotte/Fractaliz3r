@@ -45,6 +45,10 @@ public interface RenderController {
     CompletableFuture<Void> exportImage(File file, int samples, ImageOptions options, Consumer<Double> onProgress, Supplier<Boolean> cancelCheck);
     void exportAOV(File file, int renderMode);
 
+    /** Whether the frames of the animation exported next are cleaned by DLSS, their samples drawn at
+     *  this part of their size. To be called before the first one, and to stop. */
+    void setFilmCleaning(boolean on, float scale);
+
     /** Stop the viewport while the caller uses the engine directly (a mesh export); nestable. */
     void pauseViewport();
     void resumeViewport();

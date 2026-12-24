@@ -233,6 +233,10 @@ mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.MorphFilm" -Dexec.a
 #   lift, roll, fov, target=x,y,z; name=NAME. Every film harness writes the animated preset (FILM_*.frac) first.
 # The film of an animated preset, rendered from its own timeline as the app's Export tab does (same pixels):
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.PresetFilm" -Dexec.args="presets/FILM_CORAL.frac out/films/coral 960x540 32"
+#   "clean" has DLSS clean each frame (4 to 8 samples are enough then), "clean=0.5" draws at half the size for DLSS to
+#   bring to the whole, "shutter=360" gives motion blur, "from=" / "to=" / "every=" draw a part. One at a time, and
+#   never killed (that can bring the display driver down): a file named STOP in the output folder ends it cleanly.
+mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.PresetFilm" -Dexec.args="presets/FILM_NOEL.frac out/films/noel 3840x2160 4 clean=0.5 shutter=360"
 # The social-network reel: the frames of the FILM_REEL_* presets (_V = 1080x1920) cut on the music, titled, encoded:
 python tools/reel/montage.py out/social/frames out/social/A_PUBLIER V H
 # A flight as a film: the camera follows a smooth curve through waypoints (a text file, "ex ey ez tx ty tz"
@@ -316,6 +320,7 @@ org.fractalizer
 ├── render/
 │   ├── ViewportScheduler.java       # The interactive viewport: requests -> bounded steps on the GL thread, one preemption policy
 │   ├── SceneSnapshot.java           # A scene frozen for one render (program source, uniforms, sizes, preview policy)
+│   ├── CleanFilm.java               # the frames of a film cleaned by DLSS, one after the other: passes, motion blur, lens
 │   ├── Reconstruction.java          # DLSS while moving: which scenes, what sample size, when the history starts again
 │   ├── CostModel.java               # ns per pixel per program: preview size, samples per step, rows per strip
 │   ├── ExportSampler.java           # every export / in-memory render in steps of <= ~300 ms (whole samples or strips): the driver's 2 s watchdog

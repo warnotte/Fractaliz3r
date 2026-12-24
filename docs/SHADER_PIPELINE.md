@@ -101,6 +101,15 @@ Same pipeline as Node Graph — user-written GLSL replaces the fractal slot.
 
 **When:** Fractal type is `CUSTOM_SHADER` (`CustomShaderParams`).
 
+What a source holds decides three defines, so that a formula that does not ask for them compiles as before
+(in the application a custom formula is a leaf of a node graph; `GraphCompiler` emits them):
+
+| In the source | Emitted | What the raytracer does with it |
+|---|---|---|
+| `void surface(...)` | `HAS_SURFACE`, a composite `surface()` that calls the leaf that was hit at the point in its own space (`OrbitTrap.leaf`, `leafPos`) | asked after the materials, at every hit of the classic shading, the path tracers and the photon pass |
+| `gRayKind` | `RAY_KINDS` | sets `gRayKind` and `gRayFrom` before each march; the sun's shadow rays go through `rayMarchToSun` |
+| `// @finest v` | `MIN_EPSILON` | the least distance a ray stops at |
+
 ---
 
 ### Mode 5 — Evaluator (Mesh Export)

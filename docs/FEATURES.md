@@ -280,6 +280,19 @@ Write custom fractal DE shaders and compile them on the fly. Built on the same r
   uniform vec3 offset;       // @param min:-2 max:2 default:0,0,0
   ```
   Supported types: `float`, `int`, `vec2`, `vec3`, `vec4`. Uniforms without `@param` get no slider (hardcoded in GLSL).
+- **What it is made of** (optional): a formula may say it itself, point by point, by defining
+  ```glsl
+  void surface(vec3 pos, vec3 normal, inout vec3 color, inout vec3 glow, inout float roughness, inout float metallic)
+  ```
+  The arguments come in with what the global material gives; what it leaves alone stays. `glow` is light given
+  off, seen by the camera and by the light that bounces. `pos` is in the formula's own space, `normal` in the
+  world's. One formula can then be snow, wood, lamps and gilded balls at once, without a material node per part.
+- **What the ray is for** (optional): a formula that reads `gRayKind` is told, `RAY_OF_EYE`, `RAY_BOUNCED` or
+  `RAY_TO_SUN` (`gRayFrom` is then where the ray to the light starts). A wall can let the light through while the
+  eye sees it, and what only bounces see can be drawn with less detail. It costs nothing to a formula that does
+  not mention it.
+- **`// @finest 1e-10`**: a formula whose parts shrink around the origin, where a float keeps its digits, may name
+  a limit finer than the engine's 1e-6 for how close a ray stops. No use anywhere else: digits run out first.
 - **Dynamic sliders**: `CustomShaderEditor` (in `ui/components/`) parses `@param` annotations on successful compile and generates `EnhancedSlider` controls. Values stored in `CustomShaderParams.uniformValues` map, emitted via `buildUniforms()`.
 - **Async compilation**: Runs on a daemon thread to avoid blocking the FX thread. UI shows "Compiling..." state with disabled controls.
 - **6 templates**: Sphere, Torus, Gyroid, Infinite Spheres, Menger Sponge, Mandelbulb (Simple) — each demonstrates a different SDF technique.

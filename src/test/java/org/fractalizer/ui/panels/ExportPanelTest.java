@@ -4,6 +4,7 @@ import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.TitledPane;
 import org.fractalizer.export.ImageOptions;
 import org.fractalizer.ui.RenderController;
@@ -41,6 +42,17 @@ class ExportPanelTest {
         return null;
     }
 
+    private static ComboBox<?> combo(Node n, String item) {
+        if (n instanceof ComboBox<?> c && c.getItems().contains(item)) return c;
+        if (n instanceof TitledPane t) return t.getContent() == null ? null : combo(t.getContent(), item);
+        if (n instanceof javafx.scene.control.ScrollPane s) return s.getContent() == null ? null : combo(s.getContent(), item);
+        if (n instanceof Parent p) for (Node c : p.getChildrenUnmodifiable()) {
+            ComboBox<?> found = combo(c, item);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
     @Test
     void theBoxesAreThereAndDecideTheImage() throws Exception {
         RenderController none = (RenderController) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{RenderController.class},
@@ -55,6 +67,14 @@ class ExportPanelTest {
             assertEquals(new ImageOptions(true, false, null), panel.imageOptions());
             deep.setSelected(true);
             assertEquals(new ImageOptions(true, true, null), panel.imageOptions());
+
+            ComboBox<?> clean = combo(panel, ExportPanel.CLEAN_HALF);
+            assertNotNull(clean, "the choice of DLSS for a film's frames");
+            assertEquals(0f, panel.cleaningScale(), "off until it is asked for");
+            clean.getSelectionModel().select(1);
+            assertEquals(1f, panel.cleaningScale());
+            clean.getSelectionModel().select(2);
+            assertEquals(0.5f, panel.cleaningScale());
             return null;
         });
         Platform.runLater(work);

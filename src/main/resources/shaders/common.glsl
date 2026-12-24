@@ -1000,12 +1000,86 @@ vec3 renderSpaceUltra(vec3 dir) {
     return col;
 }
 
+// ---- Aurora ----
+// Curtains of light standing over a round earth, a unit being a hundred kilometres: their foot
+// at 1, their top lost near 3. Seen from above a curtain is a winding line; where a ray crosses
+// it, it gives what the curtain holds at that height, and the more the longer it runs along it:
+// the bright edge of a fold.
+
+// Which side of which curtain a point of the ground plan is on: they stand where it is whole.
+float auroraSide(vec2 p, float t) {
+    float w = 0.62 * sin(p.x * 0.50 + 0.10 * t) + 0.30 * sin(p.x * 1.25 - 0.16 * t + 1.4 * sin(p.y * 0.40 + 0.05 * t))
+            + 0.115 * sin(p.x * 3.3 + 0.42 * t + 1.1 * p.y) + 0.036 * sin(p.x * 8.7 - 0.8 * t + 2.0 * sin(p.x * 1.9));
+    return (p.y + w) * 0.42;
+}
+
+float auroraWave(float x) { float i = floor(x), f = fract(x); return mix(hash1(uint(int(i) + 4096)), hash1(uint(int(i) + 4097)), f * f * (3.0 - 2.0 * f)); }
+
+vec3 auroraStars(vec3 dir) {
+    vec3 col = vec3(0.0);
+    for (int layer = 0; layer < 2; layer++) {
+        float n = layer == 0 ? 42.0 : 95.0;
+        ivec3 c = ivec3(floor(dir * n));
+        float h = hash3D(c + ivec3(layer * 101));
+        if (h < (layer == 0 ? 0.955 : 0.93)) continue;
+        vec3 at = normalize((vec3(c) + 0.25 + 0.5 * vec3(hash3D(c + 7), hash3D(c + 13), hash3D(c + 29))) / n);
+        float own = layer == 0 ? 0.00085 : 0.00050, r = max(own, 0.9 * pixelRadius);
+        float d = length(dir - at) / r, m = fract(h * 977.0);
+        vec3 tint = mix(vec3(0.72, 0.84, 1.0), vec3(1.0, 0.86, 0.68), fract(h * 3571.0));
+        col += tint * (0.6 + 7.0 * m * m * m * m) * exp(-d * d * 1.6) * (own * own) / (r * r);
+    }
+    return col;
+}
+
+// The sky at the instant t: a formula may show it at another than the scene's.
+vec3 auroraAt(vec3 dir, float t) {
+    float y = max(dir.y, 0.0);
+    vec3 col = mix(vec3(0.016, 0.046, 0.088), vec3(0.0035, 0.0085, 0.030), sqrt(y)) + auroraStars(dir) * smoothstep(0.0, 0.25, dir.y);
+    if (dir.y < 0.0) return col * exp(6.0 * dir.y);
+
+    const float EARTH = 63.7;
+    const int STEPS = 60;
+    float foot = -EARTH * y + sqrt(EARTH * EARTH * y * y + 2.0 * EARTH + 1.0);
+    float top = -EARTH * y + sqrt(EARTH * EARTH * y * y + 6.0 * EARTH + 9.0);
+    float ds = (top - foot) / float(STEPS), s = foot;
+    vec3 low = mix(vec3(0.10, 1.0, 0.36), nebulaColor / max(max(nebulaColor.x, nebulaColor.y), max(nebulaColor.z, 1e-3)), nebulaTint);
+    vec3 high = mix(vec3(0.52, 0.14, 0.95), low.zxy, 0.6 * nebulaTint);
+    float g = auroraSide(dir.xz * s * skySpeed, t);
+    vec3 light = vec3(0.0);
+    for (int i = 0; i < STEPS; i++) {
+        float s1 = s + ds, g1 = auroraSide(dir.xz * s1 * skySpeed, t);
+        float line = floor(max(g, g1)), u = clamp((line - g) / (abs(g1 - g) > 1e-7 ? g1 - g : 1e-7), 0.0, 1.0);
+        bool crossed = floor(g) != floor(g1);
+        float at = crossed ? s + ds * u : s + 0.5 * ds;
+        float up = (sqrt(EARTH * EARTH + at * at + 2.0 * EARTH * at * y) - EARTH - 1.0) * 0.5;      // 0 at the foot, 1 at the top
+        float along = dir.x * at * skySpeed, id = floor(0.5 * (g + g1) + 0.5) * 17.0;
+        float strong = smoothstep(0.18, 0.75, auroraWave(along * 0.42 + id + 0.035 * t));
+        float rays = auroraWave(along * 11.0 + id + 0.5 * t) * 0.6 + auroraWave(along * 31.0 - id - 0.8 * t) * 0.4;
+        float glow = smoothstep(0.0, 0.035, up) * exp(-up * mix(9.0, 2.6, rays)) * strong * (0.35 + 1.1 * rays);
+        vec3 hue = mix(low, high, smoothstep(0.10, 0.62, up));
+        if (crossed) {
+            // how fast the ray leaves the line, taken at the crossing: from the steps' ends it would jump from one step to the next
+            float e = 0.25 * ds, slope = abs(auroraSide(dir.xz * (at + e) * skySpeed, t) - auroraSide(dir.xz * (at - e) * skySpeed, t)) / (2.0 * e);
+            // where the ray only grazes a fold it crosses twice within a step, or not at all: that light is left out
+            light += hue * glow * min(0.176 / max(slope, 1e-4), 2.6) * smoothstep(0.5 * ds, 1.8 * ds, slope);
+        }
+        float off = abs(fract(0.5 * (g + g1) + 0.5) - 0.5) / 0.42;
+        light += hue * smoothstep(0.0, 0.06, up) * exp(-up * 4.0) * strong * exp(-off * off * 14.0) * min(ds, 0.12) * 0.55;
+        s = s1; g = g1;
+    }
+    // what the air near the horizon takes
+    return col + light * 2.0 * cloudDensity * smoothstep(0.0, 0.16, y);
+}
+
+vec3 renderAurora(vec3 dir) { return auroraAt(dir, skyTime); }
+
 vec3 proceduralSky(vec3 dir) {
     if (skyType == 1) return renderSpaceLegacy(dir);
     if (skyType == 2) return renderOcean(dir);
     if (skyType == 3) return renderStudio(dir);
     if (skyType == 4) return renderSpaceV2(dir);
     if (skyType == 5) return renderSpaceUltra(dir);
+    if (skyType == 6) return renderAurora(dir);
     return renderClouds(dir);
 }
 

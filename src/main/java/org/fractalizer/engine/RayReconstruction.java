@@ -79,6 +79,9 @@ public final class RayReconstruction {
         }
     }
 
+    /** Whether it works with these buffers: another may have taken it since. */
+    public boolean uses(GLSLEngine.GuidedBuffers b) { return b != null && buffers == b; }
+
     /** One frame, from the guided sample in the buffers to their last texture.
      *  @param reset forget the frames before: another scene, or one that changed */
     public void evaluate(float jitterX, float jitterY, boolean reset, float elapsedMs) {

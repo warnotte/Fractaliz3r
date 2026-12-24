@@ -68,6 +68,19 @@ public class GraphCompiler {
             sb.append(generateMaterialSSBODeclaration());
         }
 
+        if (asks("gRayKind")) {
+            sb.append("""
+                    #define RAY_KINDS
+                    // what kind of ray the point asked about is on; one to the sun starts at gRayFrom
+                    const int RAY_OF_EYE = 0;
+                    const int RAY_BOUNCED = 1;
+                    const int RAY_TO_SUN = 2;
+                    int gRayKind = RAY_OF_EYE;
+                    vec3 gRayFrom = vec3(0.0);
+
+                    """);
+        }
+
         // Phase 2: Load, strip, and preprocess each leaf shader
         for (LeafInfo leaf : leaves) {
             if (leaf.node instanceof PrimitiveNode pn) {
@@ -112,6 +125,8 @@ public class GraphCompiler {
         // Phase 4: Transform functions
         sb.append(generateTransformFunctions());
 
+        if (hasSurface()) sb.append("#define HAS_SURFACE\n\n");
+
         // Phase 5: Composite OrbitTrap struct
         sb.append(generateOrbitTrap());
 
@@ -123,6 +138,10 @@ public class GraphCompiler {
 
         // Phase 8: Composite getFactors()
         sb.append(generateGetFactors());
+
+        // Phase 9: Composite surface(), when a custom formula says what it is made of
+        if (hasSurface()) sb.append(generateSurface());
+        sb.append(finest());
 
         return sb.toString();
     }
@@ -490,7 +509,75 @@ public class GraphCompiler {
         return !materials.isEmpty();
     }
 
+    private static final java.util.regex.Pattern SURFACE = java.util.regex.Pattern.compile("(?m)^\\s*void\\s+surface\\s*\\(");
+
+    /** Does this leaf say itself what its surface is made of? A custom formula does by defining
+     *  {@code void surface(vec3 pos, vec3 normal, inout vec3 color, inout vec3 glow, inout float
+     *  roughness, inout float metallic)}: colours in RGB, the glow being light given off, the
+     *  position in the leaf's own space, the normal in the world's. */
+    private static boolean hasSurface(LeafInfo leaf) {
+        return leaf.node instanceof FractalNode fn && fn.getFractalType() == FractalType.CUSTOM_SHADER
+                && fn.getFractalParams() instanceof CustomShaderParams csp && csp.getShaderSource() != null
+                && SURFACE.matcher(csp.getShaderSource()).find();
+    }
+
+    private boolean hasSurface() {
+        return leaves.stream().anyMatch(GraphCompiler::hasSurface);
+    }
+
+    /** Does a custom formula read this name? One that reads {@code gRayKind} is told what kind of ray the
+     *  point it is asked about is on: the eye's ({@code RAY_OF_EYE}), one that has bounced ({@code
+     *  RAY_BOUNCED}: less detail will do) or one from {@code gRayFrom}, in the world's space like
+     *  {@code camPos}, to the sun ({@code RAY_TO_SUN}: it may let the light through what it shows). */
+    private boolean asks(String name) {
+        return customSources().anyMatch(s -> s.contains(name));
+    }
+
+    private java.util.stream.Stream<String> customSources() {
+        return leaves.stream().map(l -> l.node instanceof FractalNode fn && fn.getFractalType() == FractalType.CUSTOM_SHADER
+                && fn.getFractalParams() instanceof CustomShaderParams csp ? csp.getShaderSource() : null).filter(java.util.Objects::nonNull);
+    }
+
+    private static final java.util.regex.Pattern FINEST = java.util.regex.Pattern.compile("(?m)^\\s*//\\s*@finest\\s+([0-9.eE+-]+)\\s*$");
+
+    /** The least distance a march stops at, when a custom formula names a finer one than the engine's in
+     *  a line {@code // @finest 1e-10}. The engine's is what a float leaves of positions near 1; a formula
+     *  whose numbers stay as small as the point itself, a world held in another, goes further. */
+    private String finest() {
+        return customSources().map(FINEST::matcher).filter(java.util.regex.Matcher::find)
+                .mapToDouble(m -> Double.parseDouble(m.group(1))).filter(v -> v > 0).min().stream()
+                .mapToObj(v -> "#define MIN_EPSILON float(" + v + ")\n").findFirst().orElse("");
+    }
+
+    private String generateSurface() {
+        StringBuilder sb = new StringBuilder("// === Composite surface ===\n");
+        sb.append("void surface(OrbitTrap trap, vec3 pos, vec3 normal, inout vec3 color, inout vec3 glow, inout float roughness, inout float metallic) {\n");
+        for (int i = 0; i < leaves.size(); i++) {
+            if (hasSurface(leaves.get(i))) {
+                sb.append("    if (trap.leaf == ").append(i).append(") ").append(leaves.get(i).prefix)
+                  .append("_surface(trap.leafPos, normal, color, glow, roughness, metallic);\n");
+            }
+        }
+        return sb.append("}\n\n").toString();
+    }
+
     private String generateOrbitTrap() {
+        if (hasSurface()) {
+            return """
+                // === Composite OrbitTrap ===
+                struct OrbitTrap {
+                    float factorX;
+                    float factorY;
+                    float factorZ;
+                    float reserved;
+                    int iterations;
+                    int matId;     // -1 = use global, >= 0 = SSBO index
+                    int leaf;      // the leaf this point belongs to
+                    vec3 leafPos;  // the point in that leaf's own space
+                };
+
+                """;
+        }
         if (hasMaterialNodes()) {
             return """
                 // === Composite OrbitTrap ===
@@ -552,7 +639,17 @@ public class GraphCompiler {
             }
         }
 
-        if (hasMaterialNodes()) {
+        if (hasSurface()) {
+            String winner = result.winnerExpr() != null ? result.winnerExpr() : "0";
+            sb.append("    int _leaf = ").append(winner).append(";\n    vec3 _leafPos = pos;\n");
+            for (int i = 0; i < leaves.size(); i++) {
+                if (hasSurface(leaves.get(i))) {
+                    sb.append("    if (_leaf == ").append(i).append(") _leafPos = ").append(leaves.get(i).prefix).append("_at;\n");
+                }
+            }
+            sb.append("    trap = OrbitTrap(_gf.x, _gf.y, _gf.z, ").append(result.distVar).append(", 0, ")
+              .append(hasMaterialNodes() ? "_matId" : "-1").append(", _leaf, _leafPos);\n");
+        } else if (hasMaterialNodes()) {
             sb.append("    trap = OrbitTrap(_gf.x, _gf.y, _gf.z, ").append(result.distVar)
               .append(", 0, _matId);\n");
         } else {
@@ -644,6 +741,9 @@ public class GraphCompiler {
             sb.append("    ").append(prefix).append("_OrbitTrap ").append(tVar).append(";\n");
             sb.append("    float ").append(dVar).append(" = ").append(prefix)
               .append("_DE(").append(posVar).append(", ").append(tVar).append(");\n");
+            if (hasSurface(leaves.get(leafIdx))) {
+                sb.append("    vec3 ").append(prefix).append("_at = ").append(posVar).append(";\n");
+            }
         } else {
             sb.append("    float ").append(dVar).append(" = ").append(prefix)
               .append("_DE_simple(").append(posVar).append(");\n");

@@ -655,7 +655,13 @@ Variance-based convergence detection that skips already-converged pixels during 
 ## Cinematic Rendering Pipeline
 
 1. **Volumetric Fog & God Rays**: Physically-based scattering with Henyey-Greenstein phase function and shadow-aware light accumulation.
-2. **Procedural Environments**: Dynamic sky types (Clouds, Space, Ocean, Studio) with spatial parallax based on camera movement.
+2. **Procedural Environments**: Dynamic sky types (Clouds, Space, Ocean, Studio, Aurora) with spatial parallax based on camera movement.
+   The **aurora** (`skyType` 6, `renderAurora` in common.glsl) is a night sky with curtains of light. A curtain stands
+   on a line that winds over the ground, the zero of a slowly moving field; a ray meets it where the field changes
+   sign along its way, over a round earth, so that the curtains come down to the horizon. Its brightness is how
+   obliquely the ray crosses it (a fold seen edge on is bright), taken from the slope at the crossing itself. Green
+   low, violet high, rays along the field, small stars behind. *Sky Speed* is the size of the folds, *Cloud Density*
+   the strength of the light, the nebula colour tints it, and the sky's time moves it: a film can key it.
 3. **Optics (Lens Effects)**: Realistic camera imperfections including Lens Dirt (dust/spots) and JJ Abrams style anamorphic horizontal flares.
 4. **Color Grading**: Procedural LUT styles (Cinema, Vintage, Matrix, Neon, Noir) for instant professional looks.
 5. **Monte Carlo Path Tracing**: NEE + MIS, GGX microfacet BRDF.

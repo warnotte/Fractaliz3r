@@ -123,6 +123,7 @@ final class Reconstruction {
         int wanted = chooseScale(perPixel, W, H, scale);
         if (wanted < 0) return false;
         if (buffers == null || wanted != scale || buffers.outWidth != W || buffers.outHeight != H) resize(wanted, W, H);
+        else if (!rr.uses(buffers)) { engine.useGuidedBuffers(rr, buffers); fresh = true; }     // a film was exported since
         int w = buffers.width, h = buffers.height;
 
         Map<String, Object> u = uniforms(s, w, h);

@@ -106,7 +106,7 @@ public class EnvironmentPanel extends ScrollPane implements Refreshable {
         HBox typeBox = new HBox(10);
         Label typeLabel = new Label("Type:");
         skyTypeCombo = new ComboBox<>();
-        skyTypeCombo.getItems().addAll("Clouds", "Deep Space (Legacy)", "Ocean", "Studio", "Deep Space (Cinematic)", "Deep Space (Ultra)");
+        skyTypeCombo.getItems().addAll("Clouds", "Deep Space (Legacy)", "Ocean", "Studio", "Deep Space (Cinematic)", "Deep Space (Ultra)", "Aurora");
         skyTypeCombo.setValue("Deep Space (Legacy)");
         skyTypeCombo.setMaxWidth(Double.MAX_VALUE);
         skyTypeCombo.setOnAction(e -> {

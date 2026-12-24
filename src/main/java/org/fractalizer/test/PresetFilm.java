@@ -25,7 +25,13 @@ import java.util.concurrent.CompletableFuture;
  *     -Dexec.args="presets/FILM_NAUTILUS.frac out/film_nautilus 1280x720 48"
  * </pre>
  * A fifth argument "every=12" renders one frame in twelve and no MP4: the draft to judge the
- * movement on. "from=120" goes on from a frame, after an interruption.
+ * movement on. "from=120" goes on from a frame, after an interruption. "clean" cleans the frames
+ * with DLSS (RTX), a few samples each being enough then ("clean=0.5" draws them at half the size and
+ * has DLSS bring them to the whole); "shutter=180" gives them motion blur.
+ *
+ * <p>To stop it, put a file named STOP in the output folder: it ends after the frame it is on and
+ * lets go of the GPU. Never kill it: a process killed while the GPU works for it (OpenGL, CUDA)
+ * can bring the display driver down, and Windows with it.
  */
 public class PresetFilm {
 
@@ -45,14 +51,20 @@ public class PresetFilm {
         String[] res = (args.length > 2 ? args[2] : "1280x720").split("x");
         int w = Integer.parseInt(res[0]), h = Integer.parseInt(res[1]);
         int samples = args.length > 3 ? Integer.parseInt(args[3]) : 48;
-        int every = 1, from = 0;
+        int every = 1, from = 0, to = Integer.MAX_VALUE;
+        float shutter = 0;
+        float clean = 0;
         for (int k = 4; k < args.length; k++) {
             if (args[k].startsWith("every=")) every = Integer.parseInt(args[k].substring(6));
             else if (args[k].startsWith("from=")) from = Integer.parseInt(args[k].substring(5));
-            else throw new IllegalArgumentException("every=N or from=N expected, not " + args[k]);
+            else if (args[k].startsWith("to=")) to = Integer.parseInt(args[k].substring(3));
+            else if (args[k].startsWith("shutter=")) shutter = Float.parseFloat(args[k].substring(8));
+            else if (args[k].equals("clean")) clean = 1;
+            else if (args[k].startsWith("clean=")) clean = Float.parseFloat(args[k].substring(6));
+            else throw new IllegalArgumentException("every=N, from=N, to=N, shutter=DEGREES, clean or clean=SCALE expected, not " + args[k]);
         }
         GLSLFractalizerController controller = PrecisionLab.start(w, h);
-        int code = render(controller, preset, outDir, w, h, samples, every, from);
+        int code = render(controller, preset, outDir, w, h, samples, every, from, to, shutter, clean);
         controller.close();
         return code;
     }
@@ -60,6 +72,11 @@ public class PresetFilm {
     /** The preset's animation, frame by frame, then its MP4; 0 when there is one. */
     static int render(GLSLFractalizerController controller, File preset, File outDir, int w, int h, int samples,
                       int every, int from) throws Exception {
+        return render(controller, preset, outDir, w, h, samples, every, from, Integer.MAX_VALUE, 0, 0);
+    }
+
+    static int render(GLSLFractalizerController controller, File preset, File outDir, int w, int h, int samples,
+                      int every, int from, int to, float shutter, float clean) throws Exception {
         FractalConfig config = FractalConfigManager.load(preset);
         if (config.animation == null) {
             System.out.println(preset + " carries no animation");
@@ -77,25 +94,36 @@ public class PresetFilm {
             return m;
         });
         Timeline timeline = manager.getTimeline();
-        int frames = timeline.getTotalFrames(), fps = (int) timeline.getFrameRate();
+        int all = timeline.getTotalFrames(), frames = Math.min(to, all), fps = (int) timeline.getFrameRate();
+        controller.setFilmCleaning(clean > 0, clean);
+        java.util.function.Consumer<Double> apply = t -> {
+            try {
+                onFx(() -> { timeline.setCurrentTime(t); manager.applyTimelineToParams(); return null; });
+            } catch (Exception e) { throw new RuntimeException(e); }
+        };
         System.out.printf(Locale.ROOT, "=== PresetFilm: %s, %dx%d, %d spp, %d frames at %d fps%s ===%n",
                 preset.getName(), w, h, samples, frames, fps, every > 1 ? ", one in " + every : "");
         long t0 = System.nanoTime();
         int done = 0, todo = (frames - from + every - 1) / every;
+        File stop = new File(outDir, "STOP");
         for (int k = from; k < frames; k += every) {
+            if (stop.exists()) {
+                System.out.println("  stopped before frame " + (k + 1) + ", go on with from=" + k);
+                controller.setFilmCleaning(false);
+                return 2;
+            }
             double time = k / timeline.getFrameRate();
-            onFx(() -> {
-                timeline.setCurrentTime(time);
-                manager.applyTimelineToParams();
-                return null;
-            });
-            controller.exportAnimationFrame(new File(outDir, String.format("frame_%05d.png", k)), w, h, samples);
+            apply.accept(time);
+            File frame = new File(outDir, String.format("frame_%05d.png", k));
+            if (shutter > 0) controller.exportAnimationFrameWithMotionBlur(frame, w, h, samples, time, timeline.getFrameRate(), shutter, apply);
+            else controller.exportAnimationFrame(frame, w, h, samples);
             if (++done % 10 == 1 || done == todo) {
                 double el = (System.nanoTime() - t0) / 1e9;
                 System.out.printf(Locale.ROOT, "  frame %4d / %d  %5.0f s, %.0f s left%n", k + 1, frames, el, el / done * (todo - done));
             }
         }
-        if (every == 1 && fps > 1) {
+        controller.setFilmCleaning(false);
+        if (every == 1 && fps > 1 && frames == all) {
             File mp4 = new File(outDir, "film.mp4");
             FFmpegExporter.ExportResult r = FFmpegExporter.createMP4(outDir, mp4, fps);
             System.out.println(r.success ? "video: " + mp4.getAbsolutePath() : "ffmpeg: " + r.message);

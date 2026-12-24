@@ -1,5 +1,6 @@
 package org.fractalizer.graph;
 
+import org.fractalizer.fractals.CustomShaderParams;
 import org.fractalizer.fractals.FractalType;
 import org.fractalizer.fractals.MandelbulbParams;
 import org.junit.jupiter.api.Test;
@@ -40,6 +41,41 @@ class GraphCompilerTest {
         assertTrue(uniforms.containsKey("n0_power"));
         assertTrue(uniforms.containsKey("n0_maxIterations"));
         assertTrue(uniforms.containsKey("n0_bailout"));
+    }
+
+    private static FractalNode custom(String extra) {
+        FractalNode node = new FractalNode(FractalType.CUSTOM_SHADER);
+        ((CustomShaderParams) node.getFractalParams()).setShaderSource("""
+                struct OrbitTrap { float minDist; float planeX; float planeY; float planeZ; int iterations; };
+                float ball(vec3 p) { return length(p) - 1.0; }
+                float DE(vec3 pos, out OrbitTrap trap) { trap.minDist = 0.0; trap.planeX = 0.0; trap.planeY = 0.0; trap.planeZ = 0.0; trap.iterations = 1; return ball(pos); }
+                float DE_simple(vec3 pos) { return ball(pos); }
+                vec3 getFactors(OrbitTrap trap) { return vec3(0.0); }
+                """ + extra);
+        return node;
+    }
+
+    @Test
+    void aFormulaThatSaysWhatItIsMadeOfIsAsked() {
+        String surface = "void surface(vec3 pos, vec3 normal, inout vec3 color, inout vec3 glow, inout float roughness, inout float metallic) { color = vec3(1.0); }\n";
+        String plain = new GraphCompiler().compile(custom("")), own = new GraphCompiler().compile(custom(surface));
+        assertFalse(plain.contains("HAS_SURFACE") || plain.contains("leafPos"), "a formula that says nothing costs nothing");
+        assertTrue(own.contains("#define HAS_SURFACE") && own.contains("void n0_surface("));
+        assertTrue(own.contains("void surface(OrbitTrap trap, vec3 pos, vec3 normal,"), "the composite the raytracer calls");
+
+        // next to another shape, the one that was hit answers, at the point in its own space
+        String two = new GraphCompiler().compile(new CSGNode(CSGNode.Op.UNION, new FractalNode(FractalType.MANDELBULB), custom(surface), 0f));
+        assertTrue(two.contains("trap.leaf == 1") && two.contains("n1_surface(trap.leafPos, normal,"), two.substring(two.indexOf("Composite surface")));
+        assertFalse(two.contains("n0_surface("));
+    }
+
+    @Test
+    void aFormulaIsToldTheKindOfRayAndMayNameAFinerLimit() {
+        String plain = new GraphCompiler().compile(custom(""));
+        assertFalse(plain.contains("RAY_KINDS") || plain.contains("#define MIN_EPSILON"));
+        assertTrue(new GraphCompiler().compile(custom("float far() { return gRayKind == RAY_TO_SUN ? 1.0 : 0.0; }\n")).contains("#define RAY_KINDS"));
+        String fine = new GraphCompiler().compile(custom("// @finest 2e-10\n"));
+        assertTrue(fine.stripTrailing().endsWith("#define MIN_EPSILON float(2.0E-10)"), "after everything that is the engine's or the formula's");
     }
 
     @Test

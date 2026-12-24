@@ -1,0 +1,259 @@
+{
+ "version": "1.0",
+ "timestamp": "2026-12-22T23:54:50.197256400Z",
+ "name": "NOEL",
+ "description": "A fir whose branches are whole firs, lit from within, in a forest under the aurora",
+ "fractalType": "CUSTOM_SHADER",
+ "camera": {
+  "position": [
+   0.31583487813892513,
+   0.33205281421863425,
+   -4.093708297059399
+  ],
+  "positionD": null,
+  "quaternion": [
+   0.9965712051641841,
+   0.030849186648191786,
+   -0.07673668062250512,
+   0.0023754089733069674
+  ],
+  "fov": 45.081666181612626,
+  "moveSpeed": 0.02,
+  "focalDistance": 3.4709592309642066,
+  "aperture": 0.029828847326384876
+ },
+ "rendering": {
+  "maxRaySteps": 500,
+  "epsilon": 0.0001,
+  "qualityMultiplier": 1.0,
+  "previewScale": 0.5,
+  "previewFastShading": true,
+  "renderMode": 0,
+  "shadowSoftness": 16.0,
+  "shadowSteps": 128,
+  "aoSteps": 5,
+  "aoIntensity": 0.5,
+  "glowIntensity": 0.15,
+  "rimIntensity": 0.0,
+  "specularIntensity": 0.5,
+  "specularPower": 32.0
+ },
+ "lighting": {
+  "direction": [
+   -0.62,
+   0.72,
+   0.22
+  ],
+  "color": [
+   0.62,
+   0.76,
+   1.0
+  ],
+  "intensity": 1.05,
+  "ambientColor": [
+   0.1,
+   0.15,
+   0.25
+  ],
+  "ambientIntensity": 0.15,
+  "extraType": 0,
+  "extraAttachToCamera": true,
+  "extraPosition": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "extraDirection": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "extraColor": [
+   1.0,
+   0.95,
+   0.9
+  ],
+  "extraIntensity": 0.0,
+  "extraRange": 2.0,
+  "extraAreaRadius": 0.03,
+  "extraConeAngle": 35.0,
+  "extraConeSoftness": 0.3
+ },
+ "material": {
+  "hue": [
+   0.0,
+   0.33,
+   0.67
+  ],
+  "paletteIndex": 0,
+  "coloringMode": 0,
+  "colorStrength": 1.0,
+  "paletteOffset": 0.0,
+  "trapMode": 0,
+  "type": 0,
+  "metalness": 0.0,
+  "ior": 1.5,
+  "dispersionEnabled": false,
+  "dispersion": 0.01,
+  "glassHaze": 0.0,
+  "gradientStops": [
+   {
+    "position": 0.0,
+    "r": 0.019999999552965164,
+    "g": 0.18000000715255737,
+    "b": 0.10000000149011612
+   },
+   {
+    "position": 0.4000000059604645,
+    "r": 0.10000000149011612,
+    "g": 0.550000011920929,
+    "b": 0.3199999928474426
+   },
+   {
+    "position": 0.699999988079071,
+    "r": 0.44999998807907104,
+    "g": 0.8500000238418579,
+    "b": 0.550000011920929
+   },
+   {
+    "position": 1.0,
+    "r": 0.8500000238418579,
+    "g": 1.0,
+    "b": 0.800000011920929
+   }
+  ],
+  "reflectionIntensity": 0.0,
+  "emissiveIntensity": 0.0,
+  "sssIntensity": 0.0,
+  "sssRadius": 0.4,
+  "sssColor": [
+   0.3,
+   1.0,
+   0.5
+  ]
+ },
+ "effects": {
+  "dofEnabled": true,
+  "focalDistance": 3.4709592309642066,
+  "aperture": 0.029828847326384876,
+  "dofSamples": 16,
+  "anamorphicRatio": 1.0,
+  "bokehBlades": 0,
+  "bokehRotation": 0.0,
+  "opticalVignettingStrength": 0.0,
+  "tiltShiftEnabled": false,
+  "tiltAngleX": 0.0,
+  "tiltAngleY": 0.0,
+  "dofChromaticStrength": 0.0,
+  "pathTracingEnabled": true,
+  "maxBounces": 3,
+  "causticsEnabled": false,
+  "causticPhotons": 512,
+  "causticRadius": 3.0,
+  "causticCenter": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "roughness": 0.45,
+  "skyIntensity": 1.0,
+  "indirectMultiplier": 0.5,
+  "skyType": 6,
+  "envMap": null,
+  "cloudDensity": 0.5,
+  "nebulaColor": [
+   0.05,
+   0.2,
+   0.62
+  ],
+  "nebulaTint": 0.0,
+  "skySpeed": 1.0,
+  "skyTime": 27.0,
+  "skyParallax": 0.0,
+  "projectionMode": 0,
+  "lensEffectsEnabled": false,
+  "lensDirtIntensity": 0.0,
+  "starburstIntensity": 0.0,
+  "volumetricFogEnabled": false,
+  "fogDensity": 0.15,
+  "fogColor": [
+   0.5,
+   0.6,
+   0.7
+  ],
+  "fogScattering": 0.5,
+  "fogSteps": 32,
+  "fogHalo": false,
+  "shutterAngle": 180.0,
+  "neeEnabled": true,
+  "coneTracingEnabled": true,
+  "detailLOD": 0.0,
+  "detailLODMax": 24,
+  "deepPrecision": false,
+  "fudgeFactor": 0.95,
+  "refinementSteps": 4,
+  "stepRelaxation": 0.0,
+  "adaptiveSampling": false,
+  "varianceThreshold": 0.0005,
+  "minAdaptiveSamples": 16,
+  "erosionEnabled": false,
+  "erosionStrength": 0.5,
+  "erosionTime": 0.0,
+  "erosionScale": 1.0,
+  "erosionType": 0,
+  "crystalEnabled": false,
+  "crystalStrength": 0.5,
+  "crystalTime": 0.0,
+  "crystalScale": 1.0,
+  "crystalSharpness": 2.0,
+  "mossEnabled": false,
+  "mossStrength": 0.5,
+  "mossTime": 0.0,
+  "mossScale": 1.0,
+  "mossColorR": 0.15,
+  "mossColorG": 0.35,
+  "mossColorB": 0.08,
+  "mossNormalThreshold": 0.3,
+  "booleanEnabled": false,
+  "booleanOp": 1,
+  "boolSecondaryType": null,
+  "boolOffsetX": 0.5,
+  "boolOffsetY": 0.0,
+  "boolOffsetZ": 0.0,
+  "boolScale": 1.0,
+  "boolBlend": 0.0,
+  "boolRotX": 0.0,
+  "boolRotY": 0.0,
+  "boolRotZ": 0.0,
+  "nestThreshold": 0.1,
+  "nestRepeatScale": 5.0,
+  "nestRotation": 0.0,
+  "nestMix": 1.0,
+  "oceanEnabled": false,
+  "oceanHeight": -1.0,
+  "oceanColor": [
+   0.05,
+   0.15,
+   0.3
+  ],
+  "oceanWaveScale": 2.0,
+  "oceanWaveHeight": 0.1,
+  "oceanSpeed": 1.0,
+  "oceanTime": 0.0,
+  "oceanClarity": 0.0
+ },
+ "fractalParams": {
+  "shaderSource": "// @finest 2e-10\n\nstruct OrbitTrap { float minDist; float planeX; float planeY; float planeZ; int iterations; };\nconst float Q = 0.780000000;\nconst float LQ = -0.248461359;\nconst float SZ = 0.380000000;\nconst float CA = 0.173648178;\nconst float SA = 0.984807753;\nconst float B = 0.250000000;\nconst float BC = 0.152100000;\nconst float LBC = -1.883217080;\nconst float FXX = 0.268521847;\nconst float FXY = -0.496186968;\nconst float H = 3.000000000;\nconst float CP = 0.615661475;\nconst float SP = -0.788010754;\nconst float GROUND = -1.511439095;\nconst float RD = 23.000000;\nconst float WALL = 0.550000;\nconst float SB = 6.980881644106e-06;\nconst vec3 CB = vec3(3.318245741498e-04, 1.605602778144e-04, -1.471802546632e-03);\nconst vec3 AX = vec3(0.131197, 0.544639, -0.828345);\nconst float HALFW = 0.698132;\nconst float LOOP = 32.000000;\nconst float WARM = 1.250000;\nconst float HAZE = 0.036000;\nconst float GLINT = 2.200000;\nconst float RELIEF = 1.000000;\n\n// What a point of the scene belongs to.\nstruct Part { int kind; int theme; float along; float size; vec3 at; };\nconst int SNOW = 0;\nconst int WOOD = 1;\nconst int STAR = 2;\nconst int BALL = 3;\nconst int CAP = 4;\nconst int DOME = 5;\nconst int GOLD = 6;\nconst int CORE = 7;\nconst int FLAKE = 8;\n\n// A lying branch fits in this cone, a standing tree with its small ones in that one: apex near the origin, one unit along -y.\nfloat cone(vec3 z) { return max(0.9187 * (length(z.xz) + 0.43 * z.y - 0.03), max(z.y - 0.03, -z.y - 1.22)); }\nfloat cone2(vec3 z) { return max(0.8944 * (length(z.xz) + 0.50 * z.y - 0.16), max(z.y - 0.16, -z.y - 1.10)); }\n\n// A star with points all round: six along the axes, eight between them.\nfloat star(vec3 p, float r) {\n    vec3 a = abs(p) / r;\n    if (a.x < a.y) a = a.yxz;\n    if (a.x < a.z) a = a.zyx;\n    if (a.y < a.z) a = a.xzy;\n    float s = (a.x + a.y + a.z) * 0.57735, off = length(a - vec3(s * 0.57735));\n    float d6 = 0.2747 * a.x + 0.9615 * length(a.yz) - 0.2747, d8 = 0.33 * s + 0.944 * off - 0.33 * 0.74;\n    return min(length(a) - 0.26, min(d6, d8)) * r;\n}\n\n// The plane folded into a twelfth of a turn about the trunk; which of the like branches is kept in b.\nvoid fold(inout vec2 v, out vec2 b) {\n    v = abs(v); b = vec2(0.0);\n    float t = dot(v, vec2(-0.8660254, 0.5)); if (t > 0.0) { v = v - 2.0 * t * vec2(-0.8660254, 0.5); b = vec2(1.0); }\n    t = dot(v, vec2(-0.5, 0.8660254)); if (t > 0.0) { v = v - 2.0 * t * vec2(-0.5, 0.8660254); b.x = 1.0; }\n}\n\n// The same, carrying a direction g along.\nvoid fold2(inout vec2 v, inout vec2 g, out vec2 b) {\n    g = vec2(v.x < 0.0 ? -g.x : g.x, v.y < 0.0 ? -g.y : g.y); v = abs(v); b = vec2(0.0);\n    vec2 n = vec2(-0.8660254, 0.5); float t = dot(v, n); if (t > 0.0) { v = v - 2.0 * t * n; g = g - 2.0 * dot(g, n) * n; b = vec2(1.0); }\n    n = vec2(-0.5, 0.8660254); t = dot(v, n); if (t > 0.0) { v = v - 2.0 * t * n; g = g - 2.0 * dot(g, n) * n; b.x = 1.0; }\n}\n\n// The snow lying on a branch: the branch along -y from its end at the origin, u the way up in its frame.\nfloat snowOn(vec3 z, vec3 u) {\n    float up = length(u.xz); if (up < 0.25) return 1e9;\n    vec2 n = u.xz / up; float h = dot(z.xz, n), w = -z.x * n.y + z.z * n.x, a = z.y + 0.43;\n    float lumps = 0.80 + 0.20 * sin(a * 19.0 + 2.0 * w) * cos(w * 23.0);\n    vec3 r = vec3(0.41, 0.075 * lumps, 0.150 * (1.0 - 0.9 * a)), v = vec3(a, h - 0.052, w);\n    float k0 = length(v / r), k1 = length(v / (r * r));\n    return k0 > 4.0 ? (k0 - 1.0) * 0.06 : k0 * (k0 - 1.0) / max(k1, 1e-6);\n}\n\n// The wood and needles of a lying branch: a fir of firs, down to the pixel.\nfloat needles(vec3 z, vec3 u, float sc, float pix, int levels, float sh, int theme, inout Part part) {\n    for (int i = 0; i < levels; i++) {\n        float y = clamp(-z.y, 0.0, 1.0);\n        float d = (length(vec3(z.x, z.y + y, z.z)) - 0.026 * (0.14 + 0.86 * y)) * sc;\n        if (d < sh) { sh = d; part.kind = WOOD; part.theme = theme; part.along = y; part.size = sc; }\n        if (sc < pix * 1.6) break;\n        if (i < 2 && sc * 0.05 > 0.4 * pix) { float w = snowOn(z, u) * sc * 0.85; if (w < sh) { sh = w; part.kind = SNOW; part.theme = theme; part.size = sc; } }\n        vec2 v = z.xz, g = u.xz, b; fold2(v, g, b); vec3 bu = u;\n        float k0 = floor(log(max(-z.y + v.x * 0.176, 1e-6)) / LQ), best = 1e9, other = 1e9, bs = 1.0; vec3 bz = z;\n        for (int j = 0; j < 2; j++) {\n            float k = max(k0 + float(j), 0.0), yk = exp(k * LQ), s = SZ * yk;\n            vec2 e = mod(k, 2.0) > 0.5 ? vec2(0.8660254 * v.x + 0.5 * v.y, -0.5 * v.x + 0.8660254 * v.y) : v;\n            vec3 q = vec3(CA * e.x - SA * (z.y + yk), SA * e.x + CA * (z.y + yk), e.y) / s - vec3(0.0, 1.0, 0.0);\n            float c = cone(q) * s; if (c < best) {\n                other = best; best = c; bz = q; bs = s;\n                vec2 f = mod(k, 2.0) > 0.5 ? vec2(0.8660254 * g.x + 0.5 * g.y, -0.5 * g.x + 0.8660254 * g.y) : g;\n                bu = vec3(CA * f.x - SA * u.y, SA * f.x + CA * u.y, f.y);\n            } else other = min(other, c);\n        }\n        if (best * sc > sh) break;\n        if (best > 0.12 * bs) { sh = min(sh, best * sc); break; }\n        if (other > 0.0) sh = min(sh, max(other, 0.10 * bs) * sc);\n        z = bz; u = bu; sc = sc * bs;\n    }\n    return sh;\n}\n\n// A tree keeps one light, but for a few that carry the next.\nint turnOf(float k, float b) { return b < 0.5 && int(mod(k, 3.0)) == 2 ? 1 : 0; }\n\n// A standing fir: z in its own frame, apex at the origin, sc the world's size of its unit.\nfloat fir(vec3 z, float sc, int theme, float pix, float dist, int trees, float sh, inout Part part) {\n    for (int i = 0; i < trees; i++) {\n        float y = clamp(-z.y, 0.0, 1.0);\n        float d = (length(vec3(z.x, z.y + y, z.z)) - 0.030 * (0.14 + 0.86 * y)) * sc;\n        if (d < sh) { sh = d; part.kind = CORE; part.theme = theme; part.along = y; part.size = sc; }\n        float gr = smoothstep(0.011, 0.040, sc / dist);\n        if (gr > 0.02) {\n            float R = 0.085 * gr; vec3 c = z - vec3(0.0, 0.045, 0.0); float l = (length(c) - R) * sc;\n            if (l < sh) { l = l > R * sc ? l : star(c, R) * sc; if (l < sh) { sh = l; part.kind = STAR; part.theme = theme; part.size = R * sc; part.at = c / R; } }\n        }\n        if (sc < pix * 2.5) break;\n        vec2 v = z.xz, b; fold(v, b);\n        float k0 = floor(log(max(-z.y + v.x * 0.176, 1e-6)) / LQ), bestA = 1e9, otherA = 1e9, sA = 1.0, bestB = 1e9, otherB = 1e9, sB = 1.0; vec3 zA = z, zB = z; int tA = theme, tB = theme;\n        for (int j = -1; j < 2; j++) {\n            float k = k0 + float(j); if (k < 0.0) continue;\n            float yk = exp(k * LQ), s = SZ * yk; bool odd = mod(k, 2.0) > 0.5;\n            vec2 e = odd ? vec2(0.8660254 * v.x + 0.5 * v.y, -0.5 * v.x + 0.8660254 * v.y) : v;\n            int th = (theme + turnOf(k, odd ? b.y : b.x)) & 3;\n            if (j >= 0) {\n                vec3 q = vec3(CA * e.x - SA * (z.y + yk), SA * e.x + CA * (z.y + yk), e.y) / s - vec3(0.0, 1.0, 0.0);\n                float c = cone(q) * s; if (c < bestA) { otherA = bestA; bestA = c; zA = q; sA = s; } else otherA = min(otherA, c);\n            }\n            // the small tree standing at the end of this branch\n            float bs = B * yk; vec3 t = vec3(e.x - s * SA, z.y + yk - s * CA - 0.97 * bs, e.y) / bs;\n            float c2 = cone2(t) * bs; if (c2 < bestB) { otherB = bestB; bestB = c2; zB = t; sB = bs; tB = th; } else otherB = min(otherB, c2);\n            // a ball under the branch\n            float gb = smoothstep(0.010, 0.035, bs * sc / dist);\n            if (gb > 0.02) {\n                float r = 0.055 * yk * gb; vec3 o = vec3(e.x - 0.72 * s * SA, z.y + yk - 0.72 * s * CA + 0.075 * yk, e.y); float m = (length(o) - r) * sc;\n                if (m < sh) { sh = m; part.kind = BALL; part.theme = th; part.size = r * sc; part.at = o / r; }\n                float cap = (max(length(o.xz) - 0.24 * r, abs(o.y - 1.02 * r) - 0.13 * r)) * sc; if (cap < sh) { sh = cap; part.kind = CAP; }\n            }\n        }\n        if (bestA * sc < sh) { if (bestA > 0.12 * sA) sh = min(sh, bestA * sc); else sh = needles(zA, vec3(-SA, CA, 0.0), sc * sA, pix, 7, sh, theme, part); }\n        if (otherA > 0.0) sh = min(sh, max(otherA, 0.06 * sA) * sc);\n        if (bestB * sc > sh) break;\n        if (bestB > 0.12 * sB) { sh = min(sh, bestB * sc); break; }\n        if (otherB > 0.0) sh = min(sh, max(otherB, 0.10 * sB) * sc);\n        z = zB; sc = sc * sB; theme = tB;\n    }\n    return sh;\n}\n\nvec4 hsh(vec2 p) { vec4 q = fract(vec4(p.xyxy) * vec4(0.1031, 0.1030, 0.0973, 0.1099)); q = q + dot(q, q.wzxy + 33.33); return fract((q.xxyz + q.yzzw) * q.zywx); }\nfloat hills(vec2 p) { return 0.16 * sin(p.x * 0.42 + 0.4) * cos(p.y * 0.37) + 0.07 * sin(p.x * 1.05 + p.y * 0.8) + 0.10 * exp(-dot(p, p) * 1.2); }\n\n// The forest: firs bare under the snow, c the ground plane about the great tree, y the height over the ground.\nfloat forest(vec2 c, float y, float pix, float sh, inout Part part) {\n    const float CELL = 2.3; vec2 id0 = floor(c / CELL + 0.5), f = c / CELL - id0, sg = vec2(f.x < 0.0 ? -1.0 : 1.0, f.y < 0.0 ? -1.0 : 1.0);\n    for (int j = 0; j < 4; j++) {\n        vec2 id = id0 + sg * vec2(float(j & 1), float(j >> 1)); vec4 r = hsh(id + 31.0); vec2 o = (id + 0.42 * (r.yz - 0.5)) * CELL;\n        if (length(o) > RD - 2.0 || length(o) < 3.6 || (o.y < 1.5 && abs(o.x + 0.30 * o.y) < 2.7 - 0.22 * o.y)) continue;\n        float h = 1.9 + 2.3 * r.w * r.w + 0.6 * r.x; vec3 q = vec3(c.x - o.x, y - hills(o) + 0.10 - h, c.y - o.y);\n        float ca = cos(6.2831853 * r.x), sa = sin(6.2831853 * r.x); q = vec3(ca * q.x + sa * q.z, q.y, -sa * q.x + ca * q.z);\n        float b = cone(q / h) * h; if (b > 0.10 * h || b > sh) { sh = min(sh, max(b, 0.02)); continue; }\n        sh = needles(q / h, vec3(0.0, 1.0, 0.0), h, pix, 6, sh, 0, part);\n    }\n    return sh;\n}\n\nvec3 hsh3(vec3 p) { vec3 q = fract(p * vec3(0.1031, 0.1030, 0.0973)); q = q + dot(q, q.yxz + 33.33); return fract((q.xxy + q.yxx) * q.zyx); }\n\n// The forest and its fir, p from the point the dive goes to, seen from dist away.\nfloat world(vec3 p, float dist, float pix, inout Part part) {\n    vec2 c = p.xz + H * FXX * vec2(CP, SP);                       // the trunk of the great tree stands at c = 0\n    float sh = (p.y - GROUND - hills(c)) * 0.88; part.kind = SNOW; part.theme = 0; part.along = 0.0; part.size = 1.0; part.at = p;\n    float n = clamp(floor(log(max(length(p), 1e-12) / (0.22 * H)) / LBC), 0.0, 9.0), U = H * exp(n * LBC);\n    vec3 z = vec3(FXX, FXY, 0.0) + vec3(CP * p.x + SP * p.z, p.y, -SP * p.x + CP * p.z) / U;\n    float cn = cone2(z) * U;\n    if (cn > 0.12 * U) sh = min(sh, cn); else sh = fir(z, U, int(n) & 3, pix, dist, 7, sh, part);\n    if (n < 0.5) sh = forest(c, p.y - GROUND, pix, sh, part);\n    return sh;\n}\n\n// The ball, q in the units of the world it holds; open is how far its window is.\nfloat ball(vec3 q, float open, inout float sh, inout Part part) {\n    float l = length(q), m = RD + 0.5 * WALL, c = dot(q, AX) / max(l, 1e-9), s = sqrt(max(1.0 - c * c, 0.0));\n    float d = abs(l - m) - 0.5 * WALL;\n    if (open > 0.001) {\n        float ws = sin(open * HALFW), wc = cos(open * HALFW);\n        d = max(d, l * (ws * c - wc * s));                                                   // what the window takes away\n        float rim = length(vec2(l * (s * wc - c * ws), l * (c * wc + s * ws) - m)) - 0.75 * open;\n        if (rim < d) { d = rim; if (d < sh) { sh = d; part.kind = GOLD; part.at = vec3(9.0); } return d; }\n    }\n    if (d < sh) { sh = d; part.kind = l < m ? DOME : GOLD; part.at = q / RD; }\n    return d;\n}\n\n// Snow falling around the eye, p and the distance in the units of its world, t its time; less than sh, or sh.\nfloat snowfall(vec3 p, float dist, float t, float sh, inout Part part) {\n    const float CELL = 0.80;\n    if (dist > 9.0) return sh;\n    vec3 q = p + vec3(0.16 * t + 0.10 * sin(0.9 * t + 1.7 * p.y), 0.42 * t, 0.07 * t + 0.08 * cos(0.7 * t + 1.3 * p.y));\n    vec3 id = floor(q / CELL), f = q - (id + 0.5) * CELL, r = hsh3(id);\n    float size = (0.0045 + 0.0060 * r.x * r.x) * smoothstep(9.0, 6.0, dist) * smoothstep(0.25, 0.8, dist);\n    float px = dist * pixelRadius;                                       // a ray stops a pixel short: a flake is not to grow by it\n    float d = length(f - (r - 0.5) * 0.56) - max(size - 0.8 * px, 0.0);\n    vec3 e = 0.5 * CELL - abs(f); float next = min(e.x, min(e.y, e.z)) + 0.10;\n    if (d < sh && size > max(0.0006, 0.7 * px)) { sh = d; part.kind = FLAKE; part.size = size; }\n    return min(sh, next);\n}\n\nfloat solidAt(vec3 p, inout Part part) {\n    float dist = max(length(p - camPos), 1e-12), pix = dist * pixelRadius;\n    vec3 q = (p - CB) / SB; float l = length(q), m = RD + 0.5 * WALL;\n    if (gRayKind != RAY_OF_EYE) pix = pix * 4.0;                   // what is not looked at needs less detail\n    if (gRayKind == RAY_TO_SUN) {                                  // the moon shines through the walls of the worlds\n        if (length((gRayFrom - CB) / SB) < m) return l < RD ? world(q, dist / SB, pix / SB, part) * SB : 1e3;\n        return length(p) > RD ? 1e3 : min(world(p, dist, pix, part), max((l - RD) * SB, 0.0));\n    }\n    float eye = length((camPos - CB) / SB), open = smoothstep(RD - 2.0, RD - 0.7, eye), slack = 0.3 + 2.0 * pix / SB;\n    if (l < m) {\n        float sh = world(q, dist / SB, pix / SB, part);\n        if (gRayKind == RAY_OF_EYE && eye < 40.0) sh = snowfall(q, dist / SB, skyTime - LOOP, sh, part);\n        ball(q, open, sh, part);\n        return min(sh, m - l + slack) * SB;                        // through the window, but only just\n    }\n    float sh = world(p, dist, pix, part), wall = RD - length(p);\n    if (wall < sh) { sh = wall; part.kind = DOME; part.at = p / RD; }\n    float out0 = length(camPos);\n    if (gRayKind == RAY_OF_EYE && out0 > 1.6) sh = snowfall(p, dist * mix(3.0, 1.0, smoothstep(1.6, 4.5, out0)), skyTime, sh, part);\n    float near = (l - RD - WALL - 1.0) * SB;\n    if (near < sh) {\n        float o = sh / SB; ball(q, open, o, part);\n        float cap = max(length(q.xz) - 2.6, abs(q.y - RD - WALL - 0.9) - 1.3), thread = max(length(q.xz) - 0.16, RD - q.y);\n        if (min(cap, thread) < o) { o = min(cap, thread); part.kind = GOLD; part.at = vec3(9.0); }\n        sh = min(o, l - m + slack) * SB;\n    }\n    return sh;\n}\nfloat solid(vec3 p, inout Part part) { return solidAt(p, part) * (gRayKind == RAY_OF_EYE ? 1.0 : 1.25); }\n\nfloat DE(vec3 pos, out OrbitTrap trap) {\n    Part part; part.at = vec3(0.0); float d = solid(pos, part);\n    trap.minDist = 0.0; trap.planeX = 0.5; trap.planeY = 0.0; trap.planeZ = 0.0; trap.iterations = 1;\n    return d;\n}\nfloat DE_simple(vec3 pos) { Part part; part.at = vec3(0.0); return solid(pos, part); }\nvec3 getFactors(OrbitTrap trap) { return vec3(0.0, trap.planeX, 0.0); }\n\nvec3 lampOf(int t) { return t == 0 ? vec3(1.0, 0.47, 0.12) : (t == 1 ? vec3(0.13, 0.50, 1.0) : (t == 2 ? vec3(1.0, 0.13, 0.34) : vec3(0.17, 0.92, 0.27))); }\n\n// What the great tree sheds on the snow and the firs about it: a glowing cone taken as a line of light.\nvec3 warmth(vec3 p, vec3 n) {\n    vec2 c = p.xz + H * FXX * vec2(CP, SP); float y = p.y - GROUND, r = length(c);\n    vec3 d = vec3(-c.x, clamp(y + 0.45 * r, 0.25, 2.3) - y, -c.y); float l = dot(d, d);\n    float leak = 0.84 + 0.16 * cos(6.0 * atan(c.y, c.x) + 0.9) * smoothstep(5.0, 1.0, r);\n    return lampOf(0) * (max(dot(n, d) / sqrt(l), 0.0) * 0.86 + 0.14) * leak / (l + 0.55);\n}\n\n// The glints of the snow: here and there a crystal that catches the moon as the eye goes by.\nfloat glints(vec3 p, vec3 v, float px) {\n    float s = exp2(ceil(log2(px * 2.6))); vec3 id = floor(p / s), r = hsh3(id + 7.0);\n    if (r.x < 0.965) return 0.0;\n    float seen = abs(fract(r.y + dot(v, r - 0.5) * 9.0) - 0.5);\n    return smoothstep(0.07, 0.0, seen) * smoothstep(0.75, 0.25, length(p / s - id - 0.5));\n}\n\nvec3 ballOf(int t) { return t == 0 ? vec3(0.80, 0.03, 0.03) : (t == 1 ? vec3(0.72, 0.80, 0.92) : (t == 2 ? vec3(0.95, 0.62, 0.18) : vec3(0.10, 0.32, 0.85))); }\n// How much of a soft light from the upper left the shape around p takes, that shape being felt h away: its slope\n// from four points about p, then how free the space is before it. One call to solid(), which is long.\nfloat relief(vec3 p, float h) {\n    int kind = gRayKind; gRayKind = RAY_BOUNCED;                         // no falling snow, and no finer than needed\n    Part part; vec3 g = vec3(0.0), o = vec3(1.0, -1.0, -1.0); float open = 1.0;\n    for (int i = 0; i < 5; i++) {\n        float d = solid(p + h * o, part);\n        if (i < 4) g = g + o * d; else open = clamp(d / (2.0 * h), 0.0, 1.0);\n        o = i == 0 ? vec3(-1.0, -1.0, 1.0) : (i == 1 ? vec3(-1.0, 1.0, -1.0) : (i == 2 ? vec3(1.0) : 2.0 * g / max(length(g), 1e-20)));\n    }\n    gRayKind = kind;\n    return (0.34 + 1.08 * pow(0.5 + 0.5 * dot(g / max(length(g), 1e-20), vec3(-0.576, 0.576, -0.580)), 1.5)) * mix(0.45, 1.0, open);\n}\n\nvoid surface(vec3 pos, vec3 normal, inout vec3 color, inout vec3 glow, inout float roughness, inout float metallic) {\n    Part part; part.at = vec3(0.0); solid(pos, part); float dist = max(length(pos - camPos), 1e-12);\n    bool inside = length((pos - CB) / SB) < RD + 0.5 * WALL; if (inside) dist = dist / SB;\n    metallic = 0.0; roughness = 0.95;\n    float wink = 0.80 + 0.20 * sin(2.1 * skyTime + 40.0 * fract(part.size * 971.3));\n    vec3 w = inside ? (pos - CB) / SB : pos; float about = length(w.xz + H * FXX * vec2(CP, SP));      // the point in the units of its world\n    bool ground = part.kind == SNOW && part.size == 1.0; float shed = ground ? 1.0 : smoothstep(1.7, 2.3, about);\n    if (part.kind == SNOW) { color = vec3(0.88, 0.92, 0.98); roughness = 0.70; }\n    else if (part.kind == WOOD) {\n        float thick = part.size * 0.026 / dist;                    // a needle from afar, a trunk from near\n        color = mix(vec3(0.030, 0.17, 0.050) * (1.0 + 1.2 * (1.0 - part.along)), vec3(0.15, 0.080, 0.042), smoothstep(0.010, 0.035, thick));\n        float frost = 0.42 * (1.0 - smoothstep(6.0, 22.0, part.size / (dist * pixelRadius)));      // too small for its snow to be drawn\n        color = mix(color, vec3(0.88, 0.92, 0.98), max(frost, 0.85 * smoothstep(0.45, 0.85, normal.y)));\n    } else if (part.kind == CORE) {\n        float far = part.size / dist, thick = far * 0.030;            // from afar a trunk is all there is to see of a tree\n        color = mix(mix(vec3(0.045, 0.20, 0.07), vec3(0.88, 0.92, 0.98), 0.5), vec3(0.15, 0.080, 0.042), smoothstep(0.0012, 0.0040, thick));\n        float round = gRayKind == RAY_OF_EYE ? 0.25 + 1.35 * pow(clamp(dot(normal, normalize(camPos - pos)), 0.0, 1.0), 1.6) : 2.2;\n        glow = lampOf(part.theme) * (round * smoothstep(0.02, 0.09, far) * smoothstep(0.02, 0.25, part.along) + 0.10 * (1.0 - smoothstep(0.02, 0.06, far)));\n    } else if (part.kind == STAR) {\n        color = lampOf(part.theme); float lit = smoothstep(0.0006, 0.0025, part.size / dist);\n        float heart = exp(-3.2 * length(part.at));                     // white at its heart, its colour at the points\n        glow = (color * 1.5 + mix(color, vec3(1.0, 0.93, 0.80), 0.55) * 6.0 * heart) * lit * wink; roughness = 0.4;\n    } else if (part.kind == BALL) { color = ballOf(part.theme); metallic = 0.9; roughness = 0.20; }\n    else if (part.kind == FLAKE) { color = vec3(0.92, 0.95, 1.0); glow = vec3(0.10, 0.12, 0.15); }\n    else if (part.kind == DOME) { color = vec3(0.0); glow = auroraAt(normalize(part.at + vec3(0.0, 0.06, 0.0)), inside ? skyTime - LOOP : skyTime) * skyIntensity; roughness = 1.0; }\n    else { color = vec3(1.0, 0.70, 0.26); metallic = 1.0; roughness = 0.26; }\n    if (gRayKind == RAY_OF_EYE && RELIEF > 0.0 && (part.kind == WOOD || part.kind == CORE || (part.kind == SNOW && !ground))) {\n        float r = mix(1.0, relief(pos, 0.016 * length(pos - camPos)), RELIEF); color = color * min(r, 1.0); glow = glow * r;\n    }\n    if (part.kind == SNOW || part.kind == WOOD || part.kind == CORE) {\n        if (shed > 0.0) glow = glow + color * warmth(w, normal) * shed * WARM;\n        if (gRayKind == RAY_OF_EYE) {\n            if (part.kind == SNOW && GLINT > 0.0) glow = glow + vec3(0.75, 0.88, 1.0) * GLINT * glints(w, normalize(pos - camPos), dist * pixelRadius) * smoothstep(9.0, 4.0, dist) * smoothstep(0.6, 1.5, dist);\n            float haze = (1.0 - exp(-HAZE * max(dist - 5.0, 0.0))) * smoothstep(3.0, 6.0, about);\n            color = color * (1.0 - haze); glow = glow * (1.0 - haze) + vec3(0.018, 0.060, 0.082) * haze;\n        }\n    }\n}\n"
+ },
+ "postProcess": {
+  "bloomEnabled": true,
+  "bloomIntensity": 0.2,
+  "bloomThreshold": 1.1,
+  "bloomRadius": 5,
+  "vignetteEnabled": true,
+  "vignetteIntensity": 0.22,
+  "exposure": 1.25,
+  "saturation": 1.1
+ },
+ "animation": null
+}

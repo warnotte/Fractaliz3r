@@ -172,7 +172,8 @@ plane, four materials.
 Mandelbulb, Mandelbox, Menger Sponge (plus an advanced variant), Kaleidoscopic IFS, Quaternion
 Julia 4D, Polyhedral IFS (octahedral, dodecahedral, icosahedral, tetrahedral), Sierpinski,
 Pseudo-Kleinian, Apollonian, Bristorbrot, Mandelorus, Sphereflake, Koch surface, and a **custom
-GLSL** node with `@param` annotations that become sliders. IFS types accept a configurable base
+GLSL** node with `@param` annotations that become sliders, whose formula can say point by point what
+it is made of: colour, light given off, roughness, metal. IFS types accept a configurable base
 primitive. Julia mode is available where the formula has a seed.
 
 ### Rendering
@@ -187,7 +188,7 @@ primitive. Julia mode is available where the formula has a seed.
   path tracer), emissive primitives sampled directly, subsurface scattering, 13 colouring
   modes (9 orbit-trap, 4 scale-invariant), adaptive sampling.
 - Lights: key light, an additional light with spot cone and area radius, HDRI maps, procedural
-  environments (clouds, deep space, ocean, studio).
+  environments (clouds, deep space, ocean, studio, aurora).
 - A status bar that describes the image on screen rather than the boxes ticked: images per second,
   computed and displayed size, lighting, DLSS and deep precision, and why one of them is held back.
 - Volumetric fog and god rays (Henyey-Greenstein), depth of field with 9 bokeh presets, anamorphic
@@ -199,7 +200,9 @@ primitive. Julia mode is available where the formula has a seed.
 - `@Animatable` fields become tracks automatically, node graph parameters and the settings of
   hybrid chains included. The camera is keyed in double precision, so a deep dive can be animated.
 - **Films.** A scene file carries its animation. The *Films* tab of *Presets & Chains* (Ctrl+B)
-  lists nineteen animated presets: load one, press Play, change its keyframes, export it.
+  lists twenty-one animated presets: load one, press Play, change its keyframes, export it.
+- **DLSS on export** (RTX card, optional): every frame of a film cleaned with what the frames before it
+  saw. A path-traced 4K film from four samples a pixel.
 - Motion blur on export. Audio-reactive mappings in real time and in offline export.
 
 ### Export

@@ -375,11 +375,46 @@ vec3 calcNormal(vec3 pos) {
         pos);
 }
 
+#ifdef HAS_SURFACE
+// A custom formula may say itself what its surface is made of, by defining
+//     void surface(vec3 pos, vec3 normal, inout vec3 color, inout vec3 glow, inout float roughness, inout float metallic)
+// in RGB, the glow being light given off. What it leaves alone keeps the material's value.
+vec3 surfaceAt(OrbitTrap trap, vec3 p, vec3 n, inout vec3 color, inout int type, inout float rough, inout float metal) {
+    vec3 glow = vec3(0.0);
+    if (type != MATERIAL_METALLIC) metal = 0.0;
+    surface(trap, p, n, color, glow, rough, metal);
+    rough = clamp(rough, 0.02, 1.0);
+    if (type != MATERIAL_GLASS) type = metal > 0.5 ? MATERIAL_METALLIC : MATERIAL_LAMBERTIAN;
+    return max(glow, vec3(0.0));
+}
+
+// How much of the light a polished matte surface sends back from its gloss, seen at this angle.
+float glossOf(float nv, float rough) {
+    return rough < 0.9 ? 0.04 + 0.96 * (1.0 - rough) * pow(1.0 - clamp(nv, 0.0, 1.0), 5.0) : 0.0;
+}
+
+// The path tracer's: this vertex is the metal, the gloss or the matte under it, drawn in
+// proportion, the throughput making up for the draw.
+vec3 surfaceDrawn(OrbitTrap trap, vec3 p, vec3 n, float nv, inout vec3 color, inout int type, inout float rough, inout float metal, inout vec3 throughput, inout uint seed) {
+    vec3 glow = vec3(0.0);
+    if (type != MATERIAL_METALLIC) metal = 0.0;
+    surface(trap, p, n, color, glow, rough, metal);
+    rough = clamp(rough, 0.02, 1.0);
+    if (type != MATERIAL_GLASS) {
+        float gloss = glossOf(nv, rough), r = random(seed);
+        if (r < metal) { type = MATERIAL_METALLIC; metal = 1.0; }
+        else if (r < metal + (1.0 - metal) * gloss) { type = MATERIAL_METALLIC; metal = 0.0; throughput = throughput / gloss; }
+        else type = MATERIAL_LAMBERTIAN;
+    }
+    return max(glow, vec3(0.0));
+}
+#endif
+
 // ============================================================================
 // Soft Shadows
 // ============================================================================
 
-float calcShadow(vec3 ro, vec3 rd, float mint, float maxt) {
+float marchShadow(vec3 ro, vec3 rd, float mint, float maxt) {
     float res = 1.0;
     float t = mint;
 
@@ -407,6 +442,18 @@ float calcShadow(vec3 ro, vec3 rd, float mint, float maxt) {
     }
 
     return clamp(res, 0.0, 1.0);
+}
+
+float calcShadow(vec3 ro, vec3 rd, float mint, float maxt) {
+#ifdef RAY_KINDS
+    int kind = gRayKind;
+    gRayKind = RAY_TO_SUN; gRayFrom = ro;
+    float res = marchShadow(ro, rd, mint, maxt);
+    gRayKind = kind;
+    return res;
+#else
+    return marchShadow(ro, rd, mint, maxt);
+#endif
 }
 
 #ifdef HAS_DEEP_DE
@@ -920,6 +967,10 @@ void materialAt(vec3 p, out int type, out float roughnessOut, out vec3 albedoOut
         if (int(mat.colorMode) == 1) albedoOut = vec3(mat.albedoR, mat.albedoG, mat.albedoB);
     }
 #endif
+#ifdef HAS_SURFACE
+    float metalHere = metalness;
+    surfaceAt(trap, p, calcNormal(p), albedoOut, type, roughnessOut, metalHere);
+#endif
 }
 
 void beamPath() {
@@ -1417,6 +1468,11 @@ vec3 shadeSimple(vec3 hitPos, Ray ray, int matType) {
         if (mat.emission >= 0.0) localEmissive = mat.emission;
     }
 #endif
+#ifdef HAS_SURFACE
+    int ownType = materialType;
+    float ownRough = roughness, ownMetal = metalness;
+    vec3 ownGlow = surfaceAt(trap, hitPos, normal, baseColor, ownType, ownRough, ownMetal);
+#endif
 
     float NdotL = max(dot(normal, light), 0.0);
     float shadowBias = surfaceBias(length(hitPos - camPos));
@@ -1437,6 +1493,9 @@ vec3 shadeSimple(vec3 hitPos, Ray ray, int matType) {
     vec3 specular = lightColor * spec * specularIntensity * shadow;
 
     vec3 color = ambient + diffuse + specular;
+#ifdef HAS_SURFACE
+    color += ownGlow;
+#endif
 
     // Emission on reflected surface
     if (localEmissive > 0.0) {
@@ -1502,6 +1561,9 @@ vec3 shade(RayHit hit, Ray ray) {
         if (mat.emission >= 0.0) localEmissive = mat.emission;
     }
 #endif
+#ifdef HAS_SURFACE
+    vec3 ownGlow = surfaceAt(hit.trap, hit.pos, normal, baseColor, localMatType, safeRoughness, localMetalness);
+#endif
 
     // Diffuse (Lambert)
     float NdotL = max(dot(normal, light), 0.0);
@@ -1564,6 +1626,9 @@ vec3 shade(RayHit hit, Ray ray) {
     vec3 rimLight = lightColor * rim * rimIntensity;
 
     vec3 color = ambient + diffuse + specular + rimLight;
+#ifdef HAS_SURFACE
+    color += ownGlow;
+#endif
 
     // Audio-reactive color shift and glow
     if (audioEnabled != 0) {
@@ -1881,6 +1946,19 @@ bool rayMarchSimpleLeaving(Ray ray, out vec3 hitPos, out float hitDist, out int 
     return random(gWaterSeed) >= waterCrossing(ray.origin, ray.direction);
 }
 
+// The same on the way to the sun, for a formula that lets its light through what it shows.
+bool rayMarchToSun(Ray ray, out vec3 hitPos, out float hitDist, out int matType) {
+#ifdef RAY_KINDS
+    int kind = gRayKind;
+    gRayKind = RAY_TO_SUN; gRayFrom = ray.origin;
+    bool hidden = rayMarchSimpleLeaving(ray, hitPos, hitDist, matType);
+    gRayKind = kind;
+    return hidden;
+#else
+    return rayMarchSimpleLeaving(ray, hitPos, hitDist, matType);
+#endif
+}
+
 /** The water's single-scattering albedo for the colour it should show when deep: a
  *  semi-infinite medium of albedo a reflects about R = (1 - s) / (1 + s), s = sqrt(1 - a),
  *  so a = 1 - ((1 - R) / (1 + R))^2 makes deep water look oceanColor, as the opaque
@@ -2039,6 +2117,13 @@ vec3 pathTraceClassic(Ray ray, inout uint seed) {
             if (mat.emission >= 0.0) localEmissive = mat.emission;
         }
 #endif
+#ifdef HAS_SURFACE
+        {
+            vec3 arriving = throughput;
+            vec3 glow = surfaceDrawn(trap, hitPos, faceNormal, dot(-currentRay.direction, faceNormal), albedo, localMatType, safeRoughness, localMetalness, throughput, seed);
+            radiance += clamp(arriving * glow, 0.0, FIREFLY_CLAMP);
+        }
+#endif
 
         // Moss coloring
         if (mossEnabled != 0) {
@@ -2160,7 +2245,7 @@ vec3 pathTraceClassic(Ray ray, inout uint seed) {
                     shadowRay.origin = leaveSurface(hitPos, faceNormal, shadowBias);
                     shadowRay.direction = sunSampleDir;
                     vec3 shPos; float shDist; int shMat;
-                    if (!rayMarchSimpleLeaving(shadowRay, shPos, shDist, shMat)) {
+                    if (!rayMarchToSun(shadowRay, shPos, shDist, shMat)) {
                         vec3 F0 = mix(vec3(0.04), albedo, localMetalness);
                         vec3 F = fresnelSchlickVec(max(dot(H_light, viewDir), 0.0), F0);
                         float a = safeRoughness * safeRoughness;
@@ -2212,7 +2297,7 @@ vec3 pathTraceClassic(Ray ray, inout uint seed) {
                     shadowRay.origin = leaveSurface(hitPos, faceNormal, shadowBias);
                     shadowRay.direction = sunSampleDir;
                     vec3 shPos; float shDist; int shMat;
-                    if (!rayMarchSimpleLeaving(shadowRay, shPos, shDist, shMat)) {
+                    if (!rayMarchToSun(shadowRay, shPos, shDist, shMat)) {
                         radiance += clamp(throughput * albedo * lightColor * lightIntensity * NdotL / PI, 0.0, FIREFLY_CLAMP);
                     }
                 }
@@ -2302,6 +2387,9 @@ vec3 pathTrace(Ray ray, inout uint seed) {
         float hitDist;
         int hitMat;
         gWaterSeed = seed ^ 0x68E31DA4u;
+#ifdef RAY_KINDS
+        gRayKind = bounce > 0 ? RAY_BOUNCED : RAY_OF_EYE;
+#endif
 
         bool segmentHit = rayMarchSimpleCamera(currentRay, hitPos, hitDist, hitMat);
 #ifdef EXTRA_BEAM
@@ -2445,6 +2533,13 @@ vec3 pathTrace(Ray ray, inout uint seed) {
             if (mat.metallic >= 0.0) localMetalness = mat.metallic;
             if (mat.ior >= 0.0) localIor = mat.ior;
             if (mat.emission >= 0.0) localEmissive = mat.emission;
+        }
+#endif
+#ifdef HAS_SURFACE
+        {
+            vec3 arriving = throughput;
+            vec3 glow = surfaceDrawn(trap, hitPos, faceNormal, dot(-currentRay.direction, faceNormal), albedo, localMatType, safeRoughness, localMetalness, throughput, seed);
+            radiance += clamp(arriving * glow, 0.0, FIREFLY_CLAMP);
         }
 #endif
 
@@ -2676,7 +2771,7 @@ vec3 pathTrace(Ray ray, inout uint seed) {
                     shadowRay.origin = leaveSurface(hitPos, faceNormal, shadowBias);
                     shadowRay.direction = sunSampleDir;
                     vec3 shPos; float shDist; int shMat;
-                    if (!rayMarchSimpleLeaving(shadowRay, shPos, shDist, shMat)) {
+                    if (!rayMarchToSun(shadowRay, shPos, shDist, shMat)) {
                         vec3 H_light = normalize(sunSampleDir + viewDir);
                         float NdotH = max(dot(faceNormal, H_light), 0.0);
                         float VdotH = max(dot(viewDir, H_light), 0.0);
@@ -2812,7 +2907,7 @@ vec3 pathTrace(Ray ray, inout uint seed) {
                     shadowRay.origin = leaveSurface(hitPos, faceNormal, shadowBias);
                     shadowRay.direction = sunSampleDir;
                     vec3 shPos; float shDist; int shMat;
-                    if (!rayMarchSimpleLeaving(shadowRay, shPos, shDist, shMat)) {
+                    if (!rayMarchToSun(shadowRay, shPos, shDist, shMat)) {
 #ifdef BIDIR
                         radiance += clamp(throughput * albedo * lightColor * lightIntensity * NdotL / PI * bdSunW, 0.0, FIREFLY_CLAMP);
 #else
@@ -2946,6 +3041,11 @@ vec3 renderByMode(RayHit hit, Ray ray, vec3 normal, float shadow, float ao) {
         else if (mColorMode == 2) baseColor *= vec3(mat.albedoR, mat.albedoG, mat.albedoB);
     }
 #endif
+#ifdef HAS_SURFACE
+    int ownType = materialType;
+    float ownRough = roughness, ownMetal = metalness;
+    surfaceAt(hit.trap, hit.pos, normal, baseColor, ownType, ownRough, ownMetal);
+#endif
 
     // Moss coloring — applied here so ALL render modes see it
     if (mossEnabled != 0) {
@@ -3064,6 +3164,10 @@ void writeGuides(Ray ray, bool hit, vec3 pos, float dist, int matType) {
             if (mat.roughness >= 0.0) rough = max(mat.roughness, 0.02);
             if (mat.metallic >= 0.0) metal = mat.metallic;
         }
+#endif
+#ifdef HAS_SURFACE
+        vec3 glow = surfaceAt(trap, pos, normal, albedo, type, rough, metal);
+        albedo = max(albedo, glow / max(1.0, max(glow.x, max(glow.y, glow.z))));
 #endif
         if (mossEnabled != 0) albedo = mix(albedo, mossColor, getMossFactor(pos, normal, calcAO(pos, normal)));
     }
