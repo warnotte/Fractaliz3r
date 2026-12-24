@@ -25,7 +25,7 @@ import java.util.function.BooleanSupplier;
 /**
  * Autonomous discovery of new fractals in hybrid-chain space.
  *
- * <p>A hybrid chain composes maps inside one iteration loop: 38 step types, each with
+ * <p>A hybrid chain composes maps inside one iteration loop: 39 step types, each with
  * parameters, an estimator, iteration gating. A random chain of three or four steps is a
  * formula nobody has written down. Most are nothing (the orbit escapes at once, or never:
  * an empty frame or a solid ball), some are a known shape under another name, a few are
@@ -183,7 +183,34 @@ public final class ChainProspector {
         }
     }
 
-    /** A random structure from one of five recipes. The recipes are the grammar of the
+    /** Whorls of branches with something done to them: the first pass opens the world they stand
+     *  in (a kaleidoscope, a lattice, a twist), balls or boxes hang on every branch, or
+     *  both (a pipe has no end). The other folds are left out: a branch is picked by where the
+     *  point is in the shape, and a fold on every pass takes it away from the branch it was
+     *  picked for. */
+    private static void drawBranches(Random rnd, List<Step> steps) {
+        int opening = rnd.nextInt(4);
+        switch (opening) {
+            case 0 -> {   // arms around a centre: the stem laid in the wedge that is kept, its foot at the centre
+                Step arms = firstPass(new Step(StepType.ROTATIONAL_FOLD));
+                arms.setAxis(2);
+                steps.add(arms);
+                steps.add(firstPass(new Step(StepType.ROTATE)));
+                steps.add(firstPass(new Step(StepType.SCALE)));
+            }
+            case 1 -> steps.add(firstPass(new Step(StepType.TILE_FOLD)));
+            case 2 -> {
+                Step twist = firstPass(new Step(StepType.TWIST));
+                twist.setAxis(1);
+                steps.add(twist);
+            }
+            default -> { }
+        }
+        steps.add(new Step(StepType.BRANCHES));
+        if (opening >= 2 || rnd.nextInt(3) == 0) steps.add(new Step(rnd.nextBoolean() ? StepType.SHAPE_BALL : StepType.SHAPE_BOX));
+    }
+
+    /** A random structure from one of six recipes. The recipes are the grammar of the
      *  chains that are known to work (escape-time maps want a seed and the log estimator,
      *  IFS folds want the linear one, the Kleinian fold its plane trap), so the draw spends
      *  its time inside the region where shapes live instead of proving that a bare rotation
@@ -191,7 +218,7 @@ public final class ChainProspector {
      *  fold, whatever is put around it, is a family that already has a name. */
     static Structure randomStructure(Random rnd) {
         List<Step> steps = new ArrayList<>();
-        int recipe = rnd.nextInt(5);
+        int recipe = rnd.nextInt(6);
         String name;
         DEMode de;
         int iterations;
@@ -232,6 +259,11 @@ public final class ChainProspector {
                 de = DEMode.SHAPES; iterations = comb ? 2 + rnd.nextInt(4) : 6 + rnd.nextInt(7);
                 bailout = 1000f; julia = false;
             }
+            case 4 -> {   // a shape whose every branch is the whole shape
+                name = "branches";
+                drawBranches(rnd, steps);
+                de = DEMode.SHAPES; iterations = 4 + rnd.nextInt(2); bailout = 1000f; julia = false;
+            }
             default -> { // mixed: power map and a fold in one loop, seed
                 name = "mixed";
                 boolean powerFirst = rnd.nextBoolean();
@@ -244,17 +276,19 @@ public final class ChainProspector {
             }
         }
         // The Kleinian fold is its own world: it never escapes, so it wants the plane trap.
-        if (rnd.nextInt(8) == 0 && recipe != 0 && recipe != 3) {
+        boolean solid = recipe == 3 || recipe == 4;
+        if (rnd.nextInt(8) == 0 && recipe != 0 && !solid) {
             steps.add(rnd.nextInt(steps.size() + 1), new Step(StepType.KLEINIAN_FOLD));
             de = DEMode.PLANE;
             bailout = 1000f;
         }
         // Axes are baked: draw them now. Gate one step in four structures: the first
         // passes only, or every second pass. Never the seed.
-        for (Step s : steps) {
+        // Around branches they are chosen with the recipe.
+        if (recipe != 4) for (Step s : steps) {
             if (s.getType() == StepType.TWIST || s.getType() == StepType.ROTATIONAL_FOLD) s.setAxis(rnd.nextInt(3));
         }
-        if (steps.size() >= 3 && recipe != 3 && rnd.nextInt(4) == 0) {
+        if (steps.size() >= 3 && !solid && rnd.nextInt(4) == 0) {
             Step g = steps.get(rnd.nextInt(steps.size()));
             if (g.getType() != StepType.ADD_C) {
                 if (rnd.nextBoolean()) { g.setIterStart(0); g.setIterEnd(2 + rnd.nextInt(3)); }
@@ -273,9 +307,11 @@ public final class ChainProspector {
     /** Draw every parameter of a chain. The steps are drawn one by one, except where two of
      *  them only make a shape together: the mirrors of a polyhedron neither scale nor shift
      *  when a spherical mirror follows, and that mirror sits on a vertex, close to touching
-     *  its neighbours (exactly touching, it is the classic packing). */
+     *  its neighbours (exactly touching, it is the classic packing). What stands around
+     *  branches is drawn to their size, a stem two units high. */
     static void drawChain(Random rnd, List<Step> steps) {
         for (Step s : steps) drawParams(rnd, s);
+        if (steps.stream().anyMatch(s -> s.getType() == StepType.BRANCHES)) fitToBranches(rnd, steps);
         for (int i = 0; i + 1 < steps.size(); i++) {
             Step fold = steps.get(i), ball = steps.get(i + 1);
             if (ball.getType() != StepType.MIRROR_BALL) continue;
@@ -284,6 +320,19 @@ public final class ChainProspector {
                 case SIERPINSKI_FOLD -> tangent(fold, ball, 1f, 1f, 1f, 1.6330f * near);
                 case OCTA_FOLD -> tangent(fold, ball, 1f, 0f, 0f, 0.7071f * near);
                 case ICOSA_FOLD -> tangent(fold, ball, 0f, 0.8507f, 0.5257f, 0.5257f * near);
+                default -> { }
+            }
+        }
+    }
+
+    private static void fitToBranches(Random rnd, List<Step> steps) {
+        for (Step s : steps) {
+            switch (s.getType()) {
+                case ROTATE -> { s.setRotX(0f); s.setRotY(0f); s.setRotZ(-90f); }
+                case SCALE -> { s.setScale(1f); s.setOffsetX(0f); s.setOffsetY(-uni(rnd, 0.9f, 1.2f)); s.setOffsetZ(0f); }
+                case TILE_FOLD -> { s.setOffsetX(uni(rnd, 1f, 1.8f)); s.setOffsetY(0f); s.setOffsetZ(uni(rnd, 1f, 1.8f)); }
+                case SHAPE_BALL -> { s.setOffsetX(0f); s.setOffsetY(uni(rnd, 0.9f, 1.2f)); s.setOffsetZ(0f); s.setRadius(uni(rnd, 0.12f, 0.32f)); }
+                case SHAPE_BOX -> { s.setOffsetX(uni(rnd, 0.1f, 0.5f)); s.setOffsetY(uni(rnd, 0.05f, 0.4f)); s.setOffsetZ(uni(rnd, 0.1f, 0.5f)); }
                 default -> { }
             }
         }
@@ -347,6 +396,13 @@ public final class ChainProspector {
             case INVERT_AT -> {
                 s.setOffsetX(uni(rnd, -1f, 1f)); s.setOffsetY(uni(rnd, -1f, 1f)); s.setOffsetZ(uni(rnd, -1f, 1f));
                 s.setRadius(uni(rnd, 0.6f, 1.6f));
+            }
+            case BRANCHES -> {   // half of them straight, as a fir; the others wound, up to a shell
+                s.setCount(1 + rnd.nextInt(7));
+                s.setScale(uni(rnd, 0.28f, 0.5f)); s.setFoldLimit(uni(rnd, 0.7f, 0.92f));
+                s.setMinRadius(uni(rnd, 0.03f, 0.2f)); s.setRotZ(uni(rnd, 50f, 105f));
+                s.setRotX(rnd.nextBoolean() ? 0f : uni(rnd, 5f, 28f));
+                s.setRotY(rnd.nextBoolean() ? 0f : uni(rnd, 10f, 60f));
             }
             case SHAPE_BALL -> {
                 s.setOffsetX(uni(rnd, 0f, 0.8f)); s.setOffsetY(uni(rnd, 0f, 0.8f)); s.setOffsetZ(uni(rnd, 0f, 0.8f));

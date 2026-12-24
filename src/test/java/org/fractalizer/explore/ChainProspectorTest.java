@@ -70,6 +70,30 @@ class ChainProspectorTest {
         }
     }
 
+    /** Branches are drawn with what suits them: an opening on the first pass, solids hung on them. */
+    @Test
+    void branchesAreDrawnWithAnOpeningOrSolids() {
+        Random rnd = new Random(9);
+        int seen = 0;
+        for (int i = 0; i < 200; i++) {
+            ChainProspector.Structure st = ChainProspector.randomStructure(rnd);
+            if (!st.recipe().equals("branches")) continue;
+            seen++;
+            HybridNode node = ChainProspector.nodeFor(st);
+            ChainProspector.drawChain(rnd, node.getSteps());
+            boolean below = false;
+            for (Step s : node.getSteps()) {
+                if (s.getType() == StepType.BRANCHES) { below = true; continue; }
+                if (below) assertTrue(s.getType() == StepType.SHAPE_BALL || s.getType() == StepType.SHAPE_BOX, "a solid that ends hangs on the branches: " + st.signature());
+                else assertEquals(1, s.getIterEnd(), "the opening acts on the first pass only: " + st.signature());
+                if (s.getType() == StepType.SCALE) assertEquals(1f, s.getScale(), "the arms keep their size");
+                if (s.getType() == StepType.ROTATE) assertEquals(-90f, s.getRotZ(), "the stem lies in the wedge");
+            }
+            assertTrue(below, st.signature());
+        }
+        assertTrue(seen > 15, "the search draws branches often enough to find some: " + seen);
+    }
+
     @Test
     void parameterDrawsStayInsideTheStepClamps() {
         Random rnd = new Random(3);

@@ -453,7 +453,10 @@ whorls or smaller branches make it go away.
 
 What suits it: an opening on the first pass (`ROTATIONAL_FOLD`, `TILE_FOLD`, `TWIST`, the mirrors of
 `ICOSA_FOLD`) and solids after it, which hang on every branch. What does not: a power map, a box fold or
-a Menger fold on every pass, which takes the point away from the branch it was chosen for.
+a Menger fold on every pass, which takes the point away from the branch it was chosen for. The wedge a
+`ROTATIONAL_FOLD` keeps is around the first axis of its plane, x for the axis Z, and the stem stands on
+y: turn it by -90 about Z before the `SCALE` that brings its foot to the centre, or only the branches
+that happen to lean into the wedge are seen.
 
 **Validation.** `test/HybridLab` renders a set of chains, and its first entries are
 controls: `BULB → ADD_C` must reproduce the plain Mandelbulb, `BOX_FOLD → ADD_C` the
@@ -500,10 +503,11 @@ is emitted, so those recompile; moving a slider only updates a value and does no
 browser's Discoveries tab runs it on the app's controller and `test/HybridProspector` from
 the command line. What is baked into a chain's GLSL (step types and order, gating,
 estimator, axes) is a *structure*; what is a uniform (every numeric parameter, the Julia
-seed) is a *draw*. The prospector draws structures from five recipes that follow the grammar
+seed) is a *draw*. The prospector draws structures from six recipes that follow the grammar
 above (escape-time map + seed under the log estimator, IFS folds under the linear one,
 Mandelbox-like fold + seed, power map and fold in one loop, solids carried by mirrors, an IFS, a
-bent honeycomb or a wrapped lattice; every recipe at least two shape steps), compiles each once (~1 s), sweeps parameter draws through it at a few milliseconds
+bent honeycomb or a wrapped lattice, branches opened by the first pass or hung with solids; every
+recipe at least two shape steps), compiles each once (~1 s), sweeps parameter draws through it at a few milliseconds
 a frame via `NodeGraphParams.updateUniforms()`, auto-frames each on the depth AOV (closer
 while empty, farther while filled or cut by the frame), scores it as FractalNavigator scores
 a framing times a structure factor (`FrameScorer.structure`: the share of surface whose
