@@ -1,0 +1,7 @@
+# The 120-cell against its sun: an arc of 40 degrees going in, the sun turning behind it.
+#   RaysFilm presets/HUNDRED_CELLS_RAYS.frac out/rays_cell120 960x540 0 8 60 docs/flights/rays_cell120.txt name=RAYS_CELL120 bloom=0.2 vignette=0.25 ease=0
+5.07206 2.04383 -4.69851  0.00000 0.00000 0.00000  suncol=1.000,0.860,0.620 strength=7.000 air=0.0416 scatter=0.800 aircol=1.000,0.930,0.800 atmo=SUN_RAYS sunw=-0.35955,-0.07341,0.93023 roll=0.000
+3.72963 1.93847 -4.99042  0.00000 0.00000 0.00000  sunw=-0.24660,-0.06793,0.96673 roll=2.500
+2.46645 1.76175 -4.99163  0.00000 0.00000 0.00000  sunw=-0.13042,-0.05817,0.98975 roll=5.000
+1.34158 1.53150 -4.73579  0.00000 0.00000 0.00000  sunw=-0.01276,-0.04429,0.99894 roll=7.500
+0.40341 1.26718 -4.26758  0.00000 0.00000 0.00000  sunw=0.10463,-0.02648,0.99416 roll=10.000

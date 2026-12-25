@@ -34,7 +34,7 @@ class ShadertoyExportTest {
     }
 
     private static SceneSnapshot scene(String source, Map<String, Object> u, int photons) {
-        return new SceneSnapshot("nodegraph", source, "", u, 0.5f, null, null, 1920, 1080, 0.5f, true, 1, 64, photons, List.of());
+        return new SceneSnapshot("nodegraph", source, "", u, 0.5f, null, null, 1920, 1080, 0.5f, true, false, 1, 64, photons, List.of());
     }
 
     private static Result export(String source, Map<String, Object> u, int photons, GLSLEngine.PostProcessParams pp) { return export(source, u, photons, pp, false); }

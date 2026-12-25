@@ -26,7 +26,7 @@ class ReconstructionTest {
         return u;
     }
     private static SceneSnapshot scene(Map<String, Object> u, float[] lights) {
-        return new SceneSnapshot("nodegraph", "source", "", u, 0.5f, null, lights, 1920, 1080, 0.5f, true, 1, 64, 0, List.of());
+        return new SceneSnapshot("nodegraph", "source", "", u, 0.5f, null, lights, 1920, 1080, 0.5f, true, false, 1, 64, 0, List.of());
     }
 
     @Test

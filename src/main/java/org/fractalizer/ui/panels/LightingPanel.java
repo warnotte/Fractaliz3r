@@ -72,7 +72,14 @@ public class LightingPanel extends ScrollPane implements Refreshable {
             if (!suppressRender) {
                 if (directionalLightToggle.isSelected()) {
                     getParams().lightIntensity(savedLightIntensity);
-                    lightIntensitySlider.setValue(savedLightIntensity);
+                    // Shown, not written: a sun stronger than the slider goes (the scenes with the sun's rays
+                    // hold 5 to 7 against 3) would come back as the slider's end.
+                    suppressRender = true;
+                    try {
+                        lightIntensitySlider.setValue(savedLightIntensity);
+                    } finally {
+                        suppressRender = false;
+                    }
                 } else {
                     savedLightIntensity = getParams().getLightIntensity();
                     if (savedLightIntensity <= 0) savedLightIntensity = 1.2f;
@@ -370,7 +377,7 @@ public class LightingPanel extends ScrollPane implements Refreshable {
             lightZSlider.setValue(p.getLightZ());
 
             // Light color and intensity
-            lightColorPicker.setValue(Color.color(p.getLightR(), p.getLightG(), p.getLightB()));
+            lightColorPicker.setValue(Refreshable.shown(p.getLightR(), p.getLightG(), p.getLightB()));
             lightIntensitySlider.setValue(p.getLightIntensity());
             boolean lightOn = p.getLightIntensity() > 0;
             directionalLightToggle.setSelected(lightOn);
@@ -378,12 +385,12 @@ public class LightingPanel extends ScrollPane implements Refreshable {
             if (lightOn) savedLightIntensity = p.getLightIntensity();
 
             // Ambient
-            ambientColorPicker.setValue(Color.color(p.getAmbientR(), p.getAmbientG(), p.getAmbientB()));
+            ambientColorPicker.setValue(Refreshable.shown(p.getAmbientR(), p.getAmbientG(), p.getAmbientB()));
             ambientIntensitySlider.setValue(p.getAmbientIntensity());
 
             // Additional light
             int extraType = p.getExtraLightType();
-            if (extraType < 0 || extraType > AbstractFractalParams.EXTRA_LIGHT_SPOT) {
+            if (extraType < 0 || extraType > AbstractFractalParams.EXTRA_LIGHT_BEAM) {
                 extraType = AbstractFractalParams.EXTRA_LIGHT_OFF;
             }
             extraLightTypeCombo.getSelectionModel().select(extraLightTypeToUiIndex(extraType));
@@ -394,7 +401,7 @@ public class LightingPanel extends ScrollPane implements Refreshable {
             extraLightDirXSlider.setValue(p.getExtraLightDirX());
             extraLightDirYSlider.setValue(p.getExtraLightDirY());
             extraLightDirZSlider.setValue(p.getExtraLightDirZ());
-            extraLightColorPicker.setValue(Color.color(p.getExtraLightR(), p.getExtraLightG(), p.getExtraLightB()));
+            extraLightColorPicker.setValue(Refreshable.shown(p.getExtraLightR(), p.getExtraLightG(), p.getExtraLightB()));
             extraLightIntensitySlider.setValue(p.getExtraLightIntensity());
             extraLightRangeSlider.setValue(p.getExtraLightRange());
             extraLightAreaRadiusSlider.setValue(p.getExtraLightAreaRadius());

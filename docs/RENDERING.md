@@ -137,6 +137,12 @@ settings untouched so the next full-quality pass is unaffected:
 - **`previewFastShading`** (default on) — classic shading instead of path tracing, no DoF,
   no volumetric fog, no deep-zoom LOD, half the ray steps, a quarter of the shadow steps,
   2 AO steps.
+- **`previewFog`** (*Keep the air in the fast preview*, default off) — that fast preview keeps
+  the scene's volumetric fog, with all its steps. The fog costs its own march at every pixel,
+  which is why the fast preview leaves it out; but a scene whose picture is the light in its
+  air (the sun's rays) is another scene without it. The atmospheres of the Environment panel
+  switch it on and *Clear air* off, and the shipped scenes with the sun's rays are saved with it
+  (*What plays in the viewport*, below).
 
 Measured on `NODE_COOL1`, cost of one navigation frame:
 
@@ -697,7 +703,73 @@ Variance-based convergence detection that skips already-converged pixels during 
    Sunset (the sun lower, warmer), Moonlight (blue, from the other side), Underwater (the sun overhead, blue-green
    air), and Clear air, which only switches the fog off. A button sets the sun's direction, colour and strength (7,
    above what the Lighting panel's slider shows) and the fog's density, scattering and colour; the sky stays the
-   scene's. Seen on `CATHEDRAL` and `ENDLESS_VAULT_RAYS` (960x540, 32 spp, path traced).
+   scene's. It also has the scene keep its air in the fast preview (`previewFog`), so that the light stays in the
+   image while the camera moves; Clear air takes that back. Seen on `CATHEDRAL` and `ENDLESS_VAULT_RAYS` (960x540, 32 spp, path traced).
+   **Against the light, from outside.** The veil around an object under an open sky goes when the camera stands in the
+   form's own shadow and the form is pierced: the sun right behind it (straight behind, or 0.35 to the right and 0.25
+   up of that), the camera at half the chain's preview distance, the air's density such that the same share of light
+   is lost between camera and form (0.3 to 0.6). `BacklitSheet` draws every chain of the library that way: lattices,
+   shells and branches show shafts through their openings (`120-cell`, `Hyperbolic honeycomb`, `Nested shells`,
+   `Cubes on cubes`, `Coral star`, `Snow crystal`, `Twisted molecule`); solid forms stay dark (`Mandelbox pipes`,
+   `Carved Menger`, `Spore`). Path traced, the sky decides the picture: at its full strength it lights the side of
+   the form that is turned away from the sun, the picture goes pastel and the shafts are washed out; dimmed
+   (`skyIntensity` 0.3; 0.5 for the coral and the snow crystal, whose own colours are worth keeping) the form stays
+   dark against the light and its colours deepen. Judge that on frames drawn as the film draws them: a 16-sample
+   draft of such a scene looks far darker and grainier than the cleaned frame. Six of them are shipped, with the
+   Cathedral's sky dimmed so: `HUNDRED_CELLS_RAYS`, `HYPERBOLIC_RAYS`, `NESTED_SHELLS_RAYS`, `CUBES_RAYS`,
+   `SNOW_CRYSTAL_RAYS` and `CORAL_STAR_RAYS`. Six more are the catalogue's own views of other pierced chains, each
+   under the colours of one atmosphere (`Atmosphere`): `AMMONITE_RAYS` (Underwater), `FERN_RAYS` and `TETRA_RAYS`
+   (Golden hour), `GARLAND_RAYS` and `CUBE_CRYSTALS_RAYS` (Sunset), `MOLECULE_RAYS` (Moonlight).
+   **The sun and the air move on the timeline.** `lightDir` had its track; `lightColor`, `lightIntensity`,
+   `fogDensity`, `fogColor` and `fogScattering` have theirs, applied only when they hold keyframes: a scene without
+   them is untouched. Each has its row in the timeline (Lighting: Color, Intensity; Fog: Density, Color,
+   Scattering), and *Add keyframe* keys them with the others. A film's keyframes are not held to what a control
+   shows: the Cathedral's sun reaches 1.03 in one channel (`RaysFilm` draws a smooth curve through the waypoints
+   and writes what it gives), which a colour picker cannot hold, and the panels are
+   refreshed at every frame of a film that plays; they show the nearest colour and leave the scene's value alone
+   (`Refreshable.shown`; before that the film stopped on an exception for seconds at a time, in the application
+   only: no harness had panels; `ShippedFilmsPlayTest` now steps every shipped film through the panels, and
+   `PlaybackProbe` plays one with them on the GPU). `RaysFilm` writes them from a flight path whose waypoints say what the atmosphere is there. The
+   `FILM_RAYS_*` presets are made with it: a day inside the Cathedral from dawn to moonrise
+   (`docs/flights/cathedral_rays.txt`), a flight across the shafts of the Endless Vault, and a shot around each of
+   the six worlds above (`RaysShot`: an arc kept clear of the surface by the probe, the sun turning behind the form).
+   In two of them the form moves as well, a chain step's parameter on the timeline like any other: the cubes turn
+   while the camera goes into the swarm (`step3.rotY`, ending on the scene's own value, for which the probe measured
+   the way), the snow crystal unfurls from spirals to ferns to the crystal (Branches: `step4.scale` and
+   `step4.rotX`). What did not hold: a curl of a few degrees breaks the coral star into floating pieces, the ratio of
+   the nested shells does the same to them. Each shot's path is kept in `docs/flights/rays_*.txt`, with the command
+   that makes its film again from the shipped still scene.
+   A frame of these at 2560x1440, drawn at half the size and cleaned by DLSS, 4 samples: 0.35 to 0.5 s for the
+   honeycomb, the cubes and the shells, 1.3 to 1.7 s for the Cathedral, the 120-cell and the snow crystal, 3 s in the
+   Endless Vault, 8 s for the coral star (its air drawn with 12 samples a ray instead of 32, three bounces instead
+   of six: 13 s otherwise, for the same image).
+   **What plays in the viewport.** The fast preview draws neither the path tracer nor, unless the scene says
+   so, the air: 62 images a second in the Cathedral at 1920x1080, but another picture, 7 dB from the converged
+   one, without a ray in it. With the fast preview off instead (how the `FILM_RAYS_*` presets were first saved)
+   the moving image is the path-traced one at a reduced size, 35 images a second and 18 dB: salt-and-pepper
+   grain, and that is what a film looked like in the application as it starts, *DLSS while moving* being a box
+   that starts unticked and needs an RTX card. The scenes with the sun's rays are therefore saved with *Keep the
+   air in the fast preview* (`previewFog`, above): classic shading with their air at its own steps, no grain, on
+   any card, nothing to tick. Against the film's own frames (`PlaybackProbe ... off`) it is further away than the
+   cleaned image, classic light having no bounce (flatter, bluer surfaces): 11 to 14 dB in the Cathedral and the
+   Endless Vault, 16 to 25 dB in the six others, at 27 to 62 images a second in a 1038x631 viewport; at
+   1920x1080, 53 images a second in the Cathedral, 36 in the honeycomb, 32 in the snow crystal. In the
+   application's own window as it opens (`AppWindowProbe ... nodlss`, each film loaded from the browser and
+   played by the timeline's own button, a 1038x631 viewport): the Endless Vault 47 to 49 images a second, the
+   Cathedral, the honeycomb, the cubes and the shells 30 to 33, the coral star 29 to 31 (at 357x217), the
+   120-cell 26 to 29, the snow crystal 26 to 32.
+   With *DLSS while moving* ticked the moving image is the path-traced one, cleaned: in the Cathedral at
+   1920x1080, 13 images a second and 26 dB (`ReconstructionProbe`, with `off` for the others). Each film played
+   as the application plays it at that size (`PlaybackProbe`): the Cathedral 12 images a second (28 to 30 dB),
+   the honeycomb 30, the cubes 25, the shells 26 (36 to 40 dB), the 120-cell and the snow crystal 9 to 10 (29 to
+   44 dB). The Endless Vault and the coral star cost over 150 ms a sample at a third of the size, which is where
+   DLSS while moving hands a scene back to the ordinary preview (`Reconstruction.TOO_HEAVY_NS`): that preview
+   has their air now (30 and 29 images a second, 13 and 22 dB), where it was a path-traced mosaic of 240x135.
+   In the application's window as it opens, DLSS takes seven of the eight: the cubes 57 to 60 images a second,
+   the honeycomb 47 to 52, the shells 37 to 39, the Cathedral 26 to 30, the 120-cell 18 to 24, the snow crystal
+   15 to 28, the Endless Vault 12; the coral star stays in its fast preview there (26 to 31 images a second,
+   with its rays). Their descriptions say so: the coral star and the Endless Vault are films to export to see
+   them as the video shows them.
 2. **Procedural Environments**: Dynamic sky types (Clouds, Space, Ocean, Studio, Aurora) with spatial parallax based on camera movement.
    The **aurora** (`skyType` 6, `renderAurora` in common.glsl) is a night sky with curtains of light. A curtain stands
    on a line that winds over the ground, the zero of a slowly moving field; a ray meets it where the field changes
@@ -1284,10 +1356,15 @@ reliable than re-reading the path it covers:
 | `BidirProbe` | the path tracer alone against the path tracer with the photon pass weighted against it: the same converged image (panel, metal, beam scenes; the window scene for the gather), the noise, the cost |
 | `LaserSweep` | the optical table's mirror turning a few degrees back and forth, one still export per frame, FFmpeg's MP4: the beam sweeping the prism, the spectrum sliding over the table (`docs/gallery/laser_sweep.mp4`) |
 | `FlightFilm` | a flight as a film: the camera on a Catmull-Rom curve through waypoints (`docs/flights/cathedral.txt`: eye and target per line), paced by the curve's length and eased at both ends, leaf parameters going and coming back as uniforms; `seconds = 0` renders one still per waypoint, the parameters sweeping from first to last, which is how a path and a morph range are chosen. The cathedral's path came from a shortest-path search through the free space of the Mandelbox estimator (clearance never under 0.12) |
+| `RaysFilm` | a flight with the sun's rays in the air: `FlightFilm`'s path, each waypoint with its atmosphere (`atmo=` an atmosphere of the Environment panel, `sun=` right, up, forward of the camera, `sunw=` in the world, `air=`, `suncol=`, `aircol=`, `strength=`, `scatter=`, `wait=`, `roll=`, any scene parameter such as `scale=3.1`); paced by the way travelled, the turn of the view and the turn of the sun, so the camera may rest while the sun goes on; writes the animated preset with the sun's and the air's tracks, then renders it (`samples = 0`: the preset alone; `seconds = 0`: a still per waypoint) |
+| `RaysShot` | a shot from a scene's own view as a path for `RaysFilm`: an arc about a pivot (`orbit=`, `dolly=`, `lift=`, `centre=`, `roll=`) or a straight move (shares of the free distance the probe measures), shortened until it stays clear of the surface, the sun turning by `sweep=` degrees |
+| `BacklitSheet` | every chain of the library against the light (the camera in the form's shadow, the sun right behind it, the air filled): which forms show shafts of light from outside |
 | `PresetFilm` | the film of an animated preset (`FILM_*.frac`): its own timeline, one export per frame as the Export tab does it; `every=N` one frame in N (to look at a film before paying for it), `from=N` to resume |
 | `MorphFilm` | a film in which the formula moves; writes the animated preset, then renders it. `key=a..b` there and back, `key=a:b` one way; camera moves `orbit`, `dolly`, `lift`, `roll`, `fov`, `target=x,y,z`; `cut` for a shot that does not loop |
 | `BackOutProbe` | the viewport while the camera backs away from the surface (a request per frame, the auto speed if asked): the image on screen at every frame and after each rest, to find where a surface goes missing |
 | `ReconstructionProbe` | DLSS while the camera or a slider moves, driven as the app does: each image against a still of the same view |
+| `AppWindowProbe` | the application itself, started as it starts, in its own window, and used through its own controls: the status bar's *Presets & Chains…*, the Films tab, a click on a film's thumbnail, the *DLSS while moving* box, the timeline's Play. Each second the timeline's time and the status bar's chips; pictures of the window; `select` selects the node a film moves and compares the scene with the tracks at every second; `chain=NAME` presses Play at the last film's end, then loads a chain while the film plays; `breakpanel` adds a panel that throws at every refresh, then loads the first film and plays it. FAIL when anything is thrown, when a film does not load or does not play, when the timeline keeps what the chain has not. The only harness with the window: a Play button left on Pause by a film that had ended, a Play that started nothing at a film's end and a timeline left playing over a scene without a film were seen here |
+| `PlaybackProbe` | an animated preset played in the viewport as the app plays it: the timeline moved by the clock through the app's own step, the app's six panels refreshed at every frame, DLSS while moving or `off`; images a second, how each image was made, the screen every two seconds against the film's exported frames (`frames=`). The only harness in which a panel can fail on what a timeline gives the scene |
 | `EffectParityProbe` | does an effect survive DLSS: what each one changes in the image shown while moving against what it changes in the full render; `scenes` compares whole presets |
 | `TestScenes` | writes the ten `TEST_*.frac`, one per area of the engine |
 | `ProspectSwapProbe` | the Discoveries search runs on a throw-away scene; the user's scene must come back pixel-identical |

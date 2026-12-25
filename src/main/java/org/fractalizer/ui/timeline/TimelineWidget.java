@@ -56,8 +56,15 @@ public class TimelineWidget extends VBox {
         // Lighting group
         TrackInfo.groupHeader("Lighting", Color.rgb(255, 255, 150)),
         new TrackInfo("lightDir", "Direction", Color.rgb(255, 255, 150)),
+        new TrackInfo("lightColor", "Color", Color.rgb(255, 245, 140)),
+        new TrackInfo("lightIntensity", "Intensity", Color.rgb(255, 235, 135)),
         new TrackInfo("extraLightIntensity", "Extra Intensity", Color.rgb(255, 220, 130)),
         new TrackInfo("extraLightAreaRadius", "Extra Area Radius", Color.rgb(255, 200, 110)),
+        // Fog group: the air that shows the sun's rays
+        TrackInfo.groupHeader("Fog", Color.rgb(190, 210, 230)),
+        new TrackInfo("fogDensity", "Density", Color.rgb(190, 210, 230)),
+        new TrackInfo("fogColor", "Color", Color.rgb(170, 195, 220)),
+        new TrackInfo("fogScattering", "Scattering", Color.rgb(150, 180, 210)),
         // Color group
         TrackInfo.groupHeader("Color", Color.rgb(255, 150, 200)),
         new TrackInfo("baseHue", "Base Hue", Color.rgb(255, 150, 200)),
@@ -227,6 +234,12 @@ public class TimelineWidget extends VBox {
 
         // Transport bar
         transportBar = createTransportBar();
+        // The Play button says what the timeline does: a film that ends by itself stops without a click, and
+        // the button stayed on Pause over it, and over the next film loaded.
+        timeline.addPlayStateListener(() -> {
+            if (Platform.isFxApplicationThread()) updatePlayButton();
+            else Platform.runLater(this::updatePlayButton);
+        });
         timeLabel = new Label("0.000s");
         timeLabel.setStyle("-fx-font-family: monospace; -fx-text-fill: white;");
         frameLabel = new Label("Frame 0/0");
@@ -1199,6 +1212,13 @@ public class TimelineWidget extends VBox {
         }
         updateScrollBars();
         redraw();
+    }
+
+    /** The tracks that have a row, in the order shown (group headers left out): what can be seen, selected and deleted. */
+    public List<String> rowTrackNames() {
+        List<String> names = new ArrayList<>();
+        for (TrackInfo info : visibleTracks) if (!info.isGroupHeader) names.add(info.trackName);
+        return names;
     }
 
     /**

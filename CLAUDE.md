@@ -118,6 +118,20 @@ mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.NavigationFluidityP
 # rests, then a slider is dragged; images/s, what was on screen written and compared with a still.
 # A 6th arg "off" measures the ordinary preview the same way.
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.ReconstructionProbe" -Dexec.args="presets/HYBRID_BOXBULB.frac out/dlss 1920x1080 3 128"
+# An animated preset played in the viewport as the app plays it: its own timeline moved by the clock (the app's own
+# step), the app's six panels refreshed at every frame, DLSS while moving or "off"; images/s, how each image was made,
+# what was on screen every two seconds, and with frames= the film's exported frame each is closest to (how far, how
+# late). FAIL when a frame throws: a panel that cannot show what the timeline gave the scene shows up here only.
+#   (preset outDir WxH [seconds=] [from=] [every=2] ["off"] [frames=dir of the film's frame_%05d.png])
+mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.PlaybackProbe" -Dexec.args="presets/FILM_RAYS_CATHEDRAL.frac out/playback 1920x1080 from=20 seconds=14"
+# The application itself in its own window, used as a person uses it: Presets & Chains, the Films tab, a click on a
+# film, the DLSS box, the timeline's Play; each second the timeline's time and what the status bar says, pictures of
+# the window. "select" selects the node a film moves (its sliders refreshed at every frame) and compares the scene
+# with the tracks; "chain=NAME" presses Play at the last film's end (it must start again), then loads that chain
+# while the film plays (the timeline must be empty and stopped); "breakpanel" adds a panel that throws at every
+# refresh, then loads a film (it must load and go on). FAIL when anything is thrown or a film does not play. Close the application first.
+#   (outDir FILM_A,FILM_B,... secondsPerFilm [nodlss] [select] [chain=NAME] [breakpanel])
+mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.AppWindowProbe" -Dexec.args="out/appwindow FILM_RAYS_HONEYCOMB,FILM_RAYS_CATHEDRAL 12 select chain=Fern breakpanel"
 # Does every effect survive DLSS? Each switched on over one scene, what it changes in the moving image against
 # what it changes in the full render ("kept" 1 = all of it); a sheet of both. "traced" or "classic" lighting.
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.EffectParityProbe" -Dexec.args="presets/HYBRID_BOXBULB.frac out/parity 960x540 64 traced"
@@ -244,6 +258,24 @@ python tools/reel/montage.py out/social/frames out/social/A_PUBLIER V H
 # renders one still per waypoint instead (to choose the path; parameters then sweep from first to last).
 #   (scene outDir WxH samples seconds fps path.txt [key=from..to ...])
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.FlightFilm" -Dexec.args="presets/CATHEDRAL.frac out/flight 960x540 96 16 24 docs/flights/cathedral.txt"
+# A flight with the sun's rays in the air: FlightFilm's path, each waypoint saying what the atmosphere is there
+# (words after the six numbers, true until another says otherwise: atmo=GOLDEN_HOUR, sun=right,up,forward of the
+# camera, sunw=x,y,z, air=, suncol=, aircol=, strength=, scatter=, wait=, roll=, any scene parameter: scale=3.1).
+# The sun, its colour and the air move on the timeline with the camera. samples = 0 writes the preset alone,
+# seconds = 0 one still per waypoint. This is how the FILM_RAYS_ presets are made (docs/flights/cathedral_rays.txt, rays_*.txt).
+#   (scene outDir WxH samples seconds fps path.txt [name=] [ease=] [turn=] [sunpace=] [bloom=] [vignette=] [fogsteps=])
+mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.RaysFilm" -Dexec.args="presets/CATHEDRAL.frac out/rays_cathedral 960x540 0 56 60 docs/flights/cathedral_rays.txt name=RAYS_CATHEDRAL bloom=0.2 vignette=0.25 turn=1.0 sunpace=1.5 ease=0.6"
+# A shot around a form, as a path for RaysFilm: from the scene's own view, an arc about a pivot (or a straight move,
+# a share of the free distance the probe measures), shortened until it stays clear of the surface, the sun turning.
+#   (scene.frac path.txt [orbit= pivot=x,y,z dolly= lift= centre= roll=] [forward= right= up=] [sweep=] [points=] [words=])
+mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.RaysShot" -Dexec.args="presets/HUNDRED_CELLS_RAYS.frac out/shot/path.txt orbit=40 pivot=0,0,0 dolly=0.62 sweep=28 points=5 roll=10"
+# Which chains take the sun's rays from outside: every chain against the light (the camera in the form's shadow, the
+# sun right behind it, the air filled), a small picture and a .frac each. Pierced forms show shafts, solid ones stay dark.
+mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.BacklitSheet" -Dexec.args="out/backlit 480x270 16"
+# The film of the sun's rays from the frames of its shots (PresetFilm, 2560x1440, 4 samples, clean=0.5): dissolves,
+# a title, each world named once, the signature at the end; "dir@first-last#KEY" cuts and names a shot;
+# music=yes has rays_music.py write a soundtrack whose chords change on the cuts (music=file.wav takes yours).
+python tools/reel/rays_montage.py out/rays/film_fr.mp4 fr out/rays/CATHEDRAL@0-990#CATHEDRAL out/rays/CELL120#CELL120 out/rays/CATHEDRAL@2520-3359#CATHEDRAL
 # How far ahead of the work an export progress bar runs: time of the first 100%% report
 # against the moment the export future actually completes.
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.ExportProgressProbe" -Dexec.args="presets/JULIA_BULB_OVERVIEW.frac 2600x1600 128"
@@ -372,20 +404,26 @@ src/test/java/  (JUnit, no GPU — `mvn test`, run by CI)
 ├── engine/CameraTest                # quaternion camera: orthonormal, no drift, axes
 ├── render/ReconstructionTest        # DLSS: which scenes it takes, and why not the others
 ├── render/CostModelTest             # strip planning: a latency-bound scene is not cut into latency-only strips
-├── animation/AnimationTrackTest     # keyframes, easing, Catmull-Rom, timeline
+├── render/SceneSnapshotTest         # what the moving preview draws: the fast one drops path tracing, and the air unless the scene keeps it; the full render is the scene as it is
+├── animation/AnimationTrackTest     # keyframes, easing, Catmull-Rom, timeline; Play at the end of a film that does not loop starts it again
 ├── graph/GraphCompilerTest          # GLSL + uniforms for leaves, CSG, transforms
 ├── graph/MaterialSSBOTest           # SSBO layout, matId propagation, serialization; a material hidden from the camera is there only for rays that have bounced
-├── fractals/AtmosphereTest          # an atmosphere puts the sun in front of the camera wherever it looks, within the panels' ranges, and comes back from a file
+├── fractals/AtmosphereTest          # an atmosphere puts the sun in front of the camera wherever it looks, within the panels' ranges, keeps its air while the camera moves, and comes back from a file
 ├── graph/BranchShapeTest            # the Branches step: straight without curl, flat frond, round fir, finite at the ends of the sliders
 ├── graph/HybridNodeTest             # chain library, per-step uniforms, serialization
-├── ui/AnimatedPresetTest            # the FILM_ presets through the timeline and back
+├── ui/AnimatedPresetTest            # the FILM_ presets through the timeline and back; the sun, its colour and the air on their tracks; every track has its row in the timeline; the curves of the film before do not stay; a film that keys the sun's direction alone leaves its colour and the air as they are; a scene without a film stops the one that played; a film loaded while another plays starts at its beginning
 ├── ui/CreditsTest                   # NVIDIA is named where its library is present, only there
 ├── ui/components/StatusBarTest      # the chips say what the frame was, not what is ticked
 ├── ui/DiveSpeedTest                 # auto speed against a late probe: never more than the gap left ahead, waits for a trusted measure, backs out of the solid
 ├── ui/panels/ExportPanelTest        # the image export's boxes are on the panel and decide the image
-├── ui/panels/EnvironmentPanelTest   # a button for each atmosphere is on the panel, decides the scene's sun and air, and the fog's controls show it
+├── ui/panels/EnvironmentPanelTest   # a button for each atmosphere is on the panel, decides the scene's sun and air, and the fog's controls show it; an air or water colour past 1 (a film's keyframes) is shown, not thrown
+├── ui/panels/LightingPanelTest      # a light's colour past what a picker holds (a film's keyframes) is shown as the nearest one, the scene left as it is; a sun stronger than its slider comes back when the light is switched off and on; a beam is shown as a beam
+├── ui/panels/RefreshableTest        # the panels refreshed together: one that throws stops neither the others nor the caller, and is told once for each place it fails
+├── ui/timeline/TimelineWidgetTest   # the Play button says what the timeline does: Play again when a film ends by itself
 ├── ui/panels/PostProcessingPanelTest # the engraving's box, sliders, colours and style buttons are on the panel and decide the settings
+├── ui/panels/QualityPanelTest       # the box that keeps the air in the fast preview is on the panel, decides the scene, shows a loaded scene's
 ├── ui/components/ShadertoyDialogTest # each Copy button copies its tab; over the limit is red; a refusal says why
+├── ui/components/ShippedFilmsPlayTest # every FILM_ preset stepped through the six panels the app refreshes while a film plays, the node it moves selected in the editor: no step may throw; the scenes with the sun's rays keep their air in the fast preview
 └── ui/components/UiWiringTest       # is a control actually ON the built panel (stub controller)
 
 test/  (GPU harnesses in src/main — run them instead of re-reading the render path; output in out/)
@@ -416,6 +454,8 @@ test/  (GPU harnesses in src/main — run them instead of re-reading the render 
 ├── EffectParityProbe.java       # does an effect survive DLSS: its change while moving against its change in the full render; "scenes" = whole presets
 ├── TestScenes.java              # the TEST_ presets: one scene per side of the engine (lens, tilt-shift, materials, primitives, CSG, transforms, effects, spotlight, water, display)
 ├── ReconstructionProbe.java     # DLSS in the viewport: moving, at rest, a slider; images/s and each image against a still
+├── AppWindowProbe.java          # the application itself in its own window, driven through its own controls: films loaded from the browser, DLSS ticked, Play pressed; what the status bar says each second; a chain loaded during a film, a panel that throws
+├── PlaybackProbe.java           # an animated preset played in the viewport as the app plays it, panels refreshed at every frame: images/s, how each was made, the screen against the film's frames
 ├── SliderFluidityProbe.java     # the viewport while a slider of each real panel moves; "window" for layout costs
 ├── BandedSampleProbe.java       # a sample drawn in strips is the same sample; an aborted one is cleared; a depth read or a probe between strips loses nothing
 ├── FocusPickProbe.java          # the probe and the focus pick: sphere vs exact intersection, scene vs its image's depth, cost, latency during a refinement
@@ -433,6 +473,9 @@ test/  (GPU harnesses in src/main — run them instead of re-reading the render 
 ├── PresetFilm.java              # the film of an animated preset, from its own timeline, as the app's Export does
 ├── FilmPreset.java              # what the film harnesses share: a move written as keyframes into a .frac
 ├── FlightFilm.java              # a flight as a film: the camera along a smooth curve through waypoints, leaf parameters moving; seconds = 0 = a still per waypoint
+├── RaysFilm.java                # a flight with the sun's rays in the air: each waypoint says where the sun stands, its colour, the air; all of it moves on the timeline
+├── RaysShot.java                # a shot around a form as a path for RaysFilm: an arc kept clear of the surface by the probe, the sun turning behind the form
+├── BacklitSheet.java            # which chains take the sun's rays from outside: every chain against the light, a picture and a .frac each
 └── GalleryRender.java           # every .frac in a dir rendered as the app shows it (README gallery)
 ```
 

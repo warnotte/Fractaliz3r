@@ -24,6 +24,7 @@ import java.util.Map;
  * @param viewportHeight
  * @param previewScale   the scene's ceiling for the preview size, 0..1
  * @param previewFastShading whether the preview may drop path tracing and cut steps
+ * @param previewFog     whether that fast preview keeps the air (the volumetric fog) the scene has
  * @param previewSamples how many samples a preview accumulates
  * @param fullSamples    how many samples the refinement accumulates
  * @param causticPhotons photons per pass for caustics, as the side of a square, 0 for none:
@@ -44,6 +45,7 @@ public record SceneSnapshot(String programKey,
                             int viewportHeight,
                             float previewScale,
                             boolean previewFastShading,
+                            boolean previewFog,
                             int previewSamples,
                             int fullSamples,
                             int causticPhotons,
@@ -69,7 +71,7 @@ public record SceneSnapshot(String programKey,
     public SceneSnapshot next() {
         if (fallbacks.isEmpty()) return this;
         return new SceneSnapshot(programKey, fallbacks.get(0), programDefines, uniforms, coneTan, materialSSBO, lightSSBO,
-                viewportWidth, viewportHeight, previewScale, previewFastShading, previewSamples, fullSamples,
+                viewportWidth, viewportHeight, previewScale, previewFastShading, previewFog, previewSamples, fullSamples,
                 causticPhotons, fallbacks.subList(1, fallbacks.size()));
     }
 
@@ -94,17 +96,19 @@ public record SceneSnapshot(String programKey,
     public Map<String, Object> uniformsFor(int height, boolean preview) {
         Map<String, Object> u = new HashMap<>(uniforms);
         u.put("pixelRadius", coneTan > 0f ? coneTan / (height * 0.5f) : 0f);
-        if (preview && previewFastShading) applyFastPreview(u);
+        if (preview && previewFastShading) applyFastPreview(u, previewFog);
         return u;
     }
 
     /** Path tracing is the dominant cost (126 ms against 16 ms for classic shading on the
      *  benchmark Mandelbulb); the step counts and DoF are what remain after that. */
-    static void applyFastPreview(Map<String, Object> u) {
+    static void applyFastPreview(Map<String, Object> u, boolean keepTheAir) {
         u.put("pathTracingEnabled", 0);
         u.put("dofEnabled", 0);
         u.put("detailLOD", 0f);            // extra DE iterations are for stills
-        u.put("volumetricFogEnabled", 0);
+        // The air costs its own march at every pixel, so a scene says whether it is worth it: one whose picture is
+        // the sun's rays keeps it (without it the moving image is another scene), the others move without.
+        if (!keepTheAir) u.put("volumetricFogEnabled", 0);
         Object steps = u.get("maxRaySteps");
         if (steps instanceof Integer n) u.put("maxRaySteps", Math.max(60, n / 2));
         Object sh = u.get("shadowSteps");

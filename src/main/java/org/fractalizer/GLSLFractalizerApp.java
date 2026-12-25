@@ -87,6 +87,8 @@ public class GLSLFractalizerApp extends Application {
 
     // List of panels that need refreshing when config changes
     private final List<Refreshable> refreshablePanels = new ArrayList<>();
+    /** What the panels could not show (Refreshable.refreshAll): each failure is said once. */
+    private final java.util.Set<String> panelFailuresTold = new java.util.HashSet<>();
 
     // Animation manager (handles timeline and keyframes)
     private AnimationManager animationManager;
@@ -219,9 +221,10 @@ public class GLSLFractalizerApp extends Application {
         // Skip during animation export to avoid unnecessary UI updates
         animationManager.setOnParamsApplied(() -> {
             if (!exportingAnimation) {
-                for (Refreshable pnl : refreshablePanels) {
-                    pnl.refreshFromParams(true);
-                }
+                // A panel that cannot show a value the timeline gave the scene must not stop the film: its
+                // exception would leave the frame before it is drawn, at every frame, with nothing on screen
+                // to say so (a sun's colour past 1 did that). Said once, and the film goes on.
+                refreshPanels();
             }
         });
 
@@ -534,7 +537,7 @@ public class GLSLFractalizerApp extends Application {
         environmentPanel = new EnvironmentPanel(controller.getEngine(), () -> (AbstractFractalParams) controller.getParams(), this::requestRender);
         refreshablePanels.add(environmentPanel);
         // An atmosphere moves the sun: the Lighting panel must show it.
-        environmentPanel.setOnSceneChanged(() -> { for (Refreshable pnl : refreshablePanels) pnl.refreshFromParams(); });
+        environmentPanel.setOnSceneChanged(this::refreshPanels);
         Tab environmentTab = new Tab("Env", environmentPanel);
 
         // Audio tab (audio-reactive fractals)
@@ -657,11 +660,29 @@ public class GLSLFractalizerApp extends Application {
         controller.getEngine().getPostProcessParams().reset();
 
         fractalPanel.setParams(ngp);
-        for (Refreshable pnl : refreshablePanels) pnl.refreshFromParams();
+        refreshPanels();
         controller.updatePaletteTexture(ngp.getCustomGradient());
-        if (animationManager != null) animationManager.onNodeGraphChanged(ngp);
-        statusBar.say(statusText);
+        boolean hadFilm = animationManager != null && animationManager.hasKeyframes();
+        if (animationManager != null) {
+            animationManager.onNodeGraphChanged(ngp);
+            // A chain or a discovery has no film of its own: the keyframes of the scene before it would otherwise
+            // stay, move this one on Play (at once when that film was playing) and be saved with it.
+            animationManager.importAnimation(null);
+        }
+        // Keyframes set by hand go with the film of the scene before: said, since nothing brings them back.
+        statusBar.say(hadFilm ? statusText + " (the timeline of the scene before was emptied)" : statusText);
         requestRender();
+    }
+
+    /** The panels shown from the scene as it is. One that cannot show a value is named once in the status bar,
+     *  with its trace on the console, and the others are refreshed all the same. */
+    private void refreshPanels() {
+        Refreshable.refreshAll(refreshablePanels, true, panelFailuresTold, (panel, ex) -> {
+            ex.printStackTrace();
+            if (statusBar != null) {
+                statusBar.say(panel.getClass().getSimpleName() + " cannot show a value of this scene: " + ex);
+            }
+        });
     }
 
     private void openExplore() {
@@ -678,7 +699,7 @@ public class GLSLFractalizerApp extends Application {
                 @Override public void paramsChanged() {
                     // Values were written straight into the params; the sliders catch up here.
                     fractalPanel.refreshFromParams(true);
-                    for (Refreshable pnl : refreshablePanels) pnl.refreshFromParams();
+                    refreshPanels();
                     requestRender();
                 }
             });
@@ -997,10 +1018,9 @@ public class GLSLFractalizerApp extends Application {
             // Update fractal panel reference
             fractalPanel.setParams(params);
 
-            // Refresh all UI panels
-            for (Refreshable pnl : refreshablePanels) {
-                pnl.refreshFromParams();
-            }
+            // Refresh all UI panels. One that throws must not leave the scene half loaded, the film of the scene
+            // before still on the timeline: the others are refreshed and the load goes on.
+            refreshPanels();
 
             // Upload gradient texture to GPU
             controller.updatePaletteTexture(params.getCustomGradient());

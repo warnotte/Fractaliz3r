@@ -76,6 +76,7 @@ public class FractalConfig {
         public float qualityMultiplier = 1.0f;
         public float previewScale = 0.5f;
         public boolean previewFastShading = true;
+        public boolean previewFog = false;
         public int renderMode = 0;
 
         // Shadows
@@ -324,6 +325,7 @@ public class FractalConfig {
         config.rendering.qualityMultiplier = params.getQualityMultiplier();
         config.rendering.previewScale = params.getPreviewScale();
         config.rendering.previewFastShading = params.isPreviewFastShading();
+        config.rendering.previewFog = params.isPreviewFog();
         config.rendering.renderMode = params.getRenderMode();
         config.rendering.shadowSoftness = params.getShadowSoftness();
         config.rendering.shadowSteps = params.getShadowSteps();
@@ -509,6 +511,7 @@ public class FractalConfig {
         params.setQualityMultiplier(rendering.qualityMultiplier);
         params.setPreviewScale(rendering.previewScale);
         params.setPreviewFastShading(rendering.previewFastShading);
+        params.setPreviewFog(rendering.previewFog);
         params.setRenderMode(rendering.renderMode);
         params.setShadowSoftness(rendering.shadowSoftness);
         params.setShadowSteps(rendering.shadowSteps);

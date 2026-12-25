@@ -6,7 +6,9 @@ import org.fractalizer.engine.Camera;
  * Ready-made atmospheres. One sets, at once, the sun where the camera sees its light come through the
  * scene (in front of it, off to a side and above), its colour and strength, and the air that shows its
  * rays (the volumetric fog); the sliders stay free afterwards. The sun is placed from the camera as it
- * stands when the button is pressed, so the same button gives another light from another view.
+ * stands when the button is pressed, so the same button gives another light from another view. The scene
+ * then keeps its air in the fast preview: the light of an atmosphere is in its air, and an image that
+ * lost it while the camera moves would be another picture.
  *
  * <p>It is a light for a camera inside a structure with openings, which keeps most of the air in the
  * shade: around an object under an open sky the air is lit everywhere and the picture is a veil
@@ -60,6 +62,7 @@ public enum Atmosphere {
     public void apply(AbstractFractalParams p) {
         if (clears()) {
             p.setVolumetricFogEnabled(false);
+            p.setPreviewFog(false);
             return;
         }
         float[] d = sunDirection(p.getCamera());
@@ -67,6 +70,7 @@ public enum Atmosphere {
         p.setLightColor(sunColor[0], sunColor[1], sunColor[2]);
         p.setLightIntensity(strength);
         p.setVolumetricFogEnabled(true);
+        p.setPreviewFog(true);
         p.setFogDensity(air);
         p.setFogScattering(scattering);
         p.setFogColor(airColor[0], airColor[1], airColor[2]);

@@ -1,0 +1,7 @@
+# Inside the hyperbolic honeycomb at golden hour: an arc among the beams, the sun turning behind the lattice.
+#   RaysFilm presets/HYPERBOLIC_RAYS.frac out/rays_honeycomb 960x540 0 8 60 docs/flights/rays_honeycomb.txt name=RAYS_HONEYCOMB bloom=0.2 vignette=0.25 ease=0
+0.72656 0.40118 -1.05520  0.00000 0.00000 0.00000  suncol=1.000,0.860,0.620 strength=7.000 air=0.2235 scatter=0.800 aircol=1.000,0.930,0.800 atmo=GOLDEN_HOUR sunw=-0.34368,-0.07289,0.93625 roll=0.000
+0.63008 0.39268 -1.07291  0.00000 0.00000 0.00000  sunw=-0.23839,-0.06737,0.96883 roll=3.000
+0.53511 0.38222 -1.08295  0.00000 0.00000 0.00000  sunw=-0.13042,-0.05817,0.98975 roll=6.000
+0.44226 0.36995 -1.08559  0.00000 0.00000 0.00000  sunw=-0.02118,-0.04541,0.99874 roll=9.000
+0.35211 0.35605 -1.08112  0.00000 0.00000 0.00000  sunw=0.08794,-0.02925,0.99570 roll=12.000

@@ -1,0 +1,7 @@
+# The coral star under water: an arc of 36 degrees, the sun turning behind its branches.
+#   RaysFilm presets/CORAL_STAR_RAYS.frac out/rays_coral 960x540 0 8 60 docs/flights/rays_coral.txt name=RAYS_CORAL bloom=0.2 vignette=0.25 ease=0 fogsteps=12
+1.88984 0.79889 -1.88235  0.00000 0.00000 0.00000  suncol=1.000,0.860,0.620 strength=7.000 air=0.1077 scatter=0.800 aircol=1.000,0.930,0.800 atmo=UNDERWATER sunw=-0.34368,-0.07289,0.93625
+1.48918 0.83173 -2.06741  0.00000 0.00000 0.00000  sunw=-0.23839,-0.06737,0.96883
+1.07850 0.84337 -2.18267  0.00000 0.00000 0.00000  sunw=-0.13042,-0.05817,0.98975
+0.67032 0.83587 -2.22925  0.00000 0.00000 0.00000  sunw=-0.02118,-0.04541,0.99874
+0.27638 0.81179 -2.21032  0.00000 0.00000 0.00000  sunw=0.08794,-0.02925,0.99570

@@ -1,0 +1,7 @@
+# The nested shells against a setting sun: an arc of 40 degrees, the sun turning behind the rings.
+#   RaysFilm presets/NESTED_SHELLS_RAYS.frac out/rays_shells 960x540 0 8 60 docs/flights/rays_shells.txt name=RAYS_SHELLS bloom=0.2 vignette=0.25 ease=0
+1.04939 0.42286 -0.97211  0.00000 0.00000 0.00000  suncol=1.000,0.860,0.620 strength=7.000 air=0.2011 scatter=0.800 aircol=1.000,0.930,0.800 atmo=SUNSET sunw=-0.61117,-0.17939,0.77090
+0.82068 0.42654 -1.09810  0.00000 0.00000 0.00000  sunw=-0.52601,-0.18430,0.83027
+0.58275 0.41625 -1.17938  0.00000 0.00000 0.00000  sunw=-0.43526,-0.18594,0.88089
+0.34453 0.39331 -1.21621  0.00000 0.00000 0.00000  sunw=-0.33992,-0.18430,0.92222
+0.11443 0.35943 -1.21049  0.00000 0.00000 0.00000  sunw=-0.24103,-0.17939,0.95379

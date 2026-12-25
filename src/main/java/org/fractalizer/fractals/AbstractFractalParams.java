@@ -74,6 +74,7 @@ public abstract class AbstractFractalParams implements FractalParams {
     // setting on each frame. Full quality comes back on its own once interaction stops.
     protected float previewScale = 0.5f;          // fraction of viewport resolution
     protected boolean previewFastShading = true;  // classic shading instead of path tracing
+    protected boolean previewFog = false;         // that fast preview keeps the scene's air (volumetric fog)
 
     // Quality multiplier for adaptive precision (1.0 = normal, higher = more detail)
     protected float qualityMultiplier;
@@ -321,6 +322,7 @@ public abstract class AbstractFractalParams implements FractalParams {
         this.qualityMultiplier = 1.0f;
         this.previewScale = 0.5f;
         this.previewFastShading = true;
+        this.previewFog = false;
 
         // Raymarcher improvements
         this.coneTracingEnabled = true;
@@ -456,6 +458,7 @@ public abstract class AbstractFractalParams implements FractalParams {
         target.qualityMultiplier = this.qualityMultiplier;
         target.previewScale = this.previewScale;
         target.previewFastShading = this.previewFastShading;
+        target.previewFog = this.previewFog;
 
         // Raymarcher improvements
         target.coneTracingEnabled = this.coneTracingEnabled;
@@ -772,6 +775,10 @@ public abstract class AbstractFractalParams implements FractalParams {
     public void setPreviewScale(float v) { this.previewScale = Math.max(0.2f, Math.min(1f, v)); }
     public boolean isPreviewFastShading() { return previewFastShading; }
     public void setPreviewFastShading(boolean v) { this.previewFastShading = v; }
+    /** Whether the fast preview keeps the air (the volumetric fog) of the scene: its light is then there while the
+     *  camera moves, at the cost of the air's own steps. Off, the fast preview leaves the air out. */
+    public boolean isPreviewFog() { return previewFog; }
+    public void setPreviewFog(boolean v) { this.previewFog = v; }
 
     public float getQualityMultiplier() { return qualityMultiplier; }
     public void setQualityMultiplier(float multiplier) { this.qualityMultiplier = Math.max(0.5f, multiplier); }

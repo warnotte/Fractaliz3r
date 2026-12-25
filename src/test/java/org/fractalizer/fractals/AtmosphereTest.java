@@ -64,6 +64,19 @@ class AtmosphereTest {
         }
     }
 
+    /** The light of an atmosphere is in its air: a moving image without it would be another picture, so the fast
+     *  preview keeps the air of a scene an atmosphere was given. */
+    @Test
+    void itsAirStaysWhileTheCameraMoves() {
+        assertFalse(new MandelbulbParams().isPreviewFog(), "a scene without an atmosphere: the fast preview as it was");
+        for (Atmosphere a : Atmosphere.values()) {
+            MandelbulbParams p = new MandelbulbParams();
+            if (a.clears()) Atmosphere.SUN_RAYS.apply(p);
+            a.apply(p);
+            assertEquals(!a.clears(), p.isPreviewFog(), a + ": the air in the fast preview");
+        }
+    }
+
     @Test
     void clearingTheAirLeavesTheSunWhereItIs() {
         MandelbulbParams p = new MandelbulbParams();

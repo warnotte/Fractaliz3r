@@ -72,6 +72,9 @@ public class AnimationManager {
         timelineWidget.setOnKeyframeUpdated(this::updateSelectedKeyframe);
     }
 
+    /** The tracks that follow a curve through their keyframes unless a file says otherwise: the camera's. */
+    private static final java.util.Set<String> SPLINE_BY_DEFAULT = java.util.Set.of("camPos", "camQuat");
+
     private void initializeTimelineTracks() {
         // Camera tracks
         // In double: a dive ends closer to its surface than a float position can tell apart.
@@ -91,6 +94,13 @@ public class AnimationManager {
         timeline.createTrack("lightDir", float[].class, new float[]{1.0f, 1.0f, 0.5f});
         timeline.createTrack("extraLightIntensity", Float.class, 1.5f);
         timeline.createTrack("extraLightAreaRadius", Float.class, 0.03f);
+
+        // The sun and the air: an atmosphere that changes through a film (a day passing, the air thickening)
+        timeline.createTrack("lightColor", float[].class, new float[]{1.0f, 1.0f, 1.0f});
+        timeline.createTrack("lightIntensity", Float.class, 1.0f);
+        timeline.createTrack("fogDensity", Float.class, 0.15f);
+        timeline.createTrack("fogColor", float[].class, new float[]{0.5f, 0.6f, 0.7f});
+        timeline.createTrack("fogScattering", Float.class, 0.5f);
 
         // Base hue
         timeline.createTrack("baseHue", float[].class, new float[]{0.6f, 0.3f, 0.1f});
@@ -291,6 +301,11 @@ public class AnimationManager {
         addKeyframeForTrack("lightDir", time, easing, params);
         addKeyframeForTrack("extraLightIntensity", time, easing, params);
         addKeyframeForTrack("extraLightAreaRadius", time, easing, params);
+        addKeyframeForTrack("lightColor", time, easing, params);
+        addKeyframeForTrack("lightIntensity", time, easing, params);
+        addKeyframeForTrack("fogDensity", time, easing, params);
+        addKeyframeForTrack("fogColor", time, easing, params);
+        addKeyframeForTrack("fogScattering", time, easing, params);
         addKeyframeForTrack("baseHue", time, easing, params);
         addKeyframeForTrack("erosionTime", time, easing, params);
         addKeyframeForTrack("erosionStrength", time, easing, params);
@@ -379,6 +394,13 @@ public class AnimationManager {
             }, easing);
             case "extraLightIntensity" -> timeline.setKeyframe("extraLightIntensity", time, params.getExtraLightIntensity(), easing);
             case "extraLightAreaRadius" -> timeline.setKeyframe("extraLightAreaRadius", time, params.getExtraLightAreaRadius(), easing);
+            case "lightColor" -> timeline.setKeyframe("lightColor", time, new float[]{
+                    params.getLightR(), params.getLightG(), params.getLightB()
+            }, easing);
+            case "lightIntensity" -> timeline.setKeyframe("lightIntensity", time, params.getLightIntensity(), easing);
+            case "fogDensity" -> timeline.setKeyframe("fogDensity", time, params.getFogDensity(), easing);
+            case "fogColor" -> timeline.setKeyframe("fogColor", time, params.getFogColor().clone(), easing);
+            case "fogScattering" -> timeline.setKeyframe("fogScattering", time, params.getFogScattering(), easing);
             case "baseHue" -> timeline.setKeyframe("baseHue", time, new float[]{
                     params.getHueR(), params.getHueG(), params.getHueB()
             }, easing);
@@ -496,6 +518,25 @@ public class AnimationManager {
         }
         if (timeline.getTrack("extraLightAreaRadius").hasKeyframes()) {
             params.setExtraLightAreaRadius(timeline.getValue("extraLightAreaRadius"));
+        }
+
+        // Apply the sun's colour and strength, and the air
+        if (timeline.getTrack("lightColor").hasKeyframes()) {
+            float[] c = timeline.getValue("lightColor");
+            params.setLightColor(Math.max(0f, c[0]), Math.max(0f, c[1]), Math.max(0f, c[2]));
+        }
+        if (timeline.getTrack("lightIntensity").hasKeyframes()) {
+            params.setLightIntensity(Math.max(0f, timeline.<Float>getValue("lightIntensity")));
+        }
+        if (timeline.getTrack("fogDensity").hasKeyframes()) {
+            params.setFogDensity(Math.max(0f, timeline.<Float>getValue("fogDensity")));
+        }
+        if (timeline.getTrack("fogColor").hasKeyframes()) {
+            float[] c = timeline.getValue("fogColor");
+            params.setFogColor(Math.max(0f, c[0]), Math.max(0f, c[1]), Math.max(0f, c[2]));
+        }
+        if (timeline.getTrack("fogScattering").hasKeyframes()) {
+            params.setFogScattering(Math.max(-0.95f, Math.min(0.95f, timeline.<Float>getValue("fogScattering"))));
         }
 
         // Apply base hue
@@ -746,9 +787,12 @@ public class AnimationManager {
         // would otherwise stay, move this one on Play and be saved with it.
         if (config == null) config = new FractalConfig.AnimationConfig();
 
-        // Clear existing keyframes but keep track definitions
+        // Clear existing keyframes but keep track definitions. Each track goes back to its own interpolation
+        // (the camera's curve, a straight line for the others): the curves of the film loaded before would
+        // otherwise stay on the tracks this scene leaves empty, and the next keyframes set by hand follow them.
         for (var track : timeline.getTracks()) {
             track.clear();
+            track.setSplineInterpolation(SPLINE_BY_DEFAULT.contains(track.getName()));
         }
 
         // Apply timeline settings
@@ -789,6 +833,12 @@ public class AnimationManager {
             onFractalTypeChanged(params.getType(), params);
         }
 
+        // A scene without a film has nothing to play. Left playing, the timeline ran its empty seconds, the
+        // viewport kept in its moving preview all that time and the Play button on Pause.
+        if (!hasKeyframes()) timeline.pause();
+        // A film loaded while another plays goes on from its own beginning: the clock must not count against it
+        // the time its loading took.
+        lastPlaybackTime = 0;
         timeline.setCurrentTime(0);
         timelineWidget.refresh();
     }

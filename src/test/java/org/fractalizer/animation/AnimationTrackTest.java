@@ -149,4 +149,43 @@ class AnimationTrackTest {
         tl.removeTrack("fov");
         assertFalse(tl.hasTrack("fov"));
     }
+
+    /** A film that does not loop stops at its end. Play there starts it again: it would otherwise stop at once,
+     *  one frame later, and the film could only be seen again by rewinding first. */
+    @Test
+    void playAtTheEndOfAFilmThatDoesNotLoopStartsItAgain() {
+        Timeline tl = new Timeline(2.0, 30.0);
+        tl.play();
+        tl.update(1.5);
+        assertEquals(1.5, tl.getCurrentTime(), 1e-9);
+        tl.update(1.0);
+        assertFalse(tl.isPlaying(), "the film stops at its end");
+        assertEquals(2.0, tl.getCurrentTime(), 1e-9);
+
+        tl.play();
+        assertTrue(tl.isPlaying());
+        assertEquals(0.0, tl.getCurrentTime(), 1e-9, "Play at the end starts the film again");
+        tl.update(0.5);
+        assertTrue(tl.isPlaying(), "and the film goes on");
+        assertEquals(0.5, tl.getCurrentTime(), 1e-9);
+
+        tl.pause();
+        tl.play();
+        assertEquals(0.5, tl.getCurrentTime(), 1e-9, "Play in the middle goes on from there");
+    }
+
+    /** A film that loops never rests at its end: its time wraps, and Play after a pause goes on from where it was. */
+    @Test
+    void aFilmThatLoopsGoesRoundAndIsNotRewoundByPlay() {
+        Timeline tl = new Timeline(2.0, 30.0);
+        tl.setLooping(true);
+        tl.play();
+        tl.update(2.5);
+        assertTrue(tl.isPlaying());
+        assertEquals(0.5, tl.getCurrentTime(), 1e-9);
+        tl.pause();
+        tl.setCurrentTime(2.0);
+        tl.play();
+        assertEquals(2.0, tl.getCurrentTime(), 1e-9, "a loop is not rewound: its next step wraps");
+    }
 }

@@ -72,6 +72,16 @@ final class FilmPreset {
         put("camQuat", "float[]", at, List.of((double) q[0], (double) q[1], (double) q[2], (double) q[3]));
     }
 
+    /** Where the sun stands (the direction toward it), on the timeline's own track. */
+    void sun(double at, double[] direction) {
+        put("lightDir", "float[]", at, List.of(direction[0], direction[1], direction[2]));
+    }
+
+    /** A colour on the track of that name ("lightColor", "fogColor"). */
+    void colour(String track, double at, double[] rgb) {
+        put(track, "float[]", at, List.of(rgb[0], rgb[1], rgb[2]));
+    }
+
     /** A number on the track of that name ("Hybrid.step1.scale", "skyTime"...). */
     void key(String track, double at, double value) { put(track, "Float", at, value); }
 
@@ -99,7 +109,7 @@ final class FilmPreset {
             }
         }
         if (out.isEmpty() && List.of("oceanTime", "skyTime", "fov", "focalDistance", "aperture", "erosionTime",
-                "crystalTime", "mossTime", "extraLightIntensity").contains(key)) out.add(key);
+                "crystalTime", "mossTime", "extraLightIntensity", "lightIntensity", "fogDensity", "fogScattering").contains(key)) out.add(key);
         if (out.isEmpty()) throw new IllegalArgumentException("nothing in the scene has a parameter " + key);
         return out;
     }

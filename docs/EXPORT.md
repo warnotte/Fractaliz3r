@@ -158,9 +158,18 @@ Automatic MP4 creation via FFmpeg (H.265 HEVC) with `+faststart` for web optimiz
 
 A film is a preset: a `.frac` whose `animation` block holds the timeline. The shipped ones are named
 `FILM_*` and have their own tab in Presets & Chains (Ctrl+B): click one, press Play in the timeline,
-export it from the Export tab. Loading a scene without an animation empties the timeline.
+export it from the Export tab. Loading a scene without an animation empties the timeline, and so does
+loading a chain or a discovery, which have no film of their own (the film of the scene before stayed on
+them: its camera path, its sun, and it was saved with them); keyframes set by hand go the same way, and the
+status bar says that the timeline was emptied. A scene without a film also stops the film that was playing,
+which has nothing left to play; a film loaded while another plays goes on playing, from its own beginning.
+Play at the end of a film that does not loop starts it again, and the Play button follows the timeline
+whatever stopped it (a film that ended by itself left it on Pause). A panel that cannot show a value of the
+scene is named once in the status bar and the others are refreshed all the same (`Refreshable.refreshAll`):
+its exception used to leave a film's frame before it was drawn, at every frame, and would have left a scene
+half loaded, the film before it still on the timeline.
 
-- **No film without its preset.** The film harnesses (`DiveFilm`, `MorphFilm`, `FlightFilm`, `LaserSweep`)
+- **No film without its preset.** The film harnesses (`DiveFilm`, `MorphFilm`, `FlightFilm`, `RaysFilm`, `LaserSweep`)
   write the preset first, then render from it; `PresetFilm` renders any animated `.frac` the way the
   Export tab does. The application's export and the harness give the same pixels.
 - `FILM_REEL_*` are the shots of the social-network reel, `_V` the vertical ones: export those at
@@ -168,6 +177,18 @@ export it from the Export tab. Loading a scene without an animation empties the 
   formats need their own framing.
 - `tools/reel/montage.py framesDir outDir` cuts the exported shots together, with titles and a
   soundtrack synthesised by `tools/reel/music.py`: French and English, with and without music.
+- `FILM_RAYS_*` are the shots of the film of the sun's rays: a day inside the Cathedral (56 s, from dawn
+  to moonrise, the sun, its colour and the air moving on the timeline) and seven other worlds, each against
+  its own sun. 60 frames a second; export them at 2560x1440 with DLSS cleaning, 4 samples (without the
+  cleaning the air stays grainy). They play in the viewport as they are, with their rays: they are saved with
+  *Keep the air in the fast preview* (Quality), classic shading with the air, on any card. *DLSS while moving*
+  gives the path-traced image of the video instead; the coral star is too heavy for it and stays in its fast
+  preview, and so does the Endless Vault in a large viewport (see docs/RENDERING.md, *What plays in the
+  viewport*). `tools/reel/rays_montage.py out.mp4 fr|en|none shotDir[@first-last][#KEY] ...`
+  cuts their frames together: a dissolve between shots, a title, each world named once, the signature at
+  the end. `music=yes` has `tools/reel/rays_music.py` write the soundtrack (synthesised: a drone, a chord for
+  each shot that changes on the cut, bells picked from it), a `.wav` given instead is taken as it is, and
+  without either the film is silent. The run ends with the encoder's exit code.
 
 ---
 

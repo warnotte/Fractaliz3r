@@ -260,6 +260,12 @@ public class HeadlessRenderer {
 
         // Lighting
         applyFloat3Track(timeline, "lightDir", (v) -> params.setLightDirection(v[0], v[1], v[2]));
+        // The sun's colour and strength, and the air, as AnimationManager applies them
+        applyFloat3Track(timeline, "lightColor", (v) -> params.setLightColor(Math.max(0f, v[0]), Math.max(0f, v[1]), Math.max(0f, v[2])));
+        applyFloatTrack(timeline, "lightIntensity", (v) -> params.setLightIntensity(Math.max(0f, v)));
+        applyFloatTrack(timeline, "fogDensity", (v) -> params.setFogDensity(Math.max(0f, v)));
+        applyFloat3Track(timeline, "fogColor", (v) -> params.setFogColor(Math.max(0f, v[0]), Math.max(0f, v[1]), Math.max(0f, v[2])));
+        applyFloatTrack(timeline, "fogScattering", (v) -> params.setFogScattering(Math.max(-0.95f, Math.min(0.95f, v))));
         applyFloatTrack(timeline, "extraLightIntensity", params::setExtraLightIntensity);
         applyFloatTrack(timeline, "extraLightAreaRadius", params::setExtraLightAreaRadius);
 

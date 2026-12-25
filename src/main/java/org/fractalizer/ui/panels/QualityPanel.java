@@ -39,6 +39,7 @@ public class QualityPanel extends ScrollPane implements Refreshable {
     private EnhancedSlider qualitySlider;
     private EnhancedSlider previewScaleSlider;
     private CheckBox previewFastCheck;
+    private CheckBox previewFogCheck;
 
     // Shadows
     private EnhancedSlider shadowSoftnessSlider;
@@ -268,12 +269,24 @@ public class QualityPanel extends ScrollPane implements Refreshable {
             }
         });
 
-        Label previewInfo = new Label("Both apply only while you are moving.\nFull quality returns on its own when you stop.");
+        previewFogCheck = new CheckBox("Keep the air in the fast preview");
+        previewFogCheck.setTooltip(new Tooltip(
+            "The fast preview leaves the volumetric fog out, which costs its own march\n"
+            + "at every pixel. Ticked, a scene with air keeps it while it moves: the sun's\n"
+            + "rays stay in the image. The atmospheres of the Environment panel tick it."));
+        previewFogCheck.setOnAction(e -> {
+            if (!suppressRender) {
+                getParams().setPreviewFog(previewFogCheck.isSelected());
+                renderCallback.requestRender();
+            }
+        });
+
+        Label previewInfo = new Label("These apply only while you are moving.\nFull quality returns on its own when you stop.");
         previewInfo.getStyleClass().add("hint-label");
         previewInfo.setWrapText(true);
 
         box.getChildren().addAll(qualitySlider, infoLabel,
-                previewScaleSlider, previewFastCheck, previewInfo);
+                previewScaleSlider, previewFastCheck, previewFogCheck, previewInfo);
 
         TitledPane pane = new TitledPane("Quality Settings", box);
         pane.setExpanded(false);
@@ -874,6 +887,7 @@ public class QualityPanel extends ScrollPane implements Refreshable {
             qualitySlider.setValue(p.getQualityMultiplier());
             previewScaleSlider.setValue(p.getPreviewScale());
             previewFastCheck.setSelected(p.isPreviewFastShading());
+            previewFogCheck.setSelected(p.isPreviewFog());
 
             // Shadows
             shadowSoftnessSlider.setValue(p.getShadowSoftness());

@@ -1,4 +1,5 @@
 ALBEDO_039|NODE_GRAPH|
+AMMONITE_RAYS|NODE_GRAPH|The ammonite under water, the sun behind its coil
 BEAM_FOG|NODE_GRAPH|
 BEAM_SLAB|NODE_GRAPH|
 BONES|NODE_GRAPH|Benesi Mag Bulb under a storm, a warm sun and a blue lamp
@@ -9,8 +10,12 @@ CATHEDRAL_RAYS|NODE_GRAPH|Inside the Cathedral, under its vault: the sun comes t
 CAUSTIC_BALL|NODE_GRAPH|
 CAUSTIC_LENS|NODE_GRAPH|
 CORAL|NODE_GRAPH|Benesi Pine Tree on a calm sea at night
+CORAL_STAR_RAYS|NODE_GRAPH|The coral star under water, the sun through its branches
+CUBES_RAYS|NODE_GRAPH|Inside a swarm of cubes at dusk, a violet sun behind them
+CUBE_CRYSTALS_RAYS|NODE_GRAPH|Cube crystals at sunset, the sun caught between them
 ENDLESS_VAULT|NODE_GRAPH|A lattice of mirrors and an inversion, repeated: vaults within vaults
 ENDLESS_VAULT_RAYS|NODE_GRAPH|The Endless Vault with its inversion made once: a forest of loops, the sun behind it and rays through the dust
+FERN_RAYS|NODE_GRAPH|A fern against the sun at golden hour
 FILM_CATHEDRAL|NODE_GRAPH|24 s, 24 fps, wide. A flight, then the formula itself opens. 96 samples.
 FILM_CORAL|NODE_GRAPH|14 s, loops, 24 fps, wide. The coral melts as its formula twists, then blooms again. 32 samples.
 FILM_HYBRID_BOXBULB|NODE_GRAPH|12 s, 30 fps, wide. A dive into the BoxBulb. 24 samples.
@@ -21,6 +26,14 @@ FILM_NOEL|CUSTOM_SHADER|32 s, loops, 60 fps, wide. A forest under the aurora, it
 FILM_NOEL_MAKING|CUSTOM_SHADER|18.5 s, 60 fps, wide. How the fir of FILM_NOEL is made: a trunk, its branches, theirs, the firs at their ends, then the snow, the balls and the lights. The sliders grow and dress of its formula do it. 4 samples with DLSS cleaning, 64 without.
 FILM_NOEL_V|CUSTOM_SHADER|32 s, loops, 60 fps, vertical 1080x1920. A forest under the aurora, its great fir, the firs that are its branches, and a ball that holds the same forest. 4 samples with DLSS cleaning, 64 without.
 FILM_PRISM_GEM|NODE_GRAPH|12 s, loops, 30 fps, wide. A glass gem whose power goes from 5 to 9. 48 samples.
+FILM_RAYS_CATHEDRAL|NODE_GRAPH|56 s, 60 fps, wide. A day of light inside the Cathedral: dawn through a slit, the cross of light, the hall of rays, sunset under the arch, then the moon rises and the formula breathes. It plays in the viewport with its rays (the fast preview); tick DLSS while moving (Quality) for the path-traced image of the video.
+FILM_RAYS_CELL120|NODE_GRAPH|8 s, 60 fps, wide. Into the 120-cell against the sun: a ray through every cell. It plays in the viewport with its rays (the fast preview); tick DLSS while moving (Quality) for the path-traced image of the video.
+FILM_RAYS_CORAL|NODE_GRAPH|8 s, 60 fps, wide. The coral star under water, the sun through its branches. 8 s a frame at 1440p. It plays in the viewport with its rays (the fast preview); too heavy for DLSS while moving: export it to see it as the video shows it.
+FILM_RAYS_CUBES|NODE_GRAPH|8 s, 60 fps, wide. Into the swarm of cubes while they turn, a violet sun behind them. It plays in the viewport with its rays (the fast preview); tick DLSS while moving (Quality) for the path-traced image of the video.
+FILM_RAYS_HONEYCOMB|NODE_GRAPH|8 s, 60 fps, wide. Inside the hyperbolic honeycomb at golden hour, the sun caught in the lattice. It plays in the viewport with its rays (the fast preview); tick DLSS while moving (Quality) for the path-traced image of the video.
+FILM_RAYS_SHELLS|NODE_GRAPH|8 s, 60 fps, wide. The nested shells against a setting sun. It plays in the viewport with its rays (the fast preview); tick DLSS while moving (Quality) for the path-traced image of the video.
+FILM_RAYS_SNOW|NODE_GRAPH|12 s, 60 fps, wide. A snow crystal unfurls in front of the moon: spirals, then ferns, then the crystal. It plays in the viewport with its rays (the fast preview); tick DLSS while moving (Quality) for the path-traced image of the video.
+FILM_RAYS_VAULT|NODE_GRAPH|9 s, 60 fps, wide. Through the Endless Vault, across the shafts of its sun. 3 s a frame at 1440p. It plays in the viewport with its rays (the fast preview); with DLSS while moving ticked (Quality), path traced at about 12 images a second in the window as it opens; export it to see it as the video shows it.
 FILM_REEL_BONES|NODE_GRAPH|Shot of the reel: the bones twist under the storm. 4 s, 24 fps, wide 1920x1080, 28 samples.
 FILM_REEL_BONES_V|NODE_GRAPH|Shot of the reel: the bones twist under the storm. 4 s, 24 fps, vertical 1080x1920, 28 samples.
 FILM_REEL_CORAL|NODE_GRAPH|Shot of the reel: the coral melts. 6 s, 24 fps, wide 1920x1080, 20 samples.
@@ -33,11 +46,14 @@ FILM_REEL_PORTAL|NODE_GRAPH|Shot of the reel: a spin into the rings. 6 s, 24 fps
 FILM_REEL_PORTAL_V|NODE_GRAPH|Shot of the reel: a spin into the rings. 6 s, 24 fps, vertical 1080x1920, 16 samples.
 FILM_REEL_RINGS|NODE_GRAPH|Shot of the reel: the machine opens and closes. 8 s, 24 fps, wide 1920x1080, 16 samples.
 FILM_REEL_RINGS_V|NODE_GRAPH|Shot of the reel: the machine opens and closes. 8 s, 24 fps, vertical 1080x1920, 16 samples.
+GARLAND_RAYS|NODE_GRAPH|The spiral garland against a setting sun
 HIVE|NODE_GRAPH|The hexagonal honeycomb {6,3,3}: walls of hexagons that bend away for ever
 HUNDRED_CELLS|NODE_GRAPH|The 120-cell, a solid of four dimensions made of 120 dodecahedra, seen in ours
+HUNDRED_CELLS_RAYS|NODE_GRAPH|The 120-cell from inside its outer cells, the sun behind it: a ray through every cell
 HYBRID_BOXBULB|NODE_GRAPH|
 HYBRID_ROTOBOX|NODE_GRAPH|
 HYPERBOLIC|NODE_GRAPH|Inside the honeycomb of dodecahedra {5,3,4}: an endless lattice of hyperbolic space
+HYPERBOLIC_RAYS|NODE_GRAPH|Inside the hyperbolic honeycomb at golden hour, the sun caught in the lattice
 JADE|NODE_GRAPH|Mandelbulb seen very close, light through the matter
 JULIA_BULB_ABYSS|MANDELBULB|
 JULIA_BULB_CORAL|MANDELBULB|
@@ -55,7 +71,9 @@ MANDELBOX_LEDGE|MANDELBOX|
 MENGER_WALL|MENGER_SPONGE|
 MIRROR_GLASS|NODE_GRAPH|Test scene for reflection and refraction: a mirror ball and a glass ball on a slab, a Mandelbulb behind them. Path tracing on; in classic shading the mirror shows as a dark ball and the glass as an opaque one.
 MOLECULE|NODE_GRAPH|Three shells of a hyperbolic honeycomb, twisted
+MOLECULE_RAYS|NODE_GRAPH|Inside the twisted molecule by moonlight
 NAUTILUS|NODE_GRAPH|Quaternion Julia before islands made of other formulas
+NESTED_SHELLS_RAYS|NODE_GRAPH|The nested shells against a setting sun, its light through every ring
 NODE_COOL1|NODE_GRAPH|
 NODE_COOL2|NODE_GRAPH|
 NODE_COOL3|NODE_GRAPH|
@@ -69,6 +87,7 @@ PRISM_GEM|NODE_GRAPH|
 PRISM_LENS|NODE_GRAPH|
 REEF|NODE_GRAPH|Benesi Pine Tree seen under water
 RINGS|NODE_GRAPH|Kali Bulb and its debris, all of it the formula
+SNOW_CRYSTAL_RAYS|NODE_GRAPH|The snow crystal in front of the moon
 SPORE|NODE_GRAPH|Spherical mirrors around a ball: a sphere packing
 TENTACLES|NODE_GRAPH|The same group, leaning: its spirals uncurl
 TEST_CSG|NODE_GRAPH|
@@ -81,3 +100,4 @@ TEST_SPOTLIGHT|NODE_GRAPH|
 TEST_TILT_SHIFT|NODE_GRAPH|
 TEST_TRANSFORMS|NODE_GRAPH|
 TEST_WATER_FOG|NODE_GRAPH|
+TETRA_RAYS|NODE_GRAPH|The rotated tetrahedra at golden hour, the sun through their clusters

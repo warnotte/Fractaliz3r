@@ -381,7 +381,7 @@ public class EnvironmentPanel extends ScrollPane implements Refreshable {
             fogEnabledCheck.setSelected(p.isVolumetricFogEnabled());
             fogDensitySlider.setValue(p.getFogDensity());
             float[] fc = p.getFogColor();
-            fogColorPicker.setValue(javafx.scene.paint.Color.color(fc[0], fc[1], fc[2]));
+            fogColorPicker.setValue(Refreshable.shown(fc[0], fc[1], fc[2]));
             fogScatteringSlider.setValue(p.getFogScattering());
         } finally {
             suppressRender = before;
@@ -402,28 +402,30 @@ public class EnvironmentPanel extends ScrollPane implements Refreshable {
             fogEnabledCheck.setSelected(p.isVolumetricFogEnabled());
             fogDensitySlider.setValue(p.getFogDensity());
             float[] fc = p.getFogColor();
-            fogColorPicker.setValue(javafx.scene.paint.Color.color(fc[0], fc[1], fc[2]));
+            fogColorPicker.setValue(Refreshable.shown(fc[0], fc[1], fc[2]));
             fogScatteringSlider.setValue(p.getFogScattering());
             fogStepsSlider.setValue(p.getFogSteps());
             fogHaloCheck.setSelected(p.isFogHalo());
 
             oceanEnabledCheck.setSelected(p.isOceanEnabled());
             oceanHeightSlider.setValue(p.getOceanHeight());
-            oceanColorPicker.setValue(javafx.scene.paint.Color.color(p.getOceanColorR(), p.getOceanColorG(), p.getOceanColorB()));
+            oceanColorPicker.setValue(Refreshable.shown(p.getOceanColorR(), p.getOceanColorG(), p.getOceanColorB()));
             oceanWaveScaleSlider.setValue(p.getOceanWaveScale());
             oceanWaveHeightSlider.setValue(p.getOceanWaveHeight());
             oceanSpeedSlider.setValue(p.getOceanSpeed());
             oceanTimeSlider.setValue(p.getOceanTime());
             oceanClaritySlider.setValue(p.getOceanClarity());
 
-            // Re-sync engine state if needed
-            rotationSlider.setValue(Math.toDegrees(engine.getEnvRotation()));
-            lightingMixSlider.setValue(engine.getEnvLightingMix() * 100.0);
-            
-            if (engine.isEnvMapLoaded()) {
-                statusLabel.setText("HDRI map loaded");
-            } else {
-                statusLabel.setText("Using procedural sky");
+            // Re-sync engine state if needed (a panel built without an engine, as the tests build it, has no map to show)
+            if (engine != null) {
+                rotationSlider.setValue(Math.toDegrees(engine.getEnvRotation()));
+                lightingMixSlider.setValue(engine.getEnvLightingMix() * 100.0);
+
+                if (engine.isEnvMapLoaded()) {
+                    statusLabel.setText("HDRI map loaded");
+                } else {
+                    statusLabel.setText("Using procedural sky");
+                }
             }
         } finally {
             this.suppressRender = false;

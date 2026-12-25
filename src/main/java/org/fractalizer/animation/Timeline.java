@@ -226,6 +226,12 @@ public class Timeline {
 
     public void play() {
         if (!playing) {
+            // At the end of a film that does not loop, Play starts it again: its next step would stop it at
+            // once, and the film could only be seen again by rewinding first.
+            if (!looping && currentTime >= duration) {
+                currentTime = 0;
+                notifyTimeChange();
+            }
             playing = true;
             notifyPlayStateChange();
         }

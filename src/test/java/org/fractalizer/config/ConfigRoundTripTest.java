@@ -42,6 +42,7 @@ class ConfigRoundTripTest {
         written.getCamera().setPosition(1.000000012345678, -0.5000000098765432, 0.25000000123);
         written.setPreviewScale(0.31f);
         written.setPreviewFastShading(false);
+        written.setPreviewFog(true);
         written.setNebulaColor(0.11f, 0.22f, 0.33f);
         written.setNebulaTint(0.77f);
         written.setJuliaCx(0.41f);
@@ -109,6 +110,7 @@ class ConfigRoundTripTest {
         assertEquals(0.37f, reloaded.getOceanClarity(), 1e-6f, "oceanClarity");
         assertEquals(written.getPreviewScale(), reloaded.getPreviewScale(), "previewScale");
         assertEquals(written.isPreviewFastShading(), reloaded.isPreviewFastShading(), "previewFastShading");
+        assertTrue(reloaded.isPreviewFog(), "previewFog");
         assertEquals(written.getMaterialType(), reloaded.getMaterialType(), "materialType");
         assertEquals(written.getIor(), reloaded.getIor(), "ior");
         assertEquals(written.isDispersionEnabled(), reloaded.isDispersionEnabled(), "dispersionEnabled");

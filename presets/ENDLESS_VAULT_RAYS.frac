@@ -26,6 +26,7 @@
     "qualityMultiplier": 1.0,
     "previewScale": 0.5,
     "previewFastShading": true,
+    "previewFog": true,
     "renderMode": 0,
     "shadowSoftness": 16.0,
     "shadowSteps": 128,

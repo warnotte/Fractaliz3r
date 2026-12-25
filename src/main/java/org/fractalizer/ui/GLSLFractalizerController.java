@@ -415,7 +415,7 @@ public class GLSLFractalizerController implements RenderController {
         float coneTan = params.isConeTracingEnabled() ? (float) Math.tan(params.getFov() * 0.5) : 0f;
         return new SceneSnapshot(key, source, defines, uniforms, coneTan, ssbo, lights,
                 viewportWidth, viewportHeight, params.getPreviewScale(), params.isPreviewFastShading(),
-                previewSamples, fullSamples, causticsActive(params) ? params.getCausticPhotons() : 0, fallbacks);
+                params.isPreviewFog(), previewSamples, fullSamples, causticsActive(params) ? params.getCausticPhotons() : 0, fallbacks);
     }
 
     /** The scene as it stands now, frozen, to be written as Shadertoy's three tabs by whoever
@@ -1450,7 +1450,7 @@ public class GLSLFractalizerController implements RenderController {
             // Volumetric Fog
             uniforms.put("volumetricFogEnabled", params.isVolumetricFogEnabled() ? 1 : 0);
             uniforms.put("fogDensity", params.getFogDensity());
-            uniforms.put("fogColor", params.getFogColor());
+            uniforms.put("fogColor", params.getFogColor().clone());   // the scene's own array is written in place (a film's track)
             uniforms.put("fogScattering", params.getFogScattering());
             uniforms.put("fogSteps", params.getFogSteps());
             uniforms.put("fogHalo", params.isFogHalo() ? 1 : 0);

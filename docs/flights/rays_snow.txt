@@ -1,0 +1,12 @@
+# The snow crystal in front of the moon: it unfurls over the first eight seconds (Branches: branch size and curl,
+# step4.scale and step4.rotX, on every waypoint), the camera turning about it and rolling.
+#   RaysFilm presets/SNOW_CRYSTAL_RAYS.frac out/rays_snow 960x540 0 12 60 docs/flights/rays_snow.txt name=RAYS_SNOW bloom=0.2 vignette=0.25 ease=0
+1.90779 0.93902 -2.36747  0.00000 0.00000 0.00000  suncol=1.000,0.860,0.620 strength=7.000 air=0.0943 scatter=0.800 aircol=1.000,0.930,0.800 atmo=MOONLIGHT sunw=-0.62476,-0.17826,0.76020 roll=0.000 step4.scale=0.15 step4.rotX=40
+1.71167 0.91499 -2.37968  0.00000 0.00000 0.00000  sunw=-0.57995,-0.18161,0.79415 roll=5.625 step4.scale=0.17743 step4.rotX=36.343
+1.52041 0.88791 -2.37871  0.00000 0.00000 0.00000  sunw=-0.53334,-0.18401,0.82565 roll=11.250 step4.scale=0.24414 step4.rotX=27.449
+1.33486 0.85802 -2.36503  0.00000 0.00000 0.00000  sunw=-0.48505,-0.18545,0.85459 roll=16.875 step4.scale=0.32674 step4.rotX=16.435
+1.15584 0.82560 -2.33920  0.00000 0.00000 0.00000  sunw=-0.43526,-0.18594,0.88089 roll=22.500 step4.scale=0.40186 step4.rotX=6.4187
+0.98410 0.79091 -2.30179  0.00000 0.00000 0.00000  sunw=-0.38413,-0.18545,0.90446 roll=28.125 step4.scale=0.44612 step4.rotX=0.51708
+0.82036 0.75425 -2.25344  0.00000 0.00000 0.00000  sunw=-0.33180,-0.18401,0.92523 roll=33.750 step4.scale=0.45 step4.rotX=0
+0.66527 0.71588 -2.19481  0.00000 0.00000 0.00000  sunw=-0.27846,-0.18161,0.94312 roll=39.375 step4.scale=0.45 step4.rotX=0
+0.51946 0.67610 -2.12663  0.00000 0.00000 0.00000  sunw=-0.22428,-0.17826,0.95808 roll=45.000 step4.scale=0.45 step4.rotX=0
