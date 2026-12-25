@@ -682,7 +682,8 @@ Variance-based convergence detection that skips already-converged pixels during 
    (`NODE_COOL4`, `NODE_CORNEL`).
    **Sun rays** are this fog and nothing more: the sun in front of the camera, seen through the openings of a structure
    the camera is inside. `CATHEDRAL` from waypoints 11, 17 and 19 of `docs/flights/cathedral.txt`, the sun at (right
-   0.585, up 0.6, forward 1) from the camera, intensity 7, `fogScattering` 0.8, density 0.3. A density of 0.7 lets nothing
+   0.585, up 0.6, forward 1) from the camera, intensity 7, `fogScattering` 0.8, density 0.3: the presets
+   `CATHEDRAL_CROSS` (waypoint 11) and `CATHEDRAL_RAYS` (waypoint 17, density 0.7). A density of 0.7 lets nothing
    be seen past 3 units and burns the opening the sun is behind. Around an object under an open sky the same settings
    give a white veil (`BONES`, `CORAL`, `NAUTILUS`): there is nothing for the light to be cut by.
 2. **Procedural Environments**: Dynamic sky types (Clouds, Space, Ocean, Studio, Aurora) with spatial parallax based on camera movement.

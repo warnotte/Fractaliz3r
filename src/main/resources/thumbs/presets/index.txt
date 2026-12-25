@@ -4,6 +4,8 @@ BEAM_SLAB|NODE_GRAPH|
 BONES|NODE_GRAPH|Benesi Mag Bulb under a storm, a warm sun and a blue lamp
 CAGED_STAR|NODE_GRAPH|Inside a hollowed Menger Sponge, lit by the star at its centre
 CATHEDRAL|NODE_GRAPH|
+CATHEDRAL_CROSS|NODE_GRAPH|Inside the Cathedral, the sun behind two slits: a cross of light in the dust
+CATHEDRAL_RAYS|NODE_GRAPH|Inside the Cathedral, under its vault: the sun comes through in rays
 CAUSTIC_BALL|NODE_GRAPH|
 CAUSTIC_LENS|NODE_GRAPH|
 CORAL|NODE_GRAPH|Benesi Pine Tree on a calm sea at night

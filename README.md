@@ -81,6 +81,9 @@ builds colonnades, coffered vaults and rose windows open to the sky, path traced
 the camera comes from outside along a curve that a shortest-path search found through the free
 space of the estimator, stops in the nave, and the formula's scale then moves, so the building
 opens to the sky and closes again (`FlightFilm`, one still export per frame).
+Two more presets stand inside it with the sun in front of the camera and the air made visible, so
+the light comes through the openings in rays: [`CATHEDRAL_RAYS.frac`](presets/CATHEDRAL_RAYS.frac)
+and [`CATHEDRAL_CROSS.frac`](presets/CATHEDRAL_CROSS.frac).
 
 ![A white beam entering a glass prism in fog and leaving it as a fan of colour that lands on the floor as a spectrum](docs/gallery/prism_beam.jpg)
 
