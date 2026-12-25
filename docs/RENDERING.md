@@ -669,6 +669,22 @@ Variance-based convergence detection that skips already-converged pixels during 
 ## Cinematic Rendering Pipeline
 
 1. **Volumetric Fog & God Rays**: Physically-based scattering with Henyey-Greenstein phase function and shadow-aware light accumulation.
+   The samples of the fog along a camera ray (`computeVolumetricFog`: `fogSteps` of them, one shadow march each) are
+   placed evenly in what the fog has taken from the ray so far, `1 - exp(-density d)`, and each counts the same. Until
+   2026-12-25 they were placed evenly in distance, half a step in. A ray that meets nothing is 100 units long, so its 32
+   samples stood 3 units apart and the first one 1.5 to 4.7 units from the camera, when a fog of density 0.7 gives two
+   thirds of its light in the first 1.5: a hole onto the sky came out black where those two or three samples fell in
+   shadow, and an object stood out as a pale shape on a darker sky. Measured from inside `CATHEDRAL` (640x360, 32 spp,
+   `GalleryRender`, the scene saved with `fogSteps` 32 and 2048): the mean difference between the two over the sky's
+   pixels went from 0.033 to 0.0055 of the range at density 0.7 and from 0.0078 to 0.0014 at 0.25, for the same render
+   time. The thirteen shipped presets with fog, before and after at 960x540: those lit by a beam alone are the same
+   image; where the sun lights the fog the background is lighter by 1 to 3 levels of 255 on average, 16 at most
+   (`NODE_COOL4`, `NODE_CORNEL`).
+   **Sun rays** are this fog and nothing more: the sun in front of the camera, seen through the openings of a structure
+   the camera is inside. `CATHEDRAL` from waypoints 11, 17 and 19 of `docs/flights/cathedral.txt`, the sun at (right
+   0.585, up 0.6, forward 1) from the camera, intensity 7, `fogScattering` 0.8, density 0.3. A density of 0.7 lets nothing
+   be seen past 3 units and burns the opening the sun is behind. Around an object under an open sky the same settings
+   give a white veil (`BONES`, `CORAL`, `NAUTILUS`): there is nothing for the light to be cut by.
 2. **Procedural Environments**: Dynamic sky types (Clouds, Space, Ocean, Studio, Aurora) with spatial parallax based on camera movement.
    The **aurora** (`skyType` 6, `renderAurora` in common.glsl) is a night sky with curtains of light. A curtain stands
    on a line that winds over the ground, the zero of a slowly moving field; a ray meets it where the field changes

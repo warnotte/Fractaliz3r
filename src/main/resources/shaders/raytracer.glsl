@@ -1159,25 +1159,34 @@ vec3 computeVolumetricFog(Ray ray, float hitDist, vec3 surfaceColor, out float e
     extinction = 1.0;
     if (volumetricFogEnabled == 0 || fogDensity <= 0.0) return surfaceColor;
 
-    float volAccum = 0.0;
-    float stepSize = hitDist / float(fogSteps);
     vec3 light = normalize(lightDir);
     float phase = phaseHG(dot(ray.direction, light), fogScattering);
-    
+
     uint seed = initRandom(gl_FragCoord.xy, sampleIndex);
-    float offset = random(seed) * stepSize;
-    
+    float offset = random(seed);
+
+    // The samples are placed evenly in what the fog has taken from the ray so far
+    // (1 - exp(-density d)), which is where its light comes from, and each then counts the
+    // same. They used to be placed evenly in distance, half a step in: a ray that meets
+    // nothing is 100 units long, so its 32 samples stood 3 units apart and the first one 1.5
+    // to 4.7 units from the camera, when a fog of density 0.7 gives two thirds of its light in
+    // the first 1.5. The sky came out with a third of the fog a surface in front of it had
+    // (an object stood out as a pale shape on a darker sky), and black where those two or three
+    // samples fell in shadow.
+    float thickness = hitDist * fogDensity;
+    extinction = exp(-thickness);
+    float taken = thickness < 1e-3 ? thickness * (1.0 - 0.5 * thickness) : 1.0 - extinction;
+    float lit = 0.0;
     for (int i = 0; i < fogSteps; i++) {
-        float d = (float(i) + 0.5) * stepSize + offset;
-        if (d > hitDist) break;
-        
+        float x = (float(i) + offset) / float(fogSteps) * taken;
+        float d = (x < 1e-3 ? x * (1.0 + 0.5 * x) : -log(max(1.0 - x, 1e-20))) / fogDensity;
+
         vec3 p = ray.origin + ray.direction * d;
         float shadowBias = surfaceBias(d);
-        float sh = calcShadow(p, light, shadowBias, 10.0);
-        volAccum += sh * exp(-d * fogDensity) * stepSize;
+        lit += calcShadow(p, light, shadowBias, 10.0);
     }
-    
-    extinction = exp(-hitDist * fogDensity);
+    float volAccum = lit / float(fogSteps) * taken / fogDensity;
+
     vec3 volumetricLight = lightColor * lightIntensity * fogColor * phase * volAccum * fogDensity;
 
 #ifdef EXTRA_BEAM
