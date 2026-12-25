@@ -243,13 +243,27 @@ layout(std430, binding = 6) readonly buffer MaterialBuffer {
 #### UI
 
 - **Color:** Purple (`#9C27B0`) in tree canvas
-- **Detail panel:** Material Type ComboBox, Color Mode ComboBox (Fractal Colors/Solid Color/Color Tint), ColorPicker, CheckBox+Slider pairs for roughness/metallic/ior/emission
+- **Detail panel:** Material Type ComboBox, Color Mode ComboBox (Fractal Colors/Solid Color/Color Tint), ColorPicker, CheckBox+Slider pairs for roughness/metallic/ior/emission, a "Hide from the camera" box
 - **Toolbar:** "Wrap Material" button
 - **Context menu:** "Wrap in Material" option
 
 #### Animation
 
 7 animatable parameters: `colorR`, `colorG`, `colorB`, `roughness`, `metallic`, `ior`, `emission`. Color: purple in timeline.
+
+#### Hidden from the camera
+
+`hideFromCamera` (the "Hide from the camera" box; saved only when set) makes a light whose source is not drawn: the
+wrapped object is absent for the rays of the eye and for those toward the sun (it is not seen and casts no shadow),
+and present for rays that have bounced, so what it emits still lights the scene. The compiler gives the child a
+distance of `1e10` unless `gRayKind == RAY_BOUNCED`, and emits `#define HIDES_FROM_EYE` with the ray kinds
+(`RAY_KINDS`); under that define the raytracer marches the ray drawn toward an emitter as a bounced one, so the
+lamp is still found, and sets the kind where it did not (the classic path loop, the depth march after the path).
+A graph that hides nothing compiles as before, to the character. It is a path tracing feature: in the classic
+shading and in the photon pass the object is simply absent. Changing the box is a structural change (a compile).
+Measured on `ENDLESS_VAULT`, `ENDLESS_VAULT_RAYS` and `CAGED_STAR` (960x540, 32 spp): nothing hidden, the image is
+the same to the pixel as before the feature existed; hidden, the emitter is gone and the scene keeps its light
+(the vault's mean level 52.7 against 52.1).
 
 ---
 
@@ -926,7 +940,7 @@ Recursive serialization:
 | `"csg"` | `op` (enum name), `blend`, `left` (recursive), `right` (recursive) |
 | `"transform"` | `mode` (enum name), `axis`, `offset` (3-array), `rotation` (3-array), `scale`, `frequency`, `child` (recursive) |
 | `"effect"` | `effectType` (enum name), `strength`, `time`, `scale`, `erosionType`, `sharpness`, `child` (recursive) |
-| `"material"` | `materialType` (int), `colorR`, `colorG`, `colorB`, `roughness`, `metallic`, `ior`, `emission`, `child` (recursive) |
+| `"material"` | `materialType` (int), `colorR`, `colorG`, `colorB`, `roughness`, `metallic`, `ior`, `emission`, `hideFromCamera` (only when true), `child` (recursive) |
 
 All nodes store `name` (stable identifier) and `type` (discriminator).
 

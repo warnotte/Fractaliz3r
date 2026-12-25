@@ -67,6 +67,23 @@ class FloatFloatSourceTest {
         }
     }
 
+    /** The hidden object's distance depends on the kind of ray: a global the translation must leave as it is. */
+    @Test
+    void aGraphWithALampHiddenFromTheCameraTranslates() throws Exception {
+        org.fractalizer.graph.MaterialNode lamp = new org.fractalizer.graph.MaterialNode(
+                new org.fractalizer.graph.PrimitiveNode(org.fractalizer.graph.PrimitiveNode.PrimitiveType.SPHERE));
+        lamp.setEmission(20f);
+        lamp.setColorMode(org.fractalizer.graph.MaterialNode.COLOR_SOLID);
+        lamp.setHideFromCamera(true);
+        String scene = new org.fractalizer.graph.GraphCompiler().compile(new org.fractalizer.graph.CSGNode(
+                org.fractalizer.graph.CSGNode.Op.UNION, new org.fractalizer.graph.FractalNode(FractalType.MANDELBULB), lamp));
+        String common = common();
+        String block = FloatFloatSource.build(common, scene);
+        assertNotNull(block, FloatFloatSource.lastError());
+        assertTrue(block.contains("gRayKind != RAY_BOUNCED"), "the hidden distance keeps its test on the kind of ray");
+        assertNotNull(DeepSource.build(common, scene), "and in double");
+    }
+
     @Test
     void everyHybridChainTranslates() throws Exception {
         String common = common();

@@ -83,7 +83,10 @@ space of the estimator, stops in the nave, and the formula's scale then moves, s
 opens to the sky and closes again (`FlightFilm`, one still export per frame).
 Two more presets stand inside it with the sun in front of the camera and the air made visible, so
 the light comes through the openings in rays: [`CATHEDRAL_RAYS.frac`](presets/CATHEDRAL_RAYS.frac)
-and [`CATHEDRAL_CROSS.frac`](presets/CATHEDRAL_CROSS.frac).
+and [`CATHEDRAL_CROSS.frac`](presets/CATHEDRAL_CROSS.frac). The Environment panel's **Atmosphere**
+buttons give any view such a light in one click (Sun rays, Golden hour, Sunset, Moonlight,
+Underwater), and a lamp can light a scene without being drawn (*Hide from the camera* on a
+Material node).
 
 ![A white beam entering a glass prism in fog and leaving it as a fan of colour that lands on the floor as a spectrum](docs/gallery/prism_beam.jpg)
 

@@ -378,7 +378,8 @@
               "rounding": 0.0,
               "shell": 0.0
             }
-          }
+          },
+          "hideFromCamera": true
         }
       },
       "right": {
@@ -420,7 +421,8 @@
             "rounding": 0.0,
             "shell": 0.0
           }
-        }
+        },
+        "hideFromCamera": true
       }
     }
   },

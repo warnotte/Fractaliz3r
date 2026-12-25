@@ -68,7 +68,7 @@ public class GraphCompiler {
             sb.append(generateMaterialSSBODeclaration());
         }
 
-        if (asks("gRayKind")) {
+        if (asks("gRayKind") || hidesFromCamera()) {
             sb.append("""
                     #define RAY_KINDS
                     // what kind of ray the point asked about is on; one to the sun starts at gRayFrom
@@ -80,6 +80,10 @@ public class GraphCompiler {
 
                     """);
         }
+        // a material hidden from the camera: the raytracer then says which rays are the eye's in
+        // every march (the legacy path tracer, the depth after the path) and lets the ray drawn
+        // toward an emitter find it
+        if (hidesFromCamera()) sb.append("#define HIDES_FROM_EYE\n\n");
 
         // Phase 2: Load, strip, and preprocess each leaf shader
         for (LeafInfo leaf : leaves) {
@@ -529,6 +533,11 @@ public class GraphCompiler {
      *  point it is asked about is on: the eye's ({@code RAY_OF_EYE}), one that has bounced ({@code
      *  RAY_BOUNCED}: less detail will do) or one from {@code gRayFrom}, in the world's space like
      *  {@code camPos}, to the sun ({@code RAY_TO_SUN}: it may let the light through what it shows). */
+    /** Whether a material node of the graph is hidden from the camera. */
+    private boolean hidesFromCamera() {
+        return materials.stream().anyMatch(mi -> mi.node().isHideFromCamera());
+    }
+
     private boolean asks(String name) {
         return customSources().anyMatch(s -> s.contains(name));
     }
@@ -1113,6 +1122,15 @@ public class GraphCompiler {
                 if (mi.node == mn) { index = mi.index; break; }
             }
             sb.append("    _matId = ").append(index).append("; // ").append(mn.id).append("\n");
+        }
+        if (mn.isHideFromCamera()) {
+            // not there for the eye's rays nor the sun's: as far as anything can be, so that no union
+            // picks it; there for a ray that has bounced (it finds the light by chance, weighted
+            // against the draw) and for the one drawn toward it (sampleEmitter)
+            String hidden = "_hid_" + mn.id;
+            sb.append("    float ").append(hidden).append(" = gRayKind != RAY_BOUNCED ? 1e10 : ")
+              .append(child.distVar()).append(";\n");
+            return new DEResult(hidden, child.winnerExpr(), child.factorsExpr());
         }
         return new DEResult(child.distVar(), child.winnerExpr(), child.factorsExpr());
     }

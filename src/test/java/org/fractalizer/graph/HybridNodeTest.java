@@ -262,6 +262,20 @@ class HybridNodeTest {
         assertEquals(1, t.getAxis()); assertEquals(7, t.getCount()); assertEquals(0.7f, t.getDist());
         assertEquals(2, t.getIterStart()); assertEquals(9, t.getIterEnd()); assertEquals(3, t.getIterEvery());
         assertTrue(t.isGated());
+
+        // A step whose type is made once by default, set to every pass: that is not "gated", and it
+        // used not to be written, so it came back as made once (another shape altogether).
+        HybridNode vault = new HybridNode();
+        vault.getSteps().clear();
+        Step invert = new Step(StepType.INVERT_AT);
+        assertEquals(1, invert.getIterEnd(), "made once by default");
+        invert.setIterEnd(HybridNode.ITER_ALL);
+        vault.getSteps().add(invert);
+        HybridNode vaultBack = assertInstanceOf(HybridNode.class, FractalConfig.deserializeGraphNode(FractalConfig.serializeGraphNode(vault)));
+        assertEquals(HybridNode.ITER_ALL, vaultBack.getSteps().get(0).getIterEnd(), "every pass, as saved");
+        Step once = new Step(StepType.INVERT_AT);
+        vault.getSteps().set(0, once);
+        assertEquals(1, assertInstanceOf(HybridNode.class, FractalConfig.deserializeGraphNode(FractalConfig.serializeGraphNode(vault))).getSteps().get(0).getIterEnd());
         assertEquals(original.getMaxIterations(), back.getMaxIterations());
         assertEquals(original.getBailout(), back.getBailout());
         assertEquals(original.getDeMode(), back.getDeMode());

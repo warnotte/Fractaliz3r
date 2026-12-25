@@ -1073,8 +1073,13 @@ public class FractalConfig {
                 sm.put("axis", st.getAxis());
                 sm.put("count", st.getCount());
                 // Only written when set, so a chain saved before gating existed reads
-                // back unchanged and a step that runs every iteration stays compact.
-                if (st.isGated()) {
+                // back unchanged and a step that runs every iteration stays compact. "Set" is
+                // against what a new step of this type has: Invert Around is made once by default,
+                // and one set to every pass was not written, so it was read back as made once
+                // (the Endless Vault saved from the app came back as another shape).
+                HybridNode.Step fresh = new HybridNode.Step(st.getType());
+                if (st.isGated() || st.getIterStart() != fresh.getIterStart()
+                        || st.getIterEnd() != fresh.getIterEnd() || st.getIterEvery() != fresh.getIterEvery()) {
                     sm.put("iterStart", st.getIterStart());
                     sm.put("iterEnd", st.getIterEnd());
                     sm.put("iterEvery", st.getIterEvery());
@@ -1108,6 +1113,7 @@ public class FractalConfig {
             map.put("metallic", (double) mn.getMetallic());
             map.put("ior", (double) mn.getIor());
             map.put("emission", (double) mn.getEmission());
+            if (mn.isHideFromCamera()) map.put("hideFromCamera", true);
             map.put("child", serializeGraphNode(mn.getChild()));
         } else if (node instanceof TransformNode tn) {
             map.put("type", "transform");
@@ -1258,6 +1264,7 @@ public class FractalConfig {
                 if (map.containsKey("metallic")) mn.setMetallic(((Number) map.get("metallic")).floatValue());
                 if (map.containsKey("ior")) mn.setIor(((Number) map.get("ior")).floatValue());
                 if (map.containsKey("emission")) mn.setEmission(((Number) map.get("emission")).floatValue());
+                if (map.get("hideFromCamera") instanceof Boolean hide) mn.setHideFromCamera(hide);
                 yield mn;
             }
             default -> new FractalNode(FractalType.MANDELBULB);

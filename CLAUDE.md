@@ -279,6 +279,7 @@ org.fractalizer
 │   ├── FractalParams.java           # Interface for fractal parameters
 │   ├── FractalType.java             # Enum of available fractal types
 │   ├── AbstractFractalParams.java   # Base class with common params (camera, lighting, gradient, etc.)
+│   ├── Atmosphere.java              # ready-made atmospheres (the sun in front of the camera, the air that shows its rays): one button each on the Environment panel
 │   ├── GradientPalette.java         # Custom gradient model with ColorStops and GPU texture generation
 │   ├── [10 fractal Params classes]  # Mandelbulb, Mandelbox, Menger, KIFS, QuatJulia4D, PolyIFS, Sierpinski, PseudoKleinian, Apollonian, Bristorbrot
 │   ├── FractalTerrainParams.java    # Fractal Terrain: fBm heightfield
@@ -373,7 +374,8 @@ src/test/java/  (JUnit, no GPU — `mvn test`, run by CI)
 ├── render/CostModelTest             # strip planning: a latency-bound scene is not cut into latency-only strips
 ├── animation/AnimationTrackTest     # keyframes, easing, Catmull-Rom, timeline
 ├── graph/GraphCompilerTest          # GLSL + uniforms for leaves, CSG, transforms
-├── graph/MaterialSSBOTest           # SSBO layout, matId propagation, serialization
+├── graph/MaterialSSBOTest           # SSBO layout, matId propagation, serialization; a material hidden from the camera is there only for rays that have bounced
+├── fractals/AtmosphereTest          # an atmosphere puts the sun in front of the camera wherever it looks, within the panels' ranges, and comes back from a file
 ├── graph/BranchShapeTest            # the Branches step: straight without curl, flat frond, round fir, finite at the ends of the sliders
 ├── graph/HybridNodeTest             # chain library, per-step uniforms, serialization
 ├── ui/AnimatedPresetTest            # the FILM_ presets through the timeline and back
@@ -381,6 +383,7 @@ src/test/java/  (JUnit, no GPU — `mvn test`, run by CI)
 ├── ui/components/StatusBarTest      # the chips say what the frame was, not what is ticked
 ├── ui/DiveSpeedTest                 # auto speed against a late probe: never more than the gap left ahead, waits for a trusted measure, backs out of the solid
 ├── ui/panels/ExportPanelTest        # the image export's boxes are on the panel and decide the image
+├── ui/panels/EnvironmentPanelTest   # a button for each atmosphere is on the panel, decides the scene's sun and air, and the fog's controls show it
 ├── ui/panels/PostProcessingPanelTest # the engraving's box, sliders, colours and style buttons are on the panel and decide the settings
 ├── ui/components/ShadertoyDialogTest # each Copy button copies its tab; over the limit is red; a refusal says why
 └── ui/components/UiWiringTest       # is a control actually ON the built panel (stub controller)

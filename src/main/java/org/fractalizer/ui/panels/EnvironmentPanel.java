@@ -3,11 +3,13 @@ package org.fractalizer.ui.panels;
 import javafx.geometry.Insets;
 import org.fractalizer.config.DataDirs;
 import javafx.scene.control.*;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import org.fractalizer.engine.GLSLEngine;
 import org.fractalizer.fractals.AbstractFractalParams;
+import org.fractalizer.fractals.Atmosphere;
 import org.fractalizer.ui.components.EnhancedSlider;
 
 import java.io.File;
@@ -23,6 +25,7 @@ public class EnvironmentPanel extends ScrollPane implements Refreshable {
     private final Supplier<AbstractFractalParams> paramsSupplier;
     private final Runnable onUpdate;
     private boolean suppressRender = false;
+    private Runnable onSceneChanged;
 
     private Label statusLabel;
     private EnhancedSlider rotationSlider;
@@ -316,7 +319,28 @@ public class EnvironmentPanel extends ScrollPane implements Refreshable {
         TitledPane fogPane = new TitledPane("Volumetric Fog & God Rays", fogBox);
         fogPane.setExpanded(false);
 
-        panel.getChildren().addAll(hdriPane, skyPane, oceanPane, fogPane);
+        // Ready-made atmospheres: a button places the sun in front of the camera, where it stands
+        // now, and fills the air that shows its rays; the sliders below and the Lighting panel stay free.
+        FlowPane atmospheres = new FlowPane(5, 5);
+        for (Atmosphere atmosphere : Atmosphere.values()) {
+            Button button = new Button(atmosphere.label);
+            button.setOnAction(e -> {
+                atmosphere.apply(getParams());
+                refreshFog();
+                if (onSceneChanged != null) onSceneChanged.run();
+                onUpdate.run();
+            });
+            atmospheres.getChildren().add(button);
+        }
+        Label atmosphereInfo = new Label(
+            "The sun goes in front of the camera and the air shows its rays.\n" +
+            "For a camera inside a structure with openings; from outside the air is a veil."
+        );
+        atmosphereInfo.getStyleClass().add("info-label");
+        TitledPane atmospherePane = new TitledPane("Atmosphere", new VBox(5, atmospheres, atmosphereInfo));
+        atmospherePane.setExpanded(true);
+
+        panel.getChildren().addAll(atmospherePane, hdriPane, skyPane, oceanPane, fogPane);
 
         return panel;
     }
@@ -341,6 +365,27 @@ public class EnvironmentPanel extends ScrollPane implements Refreshable {
 
     private AbstractFractalParams getParams() {
         return paramsSupplier.get();
+    }
+
+    /** What an atmosphere changes that other panels show (the sun, on the Lighting panel): told here. */
+    public void setOnSceneChanged(Runnable onSceneChanged) {
+        this.onSceneChanged = onSceneChanged;
+    }
+
+    /** The fog's controls as the scene has them. */
+    private void refreshFog() {
+        boolean before = suppressRender;
+        suppressRender = true;
+        try {
+            AbstractFractalParams p = getParams();
+            fogEnabledCheck.setSelected(p.isVolumetricFogEnabled());
+            fogDensitySlider.setValue(p.getFogDensity());
+            float[] fc = p.getFogColor();
+            fogColorPicker.setValue(javafx.scene.paint.Color.color(fc[0], fc[1], fc[2]));
+            fogScatteringSlider.setValue(p.getFogScattering());
+        } finally {
+            suppressRender = before;
+        }
     }
 
     @Override

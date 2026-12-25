@@ -30,6 +30,9 @@ public class MaterialNode extends GraphNode {
     private float metallic;
     private float ior;
     private float emission;
+    /** Not drawn: the eye's rays and the sun's pass through the object. A ray that has bounced still
+     *  finds it, and so does one drawn toward it as a light, so what it emits still lights the scene. */
+    private boolean hideFromCamera;
 
     public MaterialNode(GraphNode child) {
         this.child = child;
@@ -77,6 +80,9 @@ public class MaterialNode extends GraphNode {
 
     public float getEmission() { return emission; }
     public void setEmission(float emission) { this.emission = Math.max(-1f, Math.min(50f, emission)); }
+
+    public boolean isHideFromCamera() { return hideFromCamera; }
+    public void setHideFromCamera(boolean hide) { this.hideFromCamera = hide; }
 
     @Override
     public List<GraphNode> getChildren() {

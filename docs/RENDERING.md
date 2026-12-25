@@ -689,9 +689,15 @@ Variance-based convergence detection that skips already-converged pixels during 
    The same light inside seven other shipped scenes (960x540, 32 spp): `ENDLESS_VAULT` takes it once its inversion is
    made a single time instead of at every pass, which opens the vaults into a forest of loops (density 0.12, shipped as
    `ENDLESS_VAULT_RAYS`; as shipped, its inversion repeated, it is closed and barely changes); so are `CAGED_STAR`, `HIVE`
-   and `HYPERBOLIC` (closed cells), `MANDELBOX_LEDGE`
-   goes black, `HUNDRED_CELLS` and `MOLECULE`, seen from outside, are veiled. A fog that thins with the distance to the
-   surfaces was tried for those and dropped: seen from outside the air is lit everywhere, and it stays a halo.
+   and `HYPERBOLIC` (closed cells), `MANDELBOX_LEDGE` goes black, `HUNDRED_CELLS` and `MOLECULE`, seen from outside, are
+   veiled. A fog that thins with the distance to the surfaces was tried for those and dropped: seen from outside the
+   air is lit everywhere, and it stays a halo.
+   The Environment panel's **Atmosphere** buttons (`Atmosphere.java`) set this light in one click, from where the
+   camera stands when the button is pressed: Sun rays (the presets' values), Light air (density 0.12), Golden hour and
+   Sunset (the sun lower, warmer), Moonlight (blue, from the other side), Underwater (the sun overhead, blue-green
+   air), and Clear air, which only switches the fog off. A button sets the sun's direction, colour and strength (7,
+   above what the Lighting panel's slider shows) and the fog's density, scattering and colour; the sky stays the
+   scene's. Seen on `CATHEDRAL` and `ENDLESS_VAULT_RAYS` (960x540, 32 spp, path traced).
 2. **Procedural Environments**: Dynamic sky types (Clouds, Space, Ocean, Studio, Aurora) with spatial parallax based on camera movement.
    The **aurora** (`skyType` 6, `renderAurora` in common.glsl) is a night sky with curtains of light. A curtain stands
    on a line that winds over the ground, the zero of a slowly moving field; a ray meets it where the field changes

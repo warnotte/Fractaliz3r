@@ -184,6 +184,40 @@ class MaterialSSBOTest {
         assertEquals(2f, d[12]); assertEquals(2f, d[13]); assertEquals(0f, d[14]); assertEquals(1f, d[15]); assertEquals(1.45f, d[19], TOL);
     }
 
+    // ---------------------------------------------------------------- hidden from the camera
+
+    @Test
+    void aMaterialHiddenFromTheCameraIsThereOnlyForRaysThatHaveBounced() {
+        MaterialNode lamp = new MaterialNode(new PrimitiveNode(PrimitiveNode.PrimitiveType.SPHERE));
+        lamp.setEmission(20f);
+        lamp.setColorMode(MaterialNode.COLOR_SOLID);
+        CSGNode scene = new CSGNode(CSGNode.Op.UNION, new FractalNode(FractalType.MANDELBULB), lamp);
+
+        String shown = new GraphCompiler().compile(scene);
+        assertFalse(shown.contains("RAY_KINDS") || shown.contains("HIDES_FROM_EYE") || shown.contains("_hid_"),
+                "a graph that hides nothing compiles as it always did");
+
+        lamp.setHideFromCamera(true);
+        String hidden = new GraphCompiler().compile(scene);
+        assertTrue(hidden.contains("#define RAY_KINDS") && hidden.contains("#define HIDES_FROM_EYE"));
+        // once in DE and once in DE_simple: the object is as far as anything can be unless the ray has bounced
+        String line = "float _hid_" + lamp.getId() + " = gRayKind != RAY_BOUNCED ? 1e10 : ";
+        assertEquals(2, hidden.split(java.util.regex.Pattern.quote(line), -1).length - 1);
+
+        // it is still a light of the scene: the table lists it whether it is drawn or not
+        assertEquals(1, org.fractalizer.render.LightList.emitters(scene).count());
+    }
+
+    @Test
+    void hiddenFromTheCameraIsSavedOnlyWhenSetAndReadBack() {
+        MaterialNode mn = new MaterialNode(new FractalNode(FractalType.MANDELBULB));
+        assertFalse(FractalConfig.serializeGraphNode(mn).containsKey("hideFromCamera"), "files of scenes that hide nothing do not change");
+        mn.setHideFromCamera(true);
+        Map<String, Object> map = FractalConfig.serializeGraphNode(mn);
+        assertEquals(Boolean.TRUE, map.get("hideFromCamera"));
+        assertTrue(assertInstanceOf(MaterialNode.class, FractalConfig.deserializeGraphNode(map)).isHideFromCamera());
+    }
+
     // ---------------------------------------------------------------- serialization
 
     @Test

@@ -263,6 +263,24 @@ class UiWiringTest {
         assertTrue(missing.isEmpty(), missing.toString());
     }
 
+    @Test
+    void aMaterialHasItsBoxToHideItFromTheCamera() throws Exception {
+        Built b = build();
+        org.fractalizer.graph.MaterialNode lamp = new org.fractalizer.graph.MaterialNode(
+                new org.fractalizer.graph.PrimitiveNode(org.fractalizer.graph.PrimitiveNode.PrimitiveType.SPHERE));
+        org.fractalizer.graph.GraphNodeNamer.ensureAllNamed(lamp);
+        javafx.scene.control.CheckBox box = onFxThread(() -> {
+            b.controller.params.setGraphRoot(lamp);
+            b.editor.loadParams(b.controller.params);
+            b.editor.selectNode(lamp);
+            return findCheck(b.editor, "Hide from the camera");
+        });
+        assertNotNull(box, "the box is on the Material node's panel");
+        assertFalse(box.isSelected(), "a material is drawn until asked otherwise");
+        onFxThread(() -> { box.fire(); return null; });
+        assertTrue(lamp.isHideFromCamera(), "and it decides the node");
+    }
+
     static javafx.scene.control.CheckBox findCheck(Node n, String text) {
         if (n instanceof javafx.scene.control.CheckBox c && c.getText() != null && c.getText().startsWith(text)) return c;
         if (n instanceof javafx.scene.control.TitledPane tp && tp.getContent() != null) {
@@ -271,6 +289,15 @@ class UiWiringTest {
         }
         if (n instanceof javafx.scene.control.ScrollPane sp && sp.getContent() != null) {
             var found = findCheck(sp.getContent(), text);
+            if (found != null) return found;
+        }
+        // without a skin, a SplitPane's items and a TabPane's tabs are not among its children
+        if (n instanceof javafx.scene.control.SplitPane split) for (Node item : split.getItems()) {
+            var found = findCheck(item, text);
+            if (found != null) return found;
+        }
+        if (n instanceof javafx.scene.control.TabPane tabs) for (javafx.scene.control.Tab tab : tabs.getTabs()) {
+            var found = tab.getContent() == null ? null : findCheck(tab.getContent(), text);
             if (found != null) return found;
         }
         if (n instanceof Parent p) for (Node c : p.getChildrenUnmodifiable()) {

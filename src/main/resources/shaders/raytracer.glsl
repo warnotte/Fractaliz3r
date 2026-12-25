@@ -1399,7 +1399,17 @@ EmitterSample sampleEmitter(vec3 hitPos, vec3 faceNormal, float surfaceDist, ino
     vec3 sp; float sd; int sm;
     // The march stops a cone epsilon short of whatever it meets, further along the ray
     // at grazing incidence: it reached the emitter when it stopped near the point drawn.
+#ifdef HIDES_FROM_EYE
+    // An emitter hidden from the camera is not there for the eye's rays, but it is for the ray
+    // drawn toward it: marched as a ray that has bounced, it stops on the emitter as it always did.
+    int kindWas = gRayKind;
+    gRayKind = RAY_BOUNCED;
+    bool blocked = rayMarchSimple(sr, sp, sd, sm) && length(sp - lp) > 0.05 + 0.03 * d;
+    gRayKind = kindWas;
+    if (blocked) return s;
+#else
     if (rayMarchSimple(sr, sp, sd, sm) && length(sp - lp) > 0.05 + 0.03 * d) return s;
+#endif
     s.wi = wi; s.dist = d; s.Le = emitterRadiance(li); s.cosL = cosL;
     s.pdfArea = pick * emitterPdfArea(li);
     s.li = li;
@@ -2051,6 +2061,9 @@ vec3 pathTraceClassic(Ray ray, inout uint seed) {
         float hitDist;
         int hitMat;
         gWaterSeed = seed ^ 0x68E31DA4u;
+#ifdef HIDES_FROM_EYE
+        gRayKind = bounce > 0 ? RAY_BOUNCED : RAY_OF_EYE;
+#endif
 
         bool segmentHit = rayMarchSimpleCamera(currentRay, hitPos, hitDist, hitMat);
         if (gUnderwater) {
@@ -3297,6 +3310,9 @@ void main() {
         vec3 surfPos;
         float surfDepth;
         int surfMatType;
+#ifdef HIDES_FROM_EYE
+        gRayKind = RAY_OF_EYE;         // the path left it at its last ray's; this march is the eye's again
+#endif
         bool surfHit = rayMarchSimpleCamera(ray, surfPos, surfDepth, surfMatType);
         if (surfHit) {
             depth = surfDepth;

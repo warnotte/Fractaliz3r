@@ -2080,6 +2080,18 @@ public class NodeGraphEditor extends VBox {
             mn.getIor(), mn::setIor));
         detailPanel.getChildren().add(buildMaterialOverride("Emission", 0, 50, 5.0f,
             mn.getEmission(), mn::setEmission));
+
+        // A light whose source is not drawn: the shader changes, so this is a structural change
+        CheckBox hideCheck = new CheckBox("Hide from the camera");
+        hideCheck.setId("materialHideFromCamera");
+        hideCheck.setSelected(mn.isHideFromCamera());
+        hideCheck.setTooltip(new Tooltip("The object is not drawn and casts no shadow from the sun.\n"
+            + "What it emits still lights the scene (path tracing)."));
+        hideCheck.setOnAction(e -> {
+            mn.setHideFromCamera(hideCheck.isSelected());
+            onStructuralChange();
+        });
+        detailPanel.getChildren().add(hideCheck);
     }
 
     /**

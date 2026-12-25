@@ -533,6 +533,8 @@ public class GLSLFractalizerApp extends Application {
         // Environment tab
         environmentPanel = new EnvironmentPanel(controller.getEngine(), () -> (AbstractFractalParams) controller.getParams(), this::requestRender);
         refreshablePanels.add(environmentPanel);
+        // An atmosphere moves the sun: the Lighting panel must show it.
+        environmentPanel.setOnSceneChanged(() -> { for (Refreshable pnl : refreshablePanels) pnl.refreshFromParams(); });
         Tab environmentTab = new Tab("Env", environmentPanel);
 
         // Audio tab (audio-reactive fractals)
