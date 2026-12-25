@@ -10,6 +10,7 @@ CAUSTIC_BALL|NODE_GRAPH|
 CAUSTIC_LENS|NODE_GRAPH|
 CORAL|NODE_GRAPH|Benesi Pine Tree on a calm sea at night
 ENDLESS_VAULT|NODE_GRAPH|A lattice of mirrors and an inversion, repeated: vaults within vaults
+ENDLESS_VAULT_RAYS|NODE_GRAPH|Inside the Endless Vault, the sun behind its loops: rays through the dust
 FILM_CATHEDRAL|NODE_GRAPH|24 s, 24 fps, wide. A flight, then the formula itself opens. 96 samples.
 FILM_CORAL|NODE_GRAPH|14 s, loops, 24 fps, wide. The coral melts as its formula twists, then blooms again. 32 samples.
 FILM_HYBRID_BOXBULB|NODE_GRAPH|12 s, 30 fps, wide. A dive into the BoxBulb. 24 samples.
