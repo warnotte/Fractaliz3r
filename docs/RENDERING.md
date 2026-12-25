@@ -686,8 +686,10 @@ Variance-based convergence detection that skips already-converged pixels during 
    `CATHEDRAL_CROSS` (waypoint 11) and `CATHEDRAL_RAYS` (waypoint 17, density 0.7). A density of 0.7 lets nothing
    be seen past 3 units and burns the opening the sun is behind. Around an object under an open sky the same settings
    give a white veil (`BONES`, `CORAL`, `NAUTILUS`): there is nothing for the light to be cut by.
-   The same light inside seven other shipped scenes (960x540, 32 spp): `ENDLESS_VAULT` takes it (density 0.12,
-   shipped as `ENDLESS_VAULT_RAYS`); `CAGED_STAR`, `HIVE` and `HYPERBOLIC` barely change (closed cells), `MANDELBOX_LEDGE`
+   The same light inside seven other shipped scenes (960x540, 32 spp): `ENDLESS_VAULT` takes it once its inversion is
+   made a single time instead of at every pass, which opens the vaults into a forest of loops (density 0.12, shipped as
+   `ENDLESS_VAULT_RAYS`; as shipped, its inversion repeated, it is closed and barely changes); so are `CAGED_STAR`, `HIVE`
+   and `HYPERBOLIC` (closed cells), `MANDELBOX_LEDGE`
    goes black, `HUNDRED_CELLS` and `MOLECULE`, seen from outside, are veiled. A fog that thins with the distance to the
    surfaces was tried for those and dropped: seen from outside the air is lit everywhere, and it stays a halo.
 2. **Procedural Environments**: Dynamic sky types (Clouds, Space, Ocean, Studio, Aurora) with spatial parallax based on camera movement.

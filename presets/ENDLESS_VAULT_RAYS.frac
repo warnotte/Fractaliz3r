@@ -2,7 +2,7 @@
   "version": "1.0",
   "timestamp": "2026-12-24T00:48:13.299921Z",
   "name": "ENDLESS_VAULT_RAYS",
-  "description": "Inside the Endless Vault, the sun behind its loops: rays through the dust",
+  "description": "The Endless Vault with its inversion made once: a forest of loops, the sun behind it and rays through the dust",
   "fractalType": "NODE_GRAPH",
   "camera": {
     "position": [
@@ -315,7 +315,7 @@
                 "axis": 2,
                 "count": 5,
                 "iterStart": 0,
-                "iterEnd": 64,
+                "iterEnd": 1,
                 "iterEvery": 1
               },
               {
