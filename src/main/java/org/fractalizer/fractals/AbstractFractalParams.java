@@ -140,9 +140,13 @@ public abstract class AbstractFractalParams implements FractalParams {
     // Fresnel rim light. It used to be hard-coded at 0.15 with no control, which put
     // white on every grazing angle — and on a convoluted fractal that is most of the
     // surface. Where the key light is shadowed it was the only term contributing at all,
-    // so the palette had nothing to show. Default unchanged so existing scenes render
-    // as before; lower it to let the palette through.
-    protected float rimIntensity = 0.15f;
+    // so the palette had nothing to show. Classic shading only: a path-traced image has
+    // no rim light; the image shown while the camera moves is classic and has one. A new
+    // scene starts at NEW_SCENE_RIM, what the shipped chains use; a .frac that does not
+    // carry the value still loads at 0.15 (FractalConfig), so a scene saved before the
+    // slider existed renders as it did.
+    public static final float NEW_SCENE_RIM = 0.03f;
+    protected float rimIntensity = NEW_SCENE_RIM;
 
     // Specular
     protected float specularIntensity;
@@ -375,7 +379,7 @@ public abstract class AbstractFractalParams implements FractalParams {
         this.aoSteps = 5;
         this.aoIntensity = 0.5f;
         this.glowIntensity = 0.15f;
-        this.rimIntensity = 0.15f;
+        this.rimIntensity = NEW_SCENE_RIM;
 
         // Specular defaults
         this.specularIntensity = 0.5f;

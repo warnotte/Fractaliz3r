@@ -251,9 +251,23 @@ show there. Disabling it took FINAL from 0.289 to 0.414, and 0.274 to 0.431 with
 other terms off.
 
 It is now `rimIntensity` (`AbstractFractalParams`, serialized in `RenderingConfig`, slider
-in QualityPanel → Glow / Rim). **The default stays 0.15 so existing scenes render exactly
-as before** — all `RenderRegression` scenes still pass — but every shipped preset sets
-0.03, which takes them from beige to full colour (mean frame saturation ~0.70).
+in QualityPanel → Glow / Rim). A `.frac` that does not carry the value loads at 0.15, so a
+scene saved before the slider existed renders as it did; the shipped presets set 0.03 or 0,
+which takes them from beige to full colour (mean frame saturation ~0.70).
+
+**A new scene starts at 0.03 too, since 2026-12-25** (`AbstractFractalParams.NEW_SCENE_RIM`).
+
+**The rim light exists in classic shading only** (`shade()`, its one use in the shaders). A
+path-traced image has none, whatever the slider says: the owner's Mandelbulb scene rendered
+as the app shows it (`GalleryRender`, path traced, 1280x720, 32 spp) is the same image to
+the pixel at 0.15 and at 0.03. A new scene is path traced, so what the value changes there
+is the image shown while the camera or a slider moves (`previewFastShading`: classic
+shading), which at 0.15 was whiter than the still image it turned into, and any scene with
+path tracing switched off. In classic shading, on that same scene (`ColorZoomLab`, which
+switches path tracing off, 1920x1080), going from 0.15 to 0.03 takes the final image's
+saturation from 0.21 to 0.31 at a middle distance and from 0.19 to 0.31 up close, and gives
+the shadows back. `RenderRegression` goldens of classic scenes built from default
+parameters differ after this change.
 
 The remainder of the gap between DIFFUSE and FINAL is ACES tone mapping, whose path-to-
 white desaturates bright output by design; `toneMapMode`, `exposure` and `saturation`

@@ -200,6 +200,23 @@ class ConfigRoundTripTest {
         assertEquals(0f, ppReloaded.audioDeltaExposure, "audioDeltaExposure");
     }
 
+    /**
+     * A new scene starts with the weak rim light of the shipped chains: at 0.15 its classic
+     * image, the one shown while the camera moves, was whiter than the still one it turned into.
+     * A file saved before the slider existed carries no value and was drawn with 0.15: it must
+     * still load so.
+     */
+    @Test
+    void newSceneHasAWeakRimAndAFileWithoutOneKeepsTheOld() {
+        assertEquals(0.03f, new MandelbulbParams().getRimIntensity(), "a new scene");
+        String json = FractalConfigManager.toJson(FractalConfig.fromParams(written));
+        String old = json.replaceAll("\\s*\"rimIntensity\": [^,}\\n]*,?", "");
+        assertNotEquals(json, old, "the value was in the file to take out");
+        MandelbulbParams p = new MandelbulbParams();
+        FractalConfigManager.fromJson(old).applyTo(p);
+        assertEquals(0.15f, p.getRimIntensity(), "a file without the value");
+    }
+
     @Test
     void jsonFormIsStableAcrossOneMoreCycle() throws Exception {
         FractalConfig config = FractalConfig.fromParams(written);

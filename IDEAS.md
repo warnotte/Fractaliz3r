@@ -85,6 +85,37 @@ has to say whether a place should keep its colour through a zoom or every view b
 and whether the new mode is worth a prototype. He also asked that whatever is built be
 judged on large images, not thumbnails. Do not build before he has answered.
 
+**2026-12-25: he allowed work on colours again and asked for a prototype on the Mandelbulb.**
+Tried and dropped: a fourteenth mode that reads the traps in front of the surface, at 4 %,
+15 % or 50 % of the view's half height back along the ray (`ColorZoomLab`, his scene,
+1920x1080, three distances, classic shading: see below). The colour step between neighbouring pixels falls by 25 to
+42 % and the patches of colour grow a little, but the picture stays pastel: the final
+saturation does not rise, up close the view turns one pale green, and at the strongest
+setting the whole object loses nearly all its colour. Not worth a mode; do not build it
+again as it was.
+
+What the same run showed again is the rim light: from 0.15 to 0.03 the final saturation
+goes from 0.21 to 0.31 at a middle distance and from 0.19 to 0.31 up close, and the shadows
+come back. A new scene now starts at 0.03 (`AbstractFractalParams.NEW_SCENE_RIM`; 74 of the
+80 shipped presets are at 0 or 0.03, and a `.frac` without the value still loads at 0.15).
+
+**All of that is classic shading, and it was presented to him as more than it is.**
+`ColorZoomLab` switches path tracing off, and the rim light exists in `shade()` only. His
+scene is path traced, as every new scene is: rendered as the app shows it (`GalleryRender`),
+it is the same image to the pixel at a rim of 0.15 and of 0.03. So every figure of this
+section, those of 2026-12-11 included, describes the classic image, the one the app shows
+while the camera moves, and not the still image he judges. What the new starting value does
+for a path-traced scene is bring the moving image nearer the still one; nothing more.
+
+**The path-traced image is another picture, and it has not been studied.** His scene path
+traced is dark, in olive and brown-pink bands with large black areas, at a mean saturation
+of 0.55 where it is lit; the classic image of the same camera is pale pastel at 0.2. Before
+anything else is tried on colour: render the image as the app shows it, say in which
+shading every picture was made, and look at the light (sky brightness, exposure) before the
+palette. Not tried: the whitening in modes 0 to 5 (`applyMaterial` mixes the palette colour
+toward a highlight by `structural * 0.9`, nearly half way on his scene), which the path
+tracer's albedo goes through as well.
+
 ### 29. The README's pictures (the owner, 2026-11-13: "a bit rotten, we will redo them")
 
 Seven new worlds were added on 2026-12-23 (coral, bones, nautilus, rings, jade, nova, caged star);

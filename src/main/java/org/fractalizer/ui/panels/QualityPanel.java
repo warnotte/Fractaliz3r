@@ -344,7 +344,7 @@ public class QualityPanel extends ScrollPane implements Refreshable {
             }
         });
 
-        rimIntensitySlider = new EnhancedSlider("Rim Light", 0, 1, 0.15, false);
+        rimIntensitySlider = new EnhancedSlider("Rim Light", 0, 1, AbstractFractalParams.NEW_SCENE_RIM, false);
         rimIntensitySlider.setOnAction(v -> {
             if (!suppressRender) {
                 getParams().setRimIntensity(v.floatValue());

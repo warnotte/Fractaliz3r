@@ -88,6 +88,8 @@ public class FractalConfig {
 
         // Glow
         public float glowIntensity = 0.15f;
+        // What a file that does not carry it was drawn with (the rim was a constant then):
+        // not the value a new scene starts at (AbstractFractalParams.NEW_SCENE_RIM).
         public float rimIntensity = 0.15f;
 
         // Specular
