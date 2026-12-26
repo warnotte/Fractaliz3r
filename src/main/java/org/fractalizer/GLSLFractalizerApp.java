@@ -1002,18 +1002,10 @@ public class GLSLFractalizerApp extends Application {
 
             // The file on fresh parameters, never blended into the previous scene's: a
             // single-type file applied onto a graph whose root was a hybrid chain used to
-            // lose its Julia constant without a word.
-            AbstractFractalParams params = config.toFreshParams();
-            controller.replaceParams(params);
-
-            // Filled in place: the FX panel holds a reference to this instance. A file
-            // without a post chain (older presets) means the default one, for the same reason.
-            if (config.postProcess != null) {
-                controller.getEngine().getPostProcessParams().copyFrom(config.postProcess);
-            } else {
-                controller.getEngine().getPostProcessParams().reset();
-            }
-            boolean skyFound = controller.applyEnvironmentMap(config.effects.envMap);
+            // lose its Julia constant without a word. With its display settings (the default
+            // ones when it has none), its sky and its palette: the tools load a scene by the same call.
+            boolean skyFound = controller.loadScene(config);
+            AbstractFractalParams params = (AbstractFractalParams) controller.getParams();
 
             // Update fractal panel reference
             fractalPanel.setParams(params);
@@ -1021,9 +1013,6 @@ public class GLSLFractalizerApp extends Application {
             // Refresh all UI panels. One that throws must not leave the scene half loaded, the film of the scene
             // before still on the timeline: the others are refreshed and the load goes on.
             refreshPanels();
-
-            // Upload gradient texture to GPU
-            controller.updatePaletteTexture(params.getCustomGradient());
 
             // Sync animation manager with loaded fractal type
             if (animationManager != null) {

@@ -47,11 +47,8 @@ public class LaserSweep {
         GLSLFractalizerController controller = new GLSLFractalizerController();
         controller.loadAllShaders((m, p) -> {});
         FractalConfig cfg = FractalConfigManager.load(new File(spec));
-        AbstractFractalParams params = cfg.toFreshParams();
-        controller.replaceParams(params);
-        controller.updatePaletteTexture(params.getCustomGradient());
-        if (cfg.postProcess != null) controller.getEngine().getPostProcessParams().copyFrom(cfg.postProcess);
-        controller.applyEnvironmentMap(cfg.effects.envMap);
+        controller.loadScene(cfg);
+        AbstractFractalParams params = (AbstractFractalParams) controller.getParams();
 
         if (!(params instanceof NodeGraphParams ng)) throw new IllegalArgumentException("a node graph scene is needed");
         TransformNode mirror = null;

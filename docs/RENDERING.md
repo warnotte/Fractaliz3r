@@ -1333,6 +1333,15 @@ The **GPU harnesses** are headless tools in `org.fractalizer.test` (invocations 
 exist because a real bug got through a reading of the code — running one is faster and more
 reliable than re-reading the path it covers:
 
+**A harness that shows a scene loads it with `controller.loadScene(config)`**, the call File > Load makes: fresh
+parameters, the file's display settings or the default ones when it carries none (`FractalConfig.applyPostProcessTo`),
+its sky, its palette. Until 4.3.0 each tool carried its own copy of those steps, and the copies had not followed the
+application: they applied a file onto the parameters of the scene before it and left the display settings alone when
+the file had none, as 49 of the 103 shipped presets. Rendered in alphabetical order and in the opposite order,
+12 scenes out of 19 came out different (14 to 35 levels out of 255 on average: a neighbour's exposure and bloom);
+with the shared load all 102 shipped scenes are the same picture in both orders, but for the photon scenes' known
+few pixels of one level. The application and its thumbnails never had the defect; `PresetLoadTest` holds the rule.
+
 | tool | what it catches |
 |------|-----------------|
 | `RenderRegression` | visual regression + benchmark; accepts a detail-scene manifest |
@@ -1370,7 +1379,7 @@ reliable than re-reading the path it covers:
 | `ProspectSwapProbe` | the Discoveries search runs on a throw-away scene; the user's scene must come back pixel-identical |
 | `ExploreProbe` | the app's Explore button, headless: scored views or parameter variations from any camera, time per view |
 | `ThumbnailForge` | the Presets & Chains browser's thumbnails, every chain and preset; `install` ships them as resources |
-| `GalleryRender` | every `.frac` in a directory rendered as the app would show it (README gallery, release page) |
+| `GalleryRender` | every `.frac` in a directory rendered as the app would show it (README gallery, release page): the application's own load, so a picture does not depend on the scene rendered before it |
 
 The ones below have enough behaviour to need describing:
 

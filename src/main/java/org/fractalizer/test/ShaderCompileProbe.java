@@ -3,8 +3,6 @@ package org.fractalizer.test;
 import javafx.application.Platform;
 import org.fractalizer.config.FractalConfig;
 import org.fractalizer.config.FractalConfigManager;
-import org.fractalizer.fractals.AbstractFractalParams;
-import org.fractalizer.fractals.FractalType;
 import org.fractalizer.ui.GLSLFractalizerController;
 
 import java.io.File;
@@ -76,12 +74,7 @@ public class ShaderCompileProbe {
             for (String path : scenes) {
                 File f = new File(path);
                 FractalConfig cfg = FractalConfigManager.load(f);
-                FractalType type = cfg.getFractalTypeEnum();
-                controller.setFractalType(type);
-                AbstractFractalParams params = (AbstractFractalParams) controller.getParams();
-                cfg.applyTo(params);
-                controller.updatePaletteTexture(params.getCustomGradient());
-                if (cfg.postProcess != null) controller.getEngine().getPostProcessParams().copyFrom(cfg.postProcess);
+                controller.loadScene(cfg);
                 controller.setExportSize(W, H);
                 System.out.printf("  compiling %s ...%n", f.getName());
                 System.out.flush();

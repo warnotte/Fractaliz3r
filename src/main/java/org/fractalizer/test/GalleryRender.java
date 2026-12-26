@@ -3,7 +3,6 @@ package org.fractalizer.test;
 import javafx.application.Platform;
 import org.fractalizer.config.FractalConfig;
 import org.fractalizer.config.FractalConfigManager;
-import org.fractalizer.fractals.AbstractFractalParams;
 import org.fractalizer.fractals.FractalType;
 import org.fractalizer.ui.GLSLFractalizerController;
 
@@ -51,16 +50,8 @@ public class GalleryRender {
             String name = frac.getName().replaceFirst("\\.frac$", "");
             FractalConfig cfg = FractalConfigManager.load(frac);
             FractalType type = cfg.getFractalTypeEnum();
-            controller.setFractalType(type);
-            AbstractFractalParams params = (AbstractFractalParams) controller.getParams();
-            cfg.applyTo(params);
-            // Same three steps the app performs on File > Load: params, gradient texture,
-            // post-processing chain. Skipping any of them renders a different image.
-            controller.updatePaletteTexture(params.getCustomGradient());
-            controller.applyEnvironmentMap(cfg.effects.envMap);
-            if (cfg.postProcess != null) {
-                controller.getEngine().getPostProcessParams().copyFrom(cfg.postProcess);
-            }
+            // The application's own load: a scene's picture must not depend on the scene rendered before it.
+            controller.loadScene(cfg);
 
             controller.setExportSize(w, h);
             long t0 = System.nanoTime();

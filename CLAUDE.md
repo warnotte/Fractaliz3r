@@ -31,6 +31,10 @@ push; `.github/workflows/release.yml` builds the Windows installer on a `v*` tag
 **Every harness writes under `out/`** (gitignored). Keep it that way — the repo root once held
 thirty output folders.
 
+**A harness that shows a scene loads it with `controller.loadScene(config)`**, the call File > Load
+makes, never with steps of its own: each copy lacked what the application had gained since
+([docs/RENDERING.md](docs/RENDERING.md) § Test Harnesses).
+
 **GPU harnesses** (run after shader/rendering changes):
 ```bash
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.TiledRenderTest"   # Tiled export
@@ -62,8 +66,9 @@ mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.PresetForge" -Dexec
 #   A preview dir of "-" writes the .frac files and stops (no GPU); render one with
 #   ShaderCompileProbe --render, which skips the two-minute compile of the built-in shaders.
 
-# Gallery: render every .frac in a directory exactly as the app shows it (params + gradient +
-# post-processing chain). This is where docs/gallery/*.jpg come from (1280x720, 256 spp).
+# Gallery: render every .frac in a directory exactly as the app shows it (the application's own
+# load, controller.loadScene: a picture does not depend on the scene rendered before it).
+# This is where docs/gallery/*.jpg come from (1280x720, 256 spp).
 mvn compile exec:java -Dexec.mainClass="org.fractalizer.test.GalleryRender" -Dexec.args="presets out/gallery 1280x720 256"
 
 # Autonomous discovery: search Julia-constant space for new fractals worth looking at.
@@ -391,6 +396,7 @@ org.fractalizer
 
 src/test/java/  (JUnit, no GPU — `mvn test`, run by CI)
 ├── config/ConfigRoundTripTest       # every setting a .frac carries, written and read back
+├── config/PresetLoadTest            # a preset loads as itself whatever was loaded before: fresh parameters, and the default display when the file carries none
 ├── export/SceneInImageTest          # every preset comes back from its PNG; long texts, 360 text beside, cut files, no folder given away
 ├── export/ExportImageTest           # 8 and 16 bits, alpha, tiles, JPEG has no options
 ├── engine/ShaderSwitchesTest        # the switches written as constants: each listed name is a uniform of the shaders

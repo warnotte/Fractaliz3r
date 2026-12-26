@@ -1,7 +1,6 @@
 package org.fractalizer.test;
 
 import javafx.application.Platform;
-import org.fractalizer.config.FractalConfig;
 import org.fractalizer.config.FractalConfigManager;
 import org.fractalizer.engine.Camera;
 import org.fractalizer.engine.GLSLEngine;
@@ -281,13 +280,7 @@ public class FocusPickProbe {
     static void loadScene(GLSLFractalizerController controller, String spec) throws Exception {
         File f = new File(spec);
         if (f.isFile()) {
-            FractalConfig cfg = FractalConfigManager.load(f);
-            controller.setFractalType(cfg.getFractalTypeEnum());
-            AbstractFractalParams params = (AbstractFractalParams) controller.getParams();
-            cfg.applyTo(params);
-            controller.updatePaletteTexture(params.getCustomGradient());
-            if (cfg.postProcess != null) controller.getEngine().getPostProcessParams().copyFrom(cfg.postProcess);
-            controller.applyEnvironmentMap(cfg.effects.envMap);
+            controller.loadScene(FractalConfigManager.load(f));
         } else {
             controller.setFractalType(FractalType.valueOf(spec));
         }

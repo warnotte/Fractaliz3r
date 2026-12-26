@@ -1868,6 +1868,24 @@ public class GLSLFractalizerController implements RenderController {
         paramsCache.put(fresh.getType(), fresh);
     }
 
+    /**
+     * A scene file made the scene, as File &gt; Load does it: fresh parameters, the file's display settings (the
+     * default ones when it carries none), its sky, its palette. Nothing of the scene before is left. The application
+     * and every tool that shows a scene go through here: the tools used to repeat these steps, and each copy lacked
+     * whichever of them the application had gained since (fresh parameters, the default display, the sky), so that a
+     * scene rendered after another came out under its neighbour's exposure and bloom.
+     *
+     * @return false when the scene names a sky that is not there
+     */
+    public boolean loadScene(org.fractalizer.config.FractalConfig config) {
+        AbstractFractalParams fresh = config.toFreshParams();
+        replaceParams(fresh);
+        config.applyPostProcessTo(engine.getPostProcessParams());
+        boolean skyFound = applyEnvironmentMap(config.effects.envMap);
+        updatePaletteTexture(fresh.getCustomGradient());
+        return skyFound;
+    }
+
     @Override
     public FractalParams getParams() {
         return currentParams;

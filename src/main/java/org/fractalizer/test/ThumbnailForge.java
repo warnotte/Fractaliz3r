@@ -98,12 +98,7 @@ public class ThumbnailForge {
             String desc = cfg.description == null ? "" : cfg.description.replace('\n', ' ').replace('|', '/');
             index.add(name + "|" + cfg.getFractalTypeEnum().name() + "|" + desc);
             if (!only.isEmpty() && only.stream().noneMatch(name::startsWith)) continue;
-            AbstractFractalParams pp = cfg.toFreshParams();
-            controller.replaceParams(pp);
-            controller.updatePaletteTexture(pp.getCustomGradient());
-            if (cfg.postProcess != null) controller.getEngine().getPostProcessParams().copyFrom(cfg.postProcess);
-            else controller.getEngine().getPostProcessParams().reset();
-            controller.applyEnvironmentMap(cfg.effects.envMap);
+            controller.loadScene(cfg);
             long t0 = System.nanoTime();
             BufferedImage img = controller.renderStill(W, H, samples, () -> false);
             writeJpeg(img, new File(presetsDir, name + ".jpg"));

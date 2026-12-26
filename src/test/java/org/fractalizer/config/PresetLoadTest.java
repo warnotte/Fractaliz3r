@@ -1,5 +1,6 @@
 package org.fractalizer.config;
 
+import org.fractalizer.engine.GLSLEngine.PostProcessParams;
 import org.fractalizer.fractals.FractalType;
 import org.fractalizer.fractals.MandelbulbParams;
 import org.fractalizer.fractals.NodeGraphParams;
@@ -8,6 +9,8 @@ import org.fractalizer.graph.HybridPresets;
 import org.junit.jupiter.api.Test;
 
 import java.io.File;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -82,5 +85,78 @@ class PresetLoadTest {
         assertEquals(10, fresh.getColoringMode(), "a multi-hue coloring mode");
         assertEquals(5, fresh.getCustomGradient().getStops().size(), "the showcase gradient");
         assertEquals(1, fresh.getSkyType(), "space sky with its own nebula tint");
+    }
+
+    /**
+     * The display (exposure, bloom, grain, grading, engraving) is part of "whatever was loaded before". A file
+     * written by a harness carries no display settings, as about half of the shipped presets: a load that only
+     * copies the settings a file has leaves such a scene under those of the scene before it. The gallery tool did,
+     * and its pictures depended on the order they were rendered in.
+     */
+    @Test
+    void aFileWithoutDisplaySettingsKeepsNothingOfTheSceneBefore() throws Exception {
+        FractalConfig file = savedAndLoaded(null);
+        assertNull(file.postProcess, "the file under test carries no display settings");
+
+        PostProcessParams live = displayOfTheSceneBefore();
+        file.applyPostProcessTo(live);
+
+        PostProcessParams aNewSessionReset = new PostProcessParams();
+        aNewSessionReset.reset();
+        for (Field f : PostProcessParams.class.getFields()) same(f.get(aNewSessionReset), f.get(live), f.getName());
+    }
+
+    @Test
+    void aFileWithDisplaySettingsIsShownWithItsOwn() throws Exception {
+        PostProcessParams saved = new PostProcessParams();
+        saved.exposure = 0.7f; saved.toneMapMode = 2; saved.saturation = 1.42f;
+        saved.bloomEnabled = true; saved.bloomIntensity = 0.61f; saved.bloomRadius = 5;
+        saved.colorGradingMode = 3; saved.colorGradingIntensity = 0.66f;
+        saved.engraveEnabled = true; saved.engraveSpacing = 7.5f; saved.engraveInkColor = new float[]{0.1f, 0.2f, 0.9f};
+        FractalConfig file = savedAndLoaded(saved);
+
+        PostProcessParams live = displayOfTheSceneBefore();
+        file.applyPostProcessTo(live);
+
+        for (Field f : PostProcessParams.class.getFields()) {
+            if (Modifier.isTransient(f.getModifiers())) continue;    // the audio's deltas belong to the session, not to a file
+            same(f.get(saved), f.get(live), f.getName());
+        }
+    }
+
+    /** A scene through a real file, with these display settings or without any. */
+    private static FractalConfig savedAndLoaded(PostProcessParams display) throws Exception {
+        FractalConfig config = FractalConfig.fromParams(new MandelbulbParams());
+        config.postProcess = display;
+        File tmp = File.createTempFile("display_", ".frac");
+        try {
+            FractalConfigManager.save(config, tmp);
+            return FractalConfigManager.load(tmp);
+        } finally {
+            tmp.delete();
+        }
+    }
+
+    /** Every display setting moved away from a new session's, so that none can pass for a default by chance;
+     *  a setting added later is moved too. */
+    private static PostProcessParams displayOfTheSceneBefore() throws Exception {
+        PostProcessParams p = new PostProcessParams();
+        for (Field f : PostProcessParams.class.getFields()) {
+            Object v = f.get(p);
+            if (v instanceof Boolean b) f.set(p, !b);
+            else if (v instanceof Integer i) f.set(p, i + 1);
+            else if (v instanceof Float x) f.set(p, x + 0.25f);
+            else if (v instanceof float[] a) {
+                float[] moved = a.clone();
+                for (int k = 0; k < moved.length; k++) moved[k] += 0.25f;
+                f.set(p, moved);
+            } else fail("a display setting of a kind this test does not move: " + f.getName());
+        }
+        return p;
+    }
+
+    private static void same(Object expected, Object actual, String name) {
+        if (expected instanceof float[] e) assertArrayEquals(e, (float[]) actual, name);
+        else assertEquals(expected, actual, name);
     }
 }

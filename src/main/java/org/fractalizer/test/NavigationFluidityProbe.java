@@ -2,14 +2,11 @@ package org.fractalizer.test;
 
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
-import org.fractalizer.config.FractalConfig;
-import org.fractalizer.config.FractalConfigManager;
 import org.fractalizer.fractals.AbstractFractalParams;
 import org.fractalizer.fractals.FractalType;
 import org.fractalizer.render.ViewportEvent;
 import org.fractalizer.ui.GLSLFractalizerController;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -162,18 +159,7 @@ public class NavigationFluidityProbe {
     }
 
     private static void loadScene(GLSLFractalizerController controller, String spec) throws Exception {
-        File f = new File(spec);
-        if (f.isFile()) {
-            FractalConfig cfg = FractalConfigManager.load(f);
-            controller.setFractalType(cfg.getFractalTypeEnum());
-            AbstractFractalParams params = (AbstractFractalParams) controller.getParams();
-            cfg.applyTo(params);
-            controller.updatePaletteTexture(params.getCustomGradient());
-            if (cfg.postProcess != null) controller.getEngine().getPostProcessParams().copyFrom(cfg.postProcess);
-            controller.applyEnvironmentMap(cfg.effects.envMap);
-        } else {
-            controller.setFractalType(FractalType.valueOf(spec));
-        }
+        FocusPickProbe.loadScene(controller, spec);
     }
 
     private static long mean(List<Long> v) { if (v.isEmpty()) return 0; long s = 0; for (long x : v) s += x; return s / v.size(); }

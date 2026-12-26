@@ -72,12 +72,8 @@ public class ReconstructionProbe {
         controller = new GLSLFractalizerController();
         controller.setViewportSize(w, h);
         FractalConfig cfg = FractalConfigManager.load(new File(args[0]));
-        controller.setFractalType(cfg.getFractalTypeEnum());
+        controller.loadScene(cfg);
         params = (AbstractFractalParams) controller.getParams();
-        cfg.applyTo(params);
-        controller.updatePaletteTexture(params.getCustomGradient());
-        if (cfg.postProcess != null) controller.getEngine().getPostProcessParams().copyFrom(cfg.postProcess);
-        controller.applyEnvironmentMap(cfg.effects.envMap);
         controller.setFullSamples(64);
         controller.setViewportListener(new ViewportEvent.Listener() {
             @Override public void onImage(ViewportEvent.ViewportImage img) {

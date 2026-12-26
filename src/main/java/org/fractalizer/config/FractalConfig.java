@@ -703,6 +703,17 @@ public class FractalConfig {
     }
 
     /**
+     * This file's display settings (exposure, bloom, grain, grading, engraving) into the live ones, filled in
+     * place: the FX panel holds that instance. A file that carries none, as every preset written by a harness,
+     * is shown with the default ones: it must not keep those of the scene loaded before it. Tools that copied
+     * only what a file had rendered such a scene under its neighbour's exposure and bloom.
+     */
+    public void applyPostProcessTo(org.fractalizer.engine.GLSLEngine.PostProcessParams live) {
+        if (postProcess != null) live.copyFrom(postProcess);
+        else live.reset();
+    }
+
+    /**
      * Get the fractal type enum from this config.
      */
     public FractalType getFractalTypeEnum() {

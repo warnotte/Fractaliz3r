@@ -97,15 +97,11 @@ public class ImageOptionsProbe {
     private static FractalConfig show(GLSLFractalizerController c, File file) throws Exception {
         FractalConfig config = FractalConfigManager.load(file);
         if (config.postProcess != null) config.postProcess.filmGrainEnabled = false;
-        AbstractFractalParams params = config.toFreshParams();
+        c.loadScene(config);
+        AbstractFractalParams params = (AbstractFractalParams) c.getParams();
         if (!adaptive) params.setAdaptiveSampling(false);
         else { params.setAdaptiveSampling(true); params.setMinAdaptiveSamples(8); }
         if (panorama) params.setProjectionMode(AbstractFractalParams.PROJECTION_360_EQUIRECTANGULAR);
-        c.replaceParams(params);
-        c.updatePaletteTexture(params.getCustomGradient());
-        c.applyEnvironmentMap(config.effects.envMap);
-        if (config.postProcess != null) c.getEngine().getPostProcessParams().copyFrom(config.postProcess);
-        else c.getEngine().getPostProcessParams().reset();
         return config;
     }
 
